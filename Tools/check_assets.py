@@ -417,7 +417,7 @@ for mesh_id, renderer_id, name in (
     (800001562, 800001563, 'ArchiveMetalDesk'),
     (800002102, 800002103, 'ArchiveSteelShelf'),
     (800002107, 800002108, 'ArchiveBrassCandle'),
-    (800002112, 800002113, 'ArchiveBrick'),
+    (800000820, 800000821, 'ArchiveBrick'),
 ):
     renderer = archive[renderer_id]['MeshRenderer']
     material_ref, = renderer['m_Materials']
@@ -439,6 +439,41 @@ for mesh_id, renderer_id, name in (
 assert archive[800001564]['BoxCollider']['m_Size'] == {'x': 1, 'y': 1, 'z': 1}
 assert archive[800002104]['BoxCollider']['m_Enabled'] == 1
 print('Archive workroom prop mesh, material, texture-size and collider references passed.')
+
+surface_model = workroom_assets / 'ArchiveSurfaceMeshes.fbx'
+surface_meta = surface_model.with_suffix('.fbx.meta')
+surface_guid = re.search(r'^guid: (\w+)', surface_meta.read_text(), re.M)[1]
+surface_import = yaml.safe_load(surface_meta.read_text())['ModelImporter']
+submeshes = {row['first'][43]: row['second'] for row in surface_import['internalIDToNameTable']}
+surface_filters = [obj['MeshFilter'] for obj in archive.values() if 'MeshFilter' in obj
+                   and obj['MeshFilter']['m_Mesh'].get('guid') == surface_guid]
+assert len(surface_filters) == len(submeshes) == 39
+assert archive[800000820]['MeshFilter'] in surface_filters
+assert all(object_id not in archive for object_id in range(800002110, 800002114)), 'Brick test overlay must be removed.'
+surface_materials = set()
+for mesh_filter in surface_filters:
+    owner = mesh_filter['m_GameObject']['fileID']
+    assert submeshes[mesh_filter['m_Mesh']['fileID']] == f'Finish_{owner}'
+    components = [archive[ref['component']['fileID']] for ref in archive[owner]['GameObject']['m_Component']]
+    renderer, = (obj['MeshRenderer'] for obj in components if 'MeshRenderer' in obj)
+    material_ref, = renderer['m_Materials']
+    surface_materials.add(guids[material_ref['guid']].name)
+    assert sum('BoxCollider' in obj and obj['BoxCollider']['m_Enabled'] for obj in components) == 1
+assert surface_materials == {f'Archive{finish}.mat.meta' for finish in (
+    'Brick', 'ServiceConcrete', 'ServicePlaster', 'WorkroomConcrete', 'WorkroomPlaster')}
+for finish in ('ServiceConcrete', 'ServicePlaster', 'WorkroomConcrete', 'WorkroomPlaster'):
+    material_path = workroom_assets / f'Archive{finish}.mat'
+    family = 'Concrete' if finish.endswith('Concrete') else 'Plaster'
+    material = yaml.safe_load(material_path.read_text().split('--- !u!21 &2100000\n', 1)[1])['Material']
+    maps = material['m_SavedProperties']['m_TexEnvs']
+    for slot, suffix in (('_BaseMap', '_Albedo.jpg'), ('_BumpMap', '_Normal.png')):
+        tex = next(m[slot]['m_Texture'] for m in maps if slot in m)
+        meta = guids[tex['guid']]
+        assert meta == workroom_assets / 'Textures' / f'Archive{family}{suffix}.meta'
+        importer = yaml.safe_load(meta.read_text())['TextureImporter']
+        assert importer['maxTextureSize'] == 1024 and importer['mipmaps']['enableMipMap']
+    assert next(m['_MetallicGlossMap']['m_Texture'] for m in maps if '_MetallicGlossMap' in m) == {'fileID': 0}
+print('Archive workroom and service corridor reuse two surface texture sets and their existing colliders.')
 
 
 board = archive_component(75500505)
