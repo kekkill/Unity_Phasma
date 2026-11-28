@@ -466,7 +466,6 @@ for mesh_id, renderer_id, name in (
     (800001562, 800001563, 'ArchiveMetalDesk'),
     (800002102, 800002103, 'ArchiveSteelShelf'),
     (800002107, 800002108, 'ArchiveBrassCandle'),
-    (800000820, 800000821, 'ArchiveBrick'),
 ):
     renderer = archive[renderer_id]['MeshRenderer']
     material_ref, = renderer['m_Materials']
@@ -482,9 +481,8 @@ for mesh_id, renderer_id, name in (
         android = next(s for s in importer['platformSettings'] if s['buildTarget'] == 'Android')
         assert android['overridden'] and android['maxTextureSize'] <= 1024
     mesh_ref = archive[mesh_id]['MeshFilter']['m_Mesh']
-    if name != 'ArchiveBrick':
-        assert mesh_ref['fileID'] == 4300000
-        assert guids[mesh_ref['guid']] == workroom_assets / (name + '.fbx.meta')
+    assert mesh_ref['fileID'] == 4300000
+    assert guids[mesh_ref['guid']] == workroom_assets / (name + '.fbx.meta')
 assert archive[800001564]['BoxCollider']['m_Size'] == {'x': 1, 'y': 1, 'z': 1}
 assert archive[800002104]['BoxCollider']['m_Enabled'] == 1
 print('Archive workroom prop mesh, material, texture-size and collider references passed.')
@@ -506,6 +504,10 @@ for group_id, expected_count in ((800000016, 112), (800000026, 31)):
         colliders = [archive[ref['component']['fileID']]['BoxCollider'] for ref in archive[wall]['GameObject']['m_Component']
                      if 'BoxCollider' in archive[ref['component']['fileID']]]
         assert len(colliders) == 1 and colliders[0]['m_Enabled']
+        renderer, = (archive[ref['component']['fileID']]['MeshRenderer'] for ref in archive[wall]['GameObject']['m_Component']
+                     if 'MeshRenderer' in archive[ref['component']['fileID']])
+        material_ref, = renderer['m_Materials']
+        assert guids[material_ref['guid']] == workroom_assets / 'ArchiveWallFinishes.mat.meta'
 assert all(object_id not in archive for object_id in range(800002110, 800002114)), 'Brick test overlay must be removed.'
 surface_materials = set()
 for mesh_filter in surface_filters:
@@ -515,7 +517,7 @@ for mesh_filter in surface_filters:
     renderer, = (obj['MeshRenderer'] for obj in components if 'MeshRenderer' in obj)
     material_ref, = renderer['m_Materials']
     surface_materials.add(guids[material_ref['guid']])
-assert len(surface_materials) == 16
+assert workroom_assets / 'ArchiveWallFinishes.mat.meta' in surface_materials
 used_packs = set()
 for material_meta in surface_materials:
     material_path = material_meta.with_suffix('')
@@ -529,15 +531,39 @@ for material_meta in surface_materials:
         assert meta.parent == workroom_assets / 'Textures' and meta.name.endswith(suffix + '.meta')
         importer = yaml.safe_load(meta.read_text())['TextureImporter']
         android = next(s for s in importer['platformSettings'] if s['buildTarget'] == 'Android')
-        limit = 2048 if material_path.stem == 'ArchiveBrick' else 1024
+        limit = 2048 if material_path.stem in ('ArchiveBrick', 'ArchiveWallFinishes') else 1024
         assert importer['maxTextureSize'] <= limit and importer['mipmaps']['enableMipMap']
         assert android['overridden'] and android['maxTextureSize'] <= 1024
         used_packs.add(meta.name.removesuffix(suffix + '.meta'))
     if material_path.stem != 'ArchiveBrick':
         assert next(m['_MetallicGlossMap']['m_Texture'] for m in maps if '_MetallicGlossMap' in m) == {'fileID': 0}
 assert used_packs == {f'Archive{family}' for family in (
-    'Brick', 'Plaster', 'Concrete', 'Stone', 'Floorboards', 'UtilityTile', 'DoorPanel', 'LoadingCladding')}
-print('Archive walls and headers on both floors are covered. 268 surfaces reuse eight texture sets.')
+    'WallFinishes', 'Concrete', 'Stone', 'Floorboards', 'UtilityTile', 'DoorPanel', 'Plaster')}
+print('All Archive walls and headers share the room finish atlas.')
+
+furnishings = assets / 'ArchivePresentation/Furnishings'
+furnished_models = set()
+for obj in archive.values():
+    if 'MeshFilter' not in obj:
+        continue
+    mesh = obj['MeshFilter']['m_Mesh']
+    model = guids.get(mesh.get('guid'))
+    if model is None or model.parent != furnishings:
+        continue
+    assert model.name.endswith('.fbx.meta') and mesh['fileID'] == 4300000
+    owner = archive[obj['MeshFilter']['m_GameObject']['fileID']]['GameObject']
+    renderer, = (archive[ref['component']['fileID']]['MeshRenderer'] for ref in owner['m_Component']
+                 if 'MeshRenderer' in archive[ref['component']['fileID']])
+    material_ref, = renderer['m_Materials']
+    assert guids[material_ref['guid']].parent == furnishings
+    furnished_models.add(model)
+assert furnished_models == set(furnishings.glob('*.fbx.meta'))
+assert len(furnished_models) == 25
+for objects in (main, archive, hub):
+    movement = objects[1277915013]['MonoBehaviour']
+    assert 1.5 <= movement['moveSpeed'] <= 1.9
+    assert movement['crouchSpeed'] < movement['moveSpeed'] < movement['sprintSpeed']
+print('Archive furnishing scene links and player movement speeds passed.')
 
 
 board = archive_component(75500505)

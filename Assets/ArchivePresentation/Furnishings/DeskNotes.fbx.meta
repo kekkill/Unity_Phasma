@@ -1,0 +1,22 @@
+fileFormatVersion: 2
+guid: adeaa9be564a57c29af69d1e7b8e6d73
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable:
+  - first:
+      43: 4300000
+    second: DeskNotes
+  externalObjects: {}
+  materials:
+    materialImportMode: 0
+  meshes:
+    globalScale: 1
+    useFileScale: 1
+    useFileUnits: 1
+    addColliders: 0
+    fileIdsGeneration: 1
+    bakeAxisConversion: 1
+  tangentSpace:
+    normalImportMode: 0
+    tangentImportMode: 3
+  importAnimation: 0

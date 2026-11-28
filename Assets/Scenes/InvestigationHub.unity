@@ -1681,9 +1681,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a6a4a2619a15a3b4c93127c0dd9ebba1, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
-  moveSpeed: 3.4
+  moveSpeed: 1.75
   sprintSpeed: 4.6
-  crouchSpeed: 2.2
+  crouchSpeed: 1.1
   gravity: -20
 --- !u!114 &1277915014
 MonoBehaviour:

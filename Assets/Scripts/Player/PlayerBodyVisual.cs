@@ -13,7 +13,7 @@ public sealed class PlayerBodyVisual : MonoBehaviour
     private const string ModelResource = "PhasmaInvestigator/Phasma_Investigator";
     private const float EyeClearance = 0.025f;
 
-    private enum Grip { Flashlight, Round, Controls, Flat }
+    private enum Grip { Torch, Flashlight, Round, Controls, Flat }
 
     private readonly struct Limb
     {
@@ -31,10 +31,12 @@ public sealed class PlayerBodyVisual : MonoBehaviour
     private readonly List<(Transform Bone, Quaternion RestRotation, bool IsIndex)> fingers = new();
     private CharacterController capsule;
     private PlayerCrouch crouch;
+    private PlayerMovement movement;
     private PlayerLifeState life;
     private PlayerItemHolder holder;
     private Transform holdPoint;
     private Vector3 originalHoldPosition;
+    private Quaternion originalHoldRotation;
     private GameObject instance;
     private PlayableGraph graph;
     private AnimationMixerPlayable poseMixer;
@@ -72,10 +74,15 @@ public sealed class PlayerBodyVisual : MonoBehaviour
 
         capsule = GetComponent<CharacterController>();
         crouch = GetComponent<PlayerCrouch>();
+        movement = GetComponent<PlayerMovement>();
         life = GetComponent<PlayerLifeState>();
         holder = GetComponent<PlayerItemHolder>();
         holdPoint = holder != null ? holder.HoldPoint : null;
-        if (holdPoint != null) originalHoldPosition = holdPoint.localPosition;
+        if (holdPoint != null)
+        {
+            originalHoldPosition = holdPoint.localPosition;
+            originalHoldRotation = holdPoint.localRotation;
+        }
 
         instance = Instantiate(model, transform, false);
         instance.name = "Phasma Investigator";
@@ -146,7 +153,7 @@ public sealed class PlayerBodyVisual : MonoBehaviour
             displayedItem = item;
             if (item != null) grip = ResolveGrip(item);
         }
-        if (holdPoint != null) holdPoint.localPosition = originalHoldPosition;
+        ResetHoldPoint();
         if (!visible)
         {
             ResetGait();
@@ -160,7 +167,7 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         poseMixer.SetInputWeight(1, posture);
         graph.Evaluate(0);
         PositionBody();
-        Vector3 armSwing = AnimateGait(posture, out Vector3 gripSway);
+        Vector3 armSwing = AnimateGait(posture, out Vector3 gripSway, out Vector3 gripAngles);
         RelaxArm(leftArm, leftPalmBasis, leftWristRest, posture, armSwing);
         if (item != null && holdPoint != null && deviceSocket != null && rightPalmBasis.HasValue)
         {
@@ -168,6 +175,7 @@ public sealed class PlayerBodyVisual : MonoBehaviour
             float inward = 0.02f + 0.09f * Mathf.InverseLerp(0.12f, 1f, upwardPitch);
             float raise = 0.115f + upwardPitch * (0.07f + 0.12f * (1f - upwardPitch));
             holdPoint.localPosition += gripSway + new Vector3(-inward, raise, 0f);
+            holdPoint.localRotation = originalHoldRotation * Quaternion.Euler(gripAngles);
             AlignGrip(grip, rightPalmBasis.Value);
         }
         else
@@ -206,7 +214,7 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         body.localPosition += Vector3.forward * (cameraZ - eyeZ - EyeClearance);
     }
 
-    private Vector3 AnimateGait(float posture, out Vector3 gripSway)
+    private Vector3 AnimateGait(float posture, out Vector3 gripSway, out Vector3 gripAngles)
     {
         Vector3 velocity = capsule.enabled && capsule.isGrounded
             ? transform.InverseTransformDirection(capsule.velocity) : Vector3.zero;
@@ -215,13 +223,15 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         gaitVelocity = Vector3.MoveTowards(gaitVelocity, velocity, 18f * Time.deltaTime);
         float speed = gaitVelocity.magnitude;
         gripSway = Vector3.zero;
+        gripAngles = Vector3.zero;
         if (speed < 0.01f)
         {
             ResetGait();
             return Vector3.zero;
         }
 
-        float running = Mathf.InverseLerp(4f, 6.5f, speed) * (1f - posture);
+        float running = Mathf.InverseLerp(movement != null ? movement.WalkSpeed : 1.75f,
+            movement != null ? movement.SprintSpeed : 6.5f, speed) * (1f - posture);
         Vector3 direction = gaitVelocity / speed;
         float cycleDistance = Mathf.Lerp(2.55f, 1.85f, posture) + 0.5f * running - Mathf.Abs(direction.x) * 0.25f;
         gaitPhase = Mathf.Repeat(gaitPhase + speed * Time.deltaTime / cycleDistance, 1f);
@@ -250,10 +260,19 @@ public sealed class PlayerBodyVisual : MonoBehaviour
             StepLeg(rightLeg, rightAnkle, toeRoll * rightRoll);
         }
 
-        float armReach = Mathf.Lerp(0.075f, 0.033f, posture) * strength;
+        float armReach = (Mathf.Lerp(0.046f, 0.022f, posture) + 0.052f * running) * strength;
         Vector3 swingDirection = new(0.25f * direction.x, 0.08f, direction.z);
-        gripSway = new Vector3(0.012f * swing, -0.014f * dip, 0.009f * direction.z * swing) * strength;
+        float heldMotion = (Mathf.Lerp(0.55f, 0.3f, posture) + 0.9f * running) * strength;
+        gripSway = new Vector3(0.012f * swing, -0.014f * dip, 0.012f * direction.z * swing) * heldMotion;
+        gripAngles = new Vector3(0.55f * dip, 0.45f * swing, 0.9f * swing) * heldMotion;
         return transform.TransformDirection(swingDirection) * (armReach * swing);
+    }
+
+    private void ResetHoldPoint()
+    {
+        if (holdPoint == null) return;
+        holdPoint.localPosition = originalHoldPosition;
+        holdPoint.localRotation = originalHoldRotation;
     }
 
     private Vector3 NeutralAnkle(Limb leg, float upright)
@@ -303,7 +322,8 @@ public sealed class PlayerBodyVisual : MonoBehaviour
 
     private static Grip ResolveGrip(PickupItem item)
     {
-        if (item.TryGetComponent<FlashlightItem>(out _) || item.TryGetComponent<UVFlashlightItem>(out _)) return Grip.Flashlight;
+        if (item.TryGetComponent<FlashlightItem>(out _)) return Grip.Torch;
+        if (item.TryGetComponent<UVFlashlightItem>(out _)) return Grip.Flashlight;
         if (item.TryGetComponent<SaltContainer>(out _) || item.TryGetComponent<CrossItem>(out _)) return Grip.Round;
         if (item.TryGetComponent<GhostWritingBook>(out _) || item.TryGetComponent<MotionSensorItem>(out _)) return Grip.Flat;
         return Grip.Controls;
@@ -315,10 +335,11 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         Vector3 socketOffset = Quaternion.Inverse(hand.rotation) * (deviceSocket.position - hand.position);
         float tilt = pose == Grip.Flat ? 0.26f : 0.55f;
         Vector3 knuckles = (holdPoint.forward - tilt * holdPoint.up).normalized;
-        Vector3 backOfHand = holdPoint.up + holdPoint.right * (pose is Grip.Round or Grip.Flashlight ? 0.3f : 0.14f);
+        Vector3 backOfHand = holdPoint.up + holdPoint.right * (pose is Grip.Round or Grip.Flashlight or Grip.Torch ? 0.3f : 0.14f);
         Quaternion wristRotation = Quaternion.LookRotation(knuckles, backOfHand) * Quaternion.Inverse(palmBasis);
-        float liftFromPalm = pose switch { Grip.Flashlight => 0.008f, Grip.Flat => 0.022f, _ => 0.032f };
-        Vector3 itemOffset = holdPoint.forward * 0.055f + holdPoint.up * liftFromPalm;
+        float liftFromPalm = pose switch { Grip.Torch => 0.012f, Grip.Flashlight => 0.008f, Grip.Flat => 0.022f, _ => 0.032f };
+        float forwardOffset = pose == Grip.Torch ? 0.045f : 0.055f;
+        Vector3 itemOffset = holdPoint.forward * forwardOffset + holdPoint.up * liftFromPalm;
         MoveLimb(rightArm, holdPoint.position - wristRotation * socketOffset - itemOffset, ElbowDirection(rightArm));
         SetWrist(rightArm, palmBasis, rightWristRest, knuckles, backOfHand);
         holdPoint.position = deviceSocket.position + itemOffset;
@@ -421,7 +442,7 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         if (instance != null) instance.SetActive(false);
         ResetGait();
         RestoreItemRendering();
-        if (holdPoint != null) holdPoint.localPosition = originalHoldPosition;
+        ResetHoldPoint();
         SetView(false);
     }
 
