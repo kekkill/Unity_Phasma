@@ -12,6 +12,8 @@ Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phone
 
 ## Current batch
 
+The Archive workroom has a textured metal desk, anchored steel shelf, unlit brass candle and an interior brick finish. Geometry and textures come from intake `f04f5cc` and release `0.01`. The combined geometry is 13,622 triangles, using URP/Lit materials with 1K–2K textures and a 1K Android limit. The prior gear counter collider and its equipment positions remain wired. The Editor menu records mean and peak `Triangles Count` for a route in Play Mode. Unity import, appearance and per-frame performance still need a local run. [Workroom assets and profiling](Docs/ARCHIVE_MISSION.md#производительность)
+
 ArchiveInvestigation contains the approved two-floor blockout with the visitor washroom, staff shower, exhibition hall and service wing. Its two 2.16 m stair ramps connect the archive stacks and loading wing to separate basement landings. Scene references, doorway dimensions and the room graph passed static checks. Unity compilation and Play Mode, including real NavMesh and hunt behavior, remain pending. [Layout and checks](Docs/ARCHIVE_MISSION.md)
 
 Seventeen sounds from assets/intake b01b56f support existing item, switch, door, map, inventory, monitor, car, writing, hunt and extraction actions. One-shots reuse the bounded WorldAudio pool. The Archive monitor has one short-range fan loop and the moving car has one spatial source. Sound presentation leaves the ghost's noise observations intact. The file-by-file record is in [ARCHIVE_SOUND_LIBRARY.md](Docs/ARCHIVE_SOUND_LIBRARY.md). Static audio validation passed. Unity playback and mix balance still need a Play Mode check.

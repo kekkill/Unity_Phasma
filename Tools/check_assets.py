@@ -412,6 +412,34 @@ for scene in (main, archive):
     assert scene[1988192540]['BoxCollider']['m_Size'] == {'x': 1, 'y': 1, 'z': 1}
 print('Flashlight size, UV visual alignment and their pickup colliders passed in both missions.')
 
+workroom_assets = assets / 'ArchiveWorkroom'
+for mesh_id, renderer_id, name in (
+    (800001562, 800001563, 'ArchiveMetalDesk'),
+    (800002102, 800002103, 'ArchiveSteelShelf'),
+    (800002107, 800002108, 'ArchiveBrassCandle'),
+    (800002112, 800002113, 'ArchiveBrick'),
+):
+    renderer = archive[renderer_id]['MeshRenderer']
+    material_ref, = renderer['m_Materials']
+    material_path = workroom_assets / (name + '.mat')
+    assert guids[material_ref['guid']] == material_path.with_suffix('.mat.meta')
+    material = yaml.safe_load(material_path.read_text().split('--- !u!21 &2100000\n', 1)[1])['Material']
+    maps = material['m_SavedProperties']['m_TexEnvs']
+    for slot, suffix in (('_BaseMap', '_Albedo.jpg'), ('_BumpMap', '_Normal.png'), ('_MetallicGlossMap', '_MetalSmooth.png')):
+        tex = next(m[slot]['m_Texture'] for m in maps if slot in m)
+        meta = guids[tex['guid']]
+        assert meta == workroom_assets / 'Textures' / (name + suffix + '.meta')
+        importer = yaml.safe_load(meta.read_text())['TextureImporter']
+        android = next(s for s in importer['platformSettings'] if s['buildTarget'] == 'Android')
+        assert android['overridden'] and android['maxTextureSize'] <= 1024
+    mesh_ref = archive[mesh_id]['MeshFilter']['m_Mesh']
+    if name != 'ArchiveBrick':
+        assert mesh_ref['fileID'] == 4300000
+        assert guids[mesh_ref['guid']] == workroom_assets / (name + '.fbx.meta')
+assert archive[800001564]['BoxCollider']['m_Size'] == {'x': 1, 'y': 1, 'z': 1}
+assert archive[800002104]['BoxCollider']['m_Enabled'] == 1
+print('Archive workroom prop mesh, material, texture-size and collider references passed.')
+
 
 board = archive_component(75500505)
 assert board['m_GameObject'] == {'fileID': 75500500}
