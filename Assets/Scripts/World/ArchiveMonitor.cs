@@ -1,12 +1,18 @@
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 // One low-resolution feed, sampled only while the player is using the monitor.
 public sealed class ArchiveMonitor : MonoBehaviour, IInteractable
 {
     [SerializeField] private Transform[] viewpoints;
+    [SerializeField] private Light infraredLight;
+    [SerializeField] private Material nightVisionMaterial;
     private PlayerInputReader viewer;
     private Camera feed;
     private RenderTexture picture;
+    private UniversalRenderPipeline.SingleCameraRequest capture;
+    private bool hasPicture;
     private AudioSource fan;
     private int channel;
     private float nextFrame;
@@ -41,15 +47,21 @@ public sealed class ArchiveMonitor : MonoBehaviour, IInteractable
 
         if (feed == null)
         {
-            picture = new RenderTexture(320, 180, 16);
+            picture = new RenderTexture(320, 180, 16, RenderTextureFormat.DefaultHDR);
             var cameraObject = new GameObject("Archive security feed");
             cameraObject.transform.SetParent(transform, false);
             feed = cameraObject.AddComponent<Camera>();
             feed.enabled = false;
-            feed.targetTexture = picture;
+            feed.clearFlags = CameraClearFlags.SolidColor;
+            feed.backgroundColor = Color.black;
+            feed.nearClipPlane = 0.1f;
             feed.farClipPlane = 30f;
-            feed.allowHDR = false;
+            feed.allowHDR = true;
             feed.allowMSAA = false;
+            UniversalAdditionalCameraData feedSettings = feed.GetUniversalAdditionalCameraData();
+            feedSettings.requiresColorOption = CameraOverrideOption.Off;
+            feedSettings.requiresDepthOption = CameraOverrideOption.Off;
+            capture = new UniversalRenderPipeline.SingleCameraRequest { destination = picture };
         }
 
         viewer = input;
@@ -64,13 +76,14 @@ public sealed class ArchiveMonitor : MonoBehaviour, IInteractable
         channel = index;
         Transform point = viewpoints[channel];
         feed.transform.SetPositionAndRotation(point.position, point.rotation);
+        if (infraredLight != null)
+            infraredLight.transform.SetPositionAndRotation(point.position, point.rotation);
+        hasPicture = false;
         nextFrame = 0f;
     }
 
     private void LateUpdate()
     {
-        if (feed == null) return;
-        feed.enabled = false;
         if (viewer == null) return;
         if (viewer.CloseJournalPressedThisFrame)
         {
@@ -79,13 +92,23 @@ public sealed class ArchiveMonitor : MonoBehaviour, IInteractable
         }
 
         if (Time.unscaledTime < nextFrame) return;
-        feed.enabled = true;
         nextFrame = Time.unscaledTime + 0.2f;
+
+        // The synchronous request keeps the infrared light out of the player's render.
+        if (infraredLight != null) infraredLight.enabled = true;
+        try
+        {
+            RenderPipeline.SubmitRenderRequest(feed, capture);
+            hasPicture = true;
+        }
+        finally
+        {
+            if (infraredLight != null) infraredLight.enabled = false;
+        }
     }
 
     private void Close(bool playSound)
     {
-        if (feed != null) feed.enabled = false;
         if (viewer == null) return;
         if (playSound) WorldAudio.Play(SoundCue.MonitorShutdown, transform.position, 0.28f);
         viewer.SetGameplayBlocked(this, false);
@@ -113,8 +136,16 @@ public sealed class ArchiveMonitor : MonoBehaviour, IInteractable
         float height = width * 9f / 16f;
         float left = (Screen.width - width) * 0.5f;
         float top = (Screen.height - height) * 0.5f;
-        GUI.Box(new Rect(left - 8f, top - 34f, width + 16f, height + 78f), $"Камера {channel + 1}/{viewpoints.Length}");
-        GUI.DrawTexture(new Rect(left, top, width, height), picture);
+        GUI.Box(new Rect(left - 8f, top - 34f, width + 16f, height + 78f),
+            $"Камера {channel + 1}/{viewpoints.Length} · Ночное видение");
+        if (hasPicture)
+        {
+            var screen = new Rect(left, top, width, height);
+            if (nightVisionMaterial == null)
+                GUI.DrawTexture(screen, picture);
+            else if (Event.current.type == EventType.Repaint)
+                Graphics.DrawTexture(screen, picture, nightVisionMaterial);
+        }
         if (viewpoints.Length > 1 &&
             GUI.Button(new Rect(left, top + height + 8f, width * 0.48f, 27f), "Следующая камера"))
         {

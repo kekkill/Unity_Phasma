@@ -316,7 +316,17 @@ for light_ref in archive_component(66000102)['roomLights']:
 assert len(archive_component(66000102)['roomLights']) == 11
 assert archive[68000022]['Light']['m_Enabled'] and archive[410087040]['Light']['m_Enabled']
 assert not {68000022, 410087040} & switched_lights
-assert archive_component(75500120)['viewpoints'] == [{'fileID': 75500101}, {'fileID': 75500111}]
+monitor = archive_component(75500120)
+assert monitor['viewpoints'] == [{'fileID': 75500101}, {'fileID': 75500111}]
+infrared = archive[monitor['infraredLight']['fileID']]['Light']
+assert infrared['m_Type'] == 0 and not infrared['m_Enabled'] and infrared['m_Shadows']['m_Type'] == 1
+night_material = guids[monitor['nightVisionMaterial']['guid']]
+assert night_material == assets / 'ArchivePresentation/ArchiveNightVision.mat.meta'
+night_shader = yaml.safe_load(night_material.with_suffix('').read_text().split('\n', 3)[3])['Material']['m_Shader']
+assert guids[night_shader['guid']] == assets / 'ArchivePresentation/ArchiveNightVision.shader.meta'
+near_fill = archive[801002102]['Light']
+assert near_fill['m_Enabled'] and near_fill['m_Range'] < 3 and near_fill['m_Shadows']['m_Type'] == 0
+assert archive_transform(801002102)['m_Father'] == {'fileID': 330585546}
 
 ghost_visual = archive_component(75500520)
 assert ghost_visual['m_EditorClassIdentifier'] == 'Assembly-CSharp::GhostModelVisual'
