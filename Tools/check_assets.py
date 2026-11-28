@@ -294,11 +294,28 @@ for data in archive.values():
         ramps.append(name)
 assert len(clear_span) == 23 and min(clear_span) >= 1.95
 assert len(ramps) == 2
+switched_lights = set()
+switched_glows = set()
 for light_ref in archive_component(66000102)['roomLights']:
     switch = archive_component(light_ref['fileID'])
     assert switch['circuit'] == {'fileID': 68000005}
-    assert 'Light' in archive[switch['targetLight']['fileID']]
+    lamps = [switch['targetLight'], *switch.get('additionalLights', [])]
+    assert len(lamps) == len(switch['fixtureGlows'])
+    for lamp, glow in zip(lamps, switch['fixtureGlows']):
+        light_id, glow_id = lamp['fileID'], glow['fileID']
+        assert light_id not in switched_lights and glow_id not in switched_glows
+        switched_lights.add(light_id)
+        switched_glows.add(glow_id)
+        light = archive[light_id]['Light']
+        assert light['m_Type'] == 0 and not light['m_Enabled']
+        assert light['m_Shadows']['m_Type'] == 1
+        diffuser = archive[glow_id]['MeshRenderer']
+        assert not diffuser['m_Enabled'] and not diffuser['m_CastShadows']
+        material, = diffuser['m_Materials']
+        assert guids[material['guid']] == assets / 'ArchivePresentation/ArchiveLampDiffuser.mat.meta'
 assert len(archive_component(66000102)['roomLights']) == 11
+assert archive[68000022]['Light']['m_Enabled'] and archive[410087040]['Light']['m_Enabled']
+assert not {68000022, 410087040} & switched_lights
 assert archive_component(75500120)['viewpoints'] == [{'fileID': 75500101}, {'fileID': 75500111}]
 
 ghost_visual = archive_component(75500520)

@@ -6,6 +6,8 @@ public class LightSwitch : MonoBehaviour, IInteractable, IGhostInteractionTarget
     [SerializeField] private Light targetLight;
     [SerializeField] private Transform switchVisual;
     [SerializeField] private BuildingPower circuit;
+    [SerializeField] private Light[] additionalLights = System.Array.Empty<Light>();
+    [SerializeField] private Renderer[] fixtureGlows = System.Array.Empty<Renderer>();
 
     [SerializeField] private float onAngle = -20f;
     [SerializeField] private float offAngle = 20f;
@@ -21,8 +23,13 @@ public class LightSwitch : MonoBehaviour, IInteractable, IGhostInteractionTarget
     }
     private void ApplyLight()
     {
+        bool powered = isOn && (circuit == null || circuit.IsPowered) && suppressors.Count == 0;
         if (targetLight != null)
-            targetLight.enabled = isOn && (circuit == null || circuit.IsPowered) && suppressors.Count == 0;
+            targetLight.enabled = powered;
+        foreach (Light lamp in additionalLights)
+            if (lamp != null) lamp.enabled = powered;
+        foreach (Renderer glow in fixtureGlows)
+            if (glow != null) glow.enabled = powered;
     }
     private void OnEnable()
     {

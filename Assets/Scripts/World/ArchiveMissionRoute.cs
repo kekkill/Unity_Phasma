@@ -184,6 +184,15 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
         AddBox("Sleeve", driverArm, new Vector3(0, -0.13f, 0.2f), new Vector3(0.15f, 0.32f, 0.15f), seat);
         AddBox("Glove", driverArm, new Vector3(0, -0.23f, 0.24f), new Vector3(0.14f, 0.13f, 0.13f), body);
         AddBox("Thumb", driverArm, new Vector3(0.04f, -0.13f, 0.24f), new Vector3(0.05f, 0.17f, 0.055f), body);
+        var dash = new GameObject("Dashboard glow").AddComponent<Light>();
+        dash.transform.SetParent(car, false);
+        dash.transform.localPosition = new Vector3(-0.18f, 1.43f, 0.43f);
+        dash.type = LightType.Point;
+        dash.color = new Color(1f, 0.78f, 0.55f);
+        dash.intensity = 0.32f;
+        dash.range = 1.65f;
+        dash.shadows = LightShadows.None;
+
         for (int side = -1; side <= 1; side += 2)
         for (int axle = -1; axle <= 1; axle += 2)
         {
