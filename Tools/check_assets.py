@@ -300,22 +300,32 @@ for light_ref in archive_component(66000102)['roomLights']:
     switch = archive_component(light_ref['fileID'])
     assert switch['circuit'] == {'fileID': 68000005}
     lamps = [switch['targetLight'], *switch.get('additionalLights', [])]
-    assert len(lamps) == len(switch['fixtureGlows'])
-    for lamp, glow in zip(lamps, switch['fixtureGlows']):
-        light_id, glow_id = lamp['fileID'], glow['fileID']
-        assert light_id not in switched_lights and glow_id not in switched_glows
+    spots = fills = 0
+    for lamp in lamps:
+        light_id = lamp['fileID']
+        assert light_id not in switched_lights
         switched_lights.add(light_id)
-        switched_glows.add(glow_id)
         light = archive[light_id]['Light']
-        assert light['m_Type'] == 0 and not light['m_Enabled']
-        assert light['m_Shadows']['m_Type'] == 1
+        assert not light['m_Enabled']
+        if light['m_Type'] == 0:
+            assert light['m_Shadows']['m_Type'] == 1
+            spots += 1
+        else:
+            assert light['m_Type'] == 2 and light['m_Shadows']['m_Type'] == 0
+            fills += 1
+    assert spots == fills == len(switch['fixtureGlows'])
+    for glow in switch['fixtureGlows']:
+        glow_id = glow['fileID']
+        assert glow_id not in switched_glows
+        switched_glows.add(glow_id)
         diffuser = archive[glow_id]['MeshRenderer']
         assert not diffuser['m_Enabled'] and not diffuser['m_CastShadows']
         material, = diffuser['m_Materials']
         assert guids[material['guid']] == assets / 'ArchivePresentation/ArchiveLampDiffuser.mat.meta'
 assert len(archive_component(66000102)['roomLights']) == 11
-assert archive[68000022]['Light']['m_Enabled'] and archive[410087040]['Light']['m_Enabled']
-assert not {68000022, 410087040} & switched_lights
+assert all(archive[lid]['Light']['m_Enabled'] for lid in (68000022, 802000152, 410087040))
+assert archive[802000152]['Light']['m_Shadows']['m_Type'] == 0
+assert not {68000022, 802000152, 410087040} & switched_lights
 monitor = archive_component(75500120)
 assert monitor['viewpoints'] == [{'fileID': 75500101}, {'fileID': 75500111}]
 infrared = archive[monitor['infraredLight']['fileID']]['Light']
@@ -434,10 +444,22 @@ for scene in (main, archive):
     assert uv_visual['m_LocalScale'] == {'x': 1, 'y': 1, 'z': 1}
     assert scene[1731972680]['MeshRenderer']['m_Enabled'] == 1
     assert scene[1964078700]['BoxCollider']['m_Enabled'] == 1 and scene[1731972679]['BoxCollider']['m_Enabled'] == 0
-    lamp_scale = scene[1988192543]['Transform']['m_LocalScale']
-    assert max(lamp_scale['x'], lamp_scale['y']) < 0.08 and 0.15 < lamp_scale['z'] < 0.3, 'Flashlight must fit a one-handed grip.'
-    assert scene[1988192540]['BoxCollider']['m_Size'] == {'x': 1, 'y': 1, 'z': 1}
-print('Flashlight size, UV visual alignment and their pickup colliders passed in both missions.')
+    lamp_mesh = scene[1988192542]['MeshFilter']['m_Mesh']
+    lamp_material, = scene[1988192541]['MeshRenderer']['m_Materials']
+    assert lamp_mesh['fileID'] == 4300000
+    assert guids[lamp_mesh['guid']] == assets / 'ArchivePresentation/ArchiveFlashlight.fbx.meta'
+    assert guids[lamp_material['guid']] == assets / 'ArchivePresentation/ArchiveFlashlight.mat.meta'
+    assert scene[1988192543]['Transform']['m_LocalScale'] == {'x': 1, 'y': 1, 'z': 1}
+    assert scene[1988192540]['BoxCollider']['m_Size'] == {'x': 0.102, 'y': 0.058, 'z': 0.232}
+    assert scene[2119050673]['Transform']['m_LocalPosition']['z'] > 0.115
+    assert scene[1988192544]['MonoBehaviour']['flashlightLight'] == {'fileID': 2119050675}
+for mesh_id, suffix in ((801000312, 'Chandelier'), (801000412, 'Chandelier'),
+                        (801000322, 'ChandelierGlow'), (801000422, 'ChandelierGlow'),
+                        (801002022, 'StreetLantern'), (801002032, 'StreetLanternGlow')):
+    fixture_mesh = archive[mesh_id]['MeshFilter']['m_Mesh']
+    assert fixture_mesh['fileID'] == 4300000
+    assert guids[fixture_mesh['guid']] == assets / f'ArchivePresentation/Archive{suffix}.fbx.meta'
+print('Textured flashlight, fitted pickup collider, lens beam and Archive fixture meshes passed.')
 
 workroom_assets = assets / 'ArchiveWorkroom'
 for mesh_id, renderer_id, name in (
