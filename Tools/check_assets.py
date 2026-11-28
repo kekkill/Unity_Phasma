@@ -447,8 +447,16 @@ surface_import = yaml.safe_load(surface_meta.read_text())['ModelImporter']
 submeshes = {row['first'][43]: row['second'] for row in surface_import['internalIDToNameTable']}
 surface_filters = [obj['MeshFilter'] for obj in archive.values() if 'MeshFilter' in obj
                    and obj['MeshFilter']['m_Mesh'].get('guid') == surface_guid]
-assert len(surface_filters) == len(submeshes) == 39
-assert archive[800000820]['MeshFilter'] in surface_filters
+assert len(surface_filters) == len(submeshes) == 268
+surface_owners = {obj['m_GameObject']['fileID'] for obj in surface_filters}
+for group_id, expected_count in ((800000016, 112), (800000026, 31)):
+    walls = {archive[ref['fileID']]['Transform']['m_GameObject']['fileID']
+             for ref in archive[group_id]['Transform']['m_Children']}
+    assert len(walls) == expected_count and walls <= surface_owners, 'Every wall and header needs a finish.'
+    for wall in walls:
+        colliders = [archive[ref['component']['fileID']]['BoxCollider'] for ref in archive[wall]['GameObject']['m_Component']
+                     if 'BoxCollider' in archive[ref['component']['fileID']]]
+        assert len(colliders) == 1 and colliders[0]['m_Enabled']
 assert all(object_id not in archive for object_id in range(800002110, 800002114)), 'Brick test overlay must be removed.'
 surface_materials = set()
 for mesh_filter in surface_filters:
@@ -457,23 +465,30 @@ for mesh_filter in surface_filters:
     components = [archive[ref['component']['fileID']] for ref in archive[owner]['GameObject']['m_Component']]
     renderer, = (obj['MeshRenderer'] for obj in components if 'MeshRenderer' in obj)
     material_ref, = renderer['m_Materials']
-    surface_materials.add(guids[material_ref['guid']].name)
-    assert sum('BoxCollider' in obj and obj['BoxCollider']['m_Enabled'] for obj in components) == 1
-assert surface_materials == {f'Archive{finish}.mat.meta' for finish in (
-    'Brick', 'ServiceConcrete', 'ServicePlaster', 'WorkroomConcrete', 'WorkroomPlaster')}
-for finish in ('ServiceConcrete', 'ServicePlaster', 'WorkroomConcrete', 'WorkroomPlaster'):
-    material_path = workroom_assets / f'Archive{finish}.mat'
-    family = 'Concrete' if finish.endswith('Concrete') else 'Plaster'
+    surface_materials.add(guids[material_ref['guid']])
+assert len(surface_materials) == 16
+used_packs = set()
+for material_meta in surface_materials:
+    material_path = material_meta.with_suffix('')
+    assert material_path.parent == workroom_assets
     material = yaml.safe_load(material_path.read_text().split('--- !u!21 &2100000\n', 1)[1])['Material']
+    assert material['m_Shader']['guid'] == '933532a4fcc9baf4fa0491de14d08ed7'
     maps = material['m_SavedProperties']['m_TexEnvs']
     for slot, suffix in (('_BaseMap', '_Albedo.jpg'), ('_BumpMap', '_Normal.png')):
         tex = next(m[slot]['m_Texture'] for m in maps if slot in m)
         meta = guids[tex['guid']]
-        assert meta == workroom_assets / 'Textures' / f'Archive{family}{suffix}.meta'
+        assert meta.parent == workroom_assets / 'Textures' and meta.name.endswith(suffix + '.meta')
         importer = yaml.safe_load(meta.read_text())['TextureImporter']
-        assert importer['maxTextureSize'] == 1024 and importer['mipmaps']['enableMipMap']
-    assert next(m['_MetallicGlossMap']['m_Texture'] for m in maps if '_MetallicGlossMap' in m) == {'fileID': 0}
-print('Archive workroom and service corridor reuse two surface texture sets and their existing colliders.')
+        android = next(s for s in importer['platformSettings'] if s['buildTarget'] == 'Android')
+        limit = 2048 if material_path.stem == 'ArchiveBrick' else 1024
+        assert importer['maxTextureSize'] <= limit and importer['mipmaps']['enableMipMap']
+        assert android['overridden'] and android['maxTextureSize'] <= 1024
+        used_packs.add(meta.name.removesuffix(suffix + '.meta'))
+    if material_path.stem != 'ArchiveBrick':
+        assert next(m['_MetallicGlossMap']['m_Texture'] for m in maps if '_MetallicGlossMap' in m) == {'fileID': 0}
+assert used_packs == {f'Archive{family}' for family in (
+    'Brick', 'Plaster', 'Concrete', 'Stone', 'Floorboards', 'UtilityTile', 'DoorPanel', 'LoadingCladding')}
+print('Archive walls and headers on both floors are covered. 268 surfaces reuse eight texture sets.')
 
 
 board = archive_component(75500505)
