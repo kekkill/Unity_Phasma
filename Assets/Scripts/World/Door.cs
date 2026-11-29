@@ -11,6 +11,7 @@ public class Door : MonoBehaviour, IInteractable, IGhostInteractionTarget
     [SerializeField] private bool initiallyOpen;
     [SerializeField] private bool allowGhostInteraction = true;
     [SerializeField] private Transform leafPivot;
+    [SerializeField] private Transform pairedLeafPivot;
     private Transform Pivot => leafPivot != null ? leafPivot : transform;
     [SerializeField] private string displayName = "дверь";
     [SerializeField] private string lockedPrompt = "Вход заперт на время охоты";
@@ -36,6 +37,7 @@ public class Door : MonoBehaviour, IInteractable, IGhostInteractionTarget
         transform.position;
 
     private Quaternion closedRotation;
+    private Quaternion pairedClosedRotation;
     private Quaternion openRotation;
     private Quaternion targetRotation;
 
@@ -43,6 +45,7 @@ public class Door : MonoBehaviour, IInteractable, IGhostInteractionTarget
     {
         closedRotation =
             Pivot.localRotation;
+        if (pairedLeafPivot != null) pairedClosedRotation = pairedLeafPivot.localRotation;
 
         openRotation =
             closedRotation *
@@ -54,17 +57,27 @@ public class Door : MonoBehaviour, IInteractable, IGhostInteractionTarget
 
         isOpen = initiallyOpen;
         targetRotation = isOpen ? openRotation : closedRotation;
-        Pivot.localRotation = targetRotation;
+        ApplyLeafRotation(targetRotation);
     }
 
     private void Update()
     {
-        Pivot.localRotation =
+        ApplyLeafRotation(
             Quaternion.RotateTowards(
                 Pivot.localRotation,
                 targetRotation,
                 rotationSpeed * Time.deltaTime
-            );
+            ));
+    }
+
+    private void ApplyLeafRotation(Quaternion rotation)
+    {
+        Pivot.localRotation = rotation;
+        if (pairedLeafPivot != null)
+        {
+            Quaternion swing = Quaternion.Inverse(closedRotation) * rotation;
+            pairedLeafPivot.localRotation = pairedClosedRotation * Quaternion.Inverse(swing);
+        }
     }
 
     public void Interact(GameObject interactor)

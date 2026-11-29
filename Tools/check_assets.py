@@ -494,7 +494,7 @@ surface_import = yaml.safe_load(surface_meta.read_text())['ModelImporter']
 submeshes = {row['first'][43]: row['second'] for row in surface_import['internalIDToNameTable']}
 surface_filters = [obj['MeshFilter'] for obj in archive.values() if 'MeshFilter' in obj
                    and obj['MeshFilter']['m_Mesh'].get('guid') == surface_guid]
-assert len(surface_filters) == len(submeshes) == 268
+assert len(surface_filters) == 255 and len(submeshes) == 268
 surface_owners = {obj['m_GameObject']['fileID'] for obj in surface_filters}
 for group_id, expected_count in ((800000016, 112), (800000026, 31)):
     walls = {archive[ref['fileID']]['Transform']['m_GameObject']['fileID']
@@ -538,8 +538,40 @@ for material_meta in surface_materials:
     if material_path.stem != 'ArchiveBrick':
         assert next(m['_MetallicGlossMap']['m_Texture'] for m in maps if '_MetallicGlossMap' in m) == {'fileID': 0}
 assert used_packs == {f'Archive{family}' for family in (
-    'WallFinishes', 'Concrete', 'Stone', 'Floorboards', 'UtilityTile', 'DoorPanel', 'Plaster')}
+    'WallFinishes', 'Concrete', 'Stone', 'Floorboards', 'UtilityTile', 'Plaster')}
 print('All Archive walls and headers share the room finish atlas.')
+
+joinery = assets / 'ArchivePresentation/Joinery'
+joinery_meta = joinery / 'ArchiveJoinery.fbx.meta'
+joinery_import = yaml.safe_load(joinery_meta.read_text())['ModelImporter']
+joinery_meshes = {row['first'][43]: row['second'] for row in joinery_import['internalIDToNameTable']}
+joinery_fbx = joinery_meta.with_suffix('').read_bytes()
+assert all(name.encode() + b'\0\1Geometry' in joinery_fbx for name in joinery_meshes.values())
+joinery_filters = [obj['MeshFilter']['m_Mesh'] for obj in archive.values() if 'MeshFilter' in obj
+                   and guids.get(obj['MeshFilter']['m_Mesh'].get('guid')) == joinery_meta]
+assert {mesh['fileID'] for mesh in joinery_filters} == joinery_meshes.keys()
+moving_obstacles = {ref['fileID'] for ref in nav['movingObstacles']}
+paired_doors = [obj['MonoBehaviour'] for obj in archive.values() if 'MonoBehaviour' in obj
+                and 'pairedLeafPivot' in obj['MonoBehaviour']]
+assert len(paired_doors) == 13
+for door in paired_doors:
+    leaves = []
+    for pivot_field in ('leafPivot', 'pairedLeafPivot'):
+        pivot = archive[door[pivot_field]['fileID']]['Transform']
+        assert archive[pivot['m_Father']['fileID']]['Transform']['m_GameObject'] == door['m_GameObject']
+        leaf_ref, = pivot['m_Children']
+        leaf = archive[leaf_ref['fileID']]['Transform']
+        components = archive[leaf['m_GameObject']['fileID']]['GameObject']['m_Component']
+        mesh, = (archive[ref['component']['fileID']]['MeshFilter']['m_Mesh'] for ref in components
+                 if 'MeshFilter' in archive[ref['component']['fileID']])
+        assert guids[mesh['guid']] in {joinery_meta, assets / 'ArchivePresentation/ArchiveSetDressing/ArchiveMotelDoor.fbx.meta'}
+        collider, = (ref['component']['fileID'] for ref in components if 'BoxCollider' in archive[ref['component']['fileID']])
+        assert archive[collider]['BoxCollider']['m_Enabled'] == 1
+        assert (collider in moving_obstacles) == (door['m_GameObject']['fileID'] != 66000000)
+        leaves.append(leaf)
+    assert leaves[0]['m_LocalScale'] == leaves[1]['m_LocalScale']
+    assert leaves[0]['m_LocalPosition']['x'] == -leaves[1]['m_LocalPosition']['x']
+print('Archive joinery mesh links, paired hinges and dynamic door colliders passed.')
 
 furnishings = assets / 'ArchivePresentation/Furnishings'
 set_dressing = assets / 'ArchivePresentation/ArchiveSetDressing'
