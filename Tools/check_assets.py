@@ -542,23 +542,26 @@ assert used_packs == {f'Archive{family}' for family in (
 print('All Archive walls and headers share the room finish atlas.')
 
 furnishings = assets / 'ArchivePresentation/Furnishings'
-furnished_models = set()
+set_dressing = assets / 'ArchivePresentation/ArchiveSetDressing'
+furnished_models = {furnishings: set(), set_dressing: set()}
 for obj in archive.values():
     if 'MeshFilter' not in obj:
         continue
     mesh = obj['MeshFilter']['m_Mesh']
     model = guids.get(mesh.get('guid'))
-    if model is None or model.parent != furnishings:
+    if model is None or model.parent not in furnished_models:
         continue
     assert model.name.endswith('.fbx.meta') and mesh['fileID'] == 4300000
     owner = archive[obj['MeshFilter']['m_GameObject']['fileID']]['GameObject']
     renderer, = (archive[ref['component']['fileID']]['MeshRenderer'] for ref in owner['m_Component']
                  if 'MeshRenderer' in archive[ref['component']['fileID']])
     material_ref, = renderer['m_Materials']
-    assert guids[material_ref['guid']].parent == furnishings
-    furnished_models.add(model)
-assert furnished_models == set(furnishings.glob('*.fbx.meta'))
-assert len(furnished_models) == 25
+    assert guids[material_ref['guid']].parent == model.parent
+    furnished_models[model.parent].add(model)
+for folder, models in furnished_models.items():
+    assert models == set(folder.glob('*.fbx.meta'))
+assert len(furnished_models[furnishings]) == 25
+assert len(furnished_models[set_dressing]) == 18
 for objects in (main, archive, hub):
     movement = objects[1277915013]['MonoBehaviour']
     assert 1.5 <= movement['moveSpeed'] <= 1.9

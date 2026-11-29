@@ -1,6 +1,6 @@
 # Project state
 
-Updated: 2026-11-28.
+Updated: 2026-11-29.
 
 ## Scope and baseline
 Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phones are intended targets; keep gameplay input action-based so touch controls can share the same gameplay logic. Mobile gameplay controls and device builds/performance are not implemented/verified yet. Main menu/results now use a scalable Canvas with safe-area handling; actual devices remain untested. Keep gameplay state, decisions, navigation and presentation separate. Original baseline commit: 9bbd013. Build entry: Assets/Scenes/InvestigationHub.unity. MainMenu remains available from the launch terminal. Selectable missions: RoomSearchPrototype and ArchiveInvestigation. Mission preparation scene: InvestigationHub. Earlier Prototype.unity remains available. Work is on feature branches; main/baseline is not automatically merged.
@@ -11,6 +11,8 @@ Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phone
 - `feature/archive-mission` continues from that commit. It adds the existing crouch controller to the hub camera and solid basement ceiling pieces around the stair opening.
 
 ## Current batch
+
+ArchiveInvestigation uses 18 optimized meshes from the second intake and release update. The first-floor additions cover the keeper's office, washrooms, loading bay, workroom, exhibition and exterior. The basement adds workbench details and a film camera. Three shared URP materials cover the new meshes, and the established CCTV housing is reused at the entrance. FBX geometry, static scene links and approximate route connectivity with either stair available passed validation. Unity import, Play Mode appearance and frame timing are pending. [Placement and source record](Docs/ARCHIVE_MISSION.md#атмосфера)
 
 The hub and both playable missions now use 1.75 m/s walking and 1.1 m/s crouched movement with short acceleration and braking. The visual rig drives free arm swing and held-item motion from actual movement speed, and the torch gets its own grip offset. The torch FBX axes, street lantern mount and chandelier rotations agree with their authored light positions. The Archive House uses eight wall finishes in a shared atlas, with independently selected faces and the existing wall colliders. All 28 intake prop packs and all three release packs have scene use. Twenty-five newly referenced meshes share three prop materials. Standalone C# compilation against Unity reference assemblies, raw FBX checks and a separate navigation approximation with either staircase removed passed. Unity Play Mode, final visual checks and the 144 FPS target remain to be measured. [Atmosphere and checks](Docs/ARCHIVE_MISSION.md#атмосфера)
 
