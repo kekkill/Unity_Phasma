@@ -21,6 +21,7 @@ public class Door : MonoBehaviour, IInteractable, IGhostInteractionTarget
     [SerializeField, Min(0.05f)] private float noiseDuration = 0.6f;
     [SerializeField, Min(0f)] private float ghostOpenHold = 0.9f;
     private bool isOpen;
+    private bool stuckOpen;
     private float playerCloseAllowedAt;
     private bool PlayerCloseBlocked => isOpen && Time.time < playerCloseAllowedAt;
     private readonly HashSet<object> lockOwners = new HashSet<object>();
@@ -32,6 +33,7 @@ public class Door : MonoBehaviour, IInteractable, IGhostInteractionTarget
         (hit.transform.IsChildOf(Pivot) || (pairedLeafPivot != null && hit.transform.IsChildOf(pairedLeafPivot)));
 
     public string InteractionPrompt =>
+        stuckOpen ? "Дверь застряла открытой" :
         IsLocked ? lockedPrompt :
         PlayerCloseBlocked ? "Дверь открыта призраком" :
         isOpen
@@ -87,7 +89,7 @@ public class Door : MonoBehaviour, IInteractable, IGhostInteractionTarget
 
     public void Interact(GameObject interactor)
     {
-        if (IsLocked || PlayerCloseBlocked) return;
+        if (stuckOpen || IsLocked || PlayerCloseBlocked) return;
         ToggleDoor();
         var source = interactor != null ? interactor.GetComponent<GhostPerceptionTarget>() : null;
         WorldNoise.Publish(NoisePosition, source, interactionNoise, noiseDuration, WorldNoiseKind.Door,
@@ -106,7 +108,7 @@ public class Door : MonoBehaviour, IInteractable, IGhostInteractionTarget
     }
     public bool CanGhostInteract(GhostInteractionContext context)
     {
-        if (!allowGhostInteraction || !isActiveAndEnabled || IsLocked || (context.IsHunting && isOpen)) return false;
+        if (!allowGhostInteraction || !isActiveAndEnabled || stuckOpen || IsLocked || (context.IsHunting && isOpen)) return false;
         HidingZone zone = GetComponentInParent<HidingZone>();
         GhostHidingKnowledge knowledge = context.Controller != null ? context.Controller.GetComponent<GhostHidingKnowledge>() : null;
         return zone == null || (knowledge != null && (knowledge.CanEnter(zone) || zone.Contains(context.Controller.transform.position)));
@@ -127,7 +129,7 @@ public class Door : MonoBehaviour, IInteractable, IGhostInteractionTarget
     private void ToggleDoor() => SetOpen(!isOpen);
     public void SetOpen(bool value)
     {
-        if (value && IsLocked) return;
+        if (stuckOpen || (value && IsLocked)) return;
         bool changed = isOpen != value;
         isOpen = value;
         if (!isOpen) playerCloseAllowedAt = 0f;
@@ -136,9 +138,16 @@ public class Door : MonoBehaviour, IInteractable, IGhostInteractionTarget
     }
     public void SetLocked(object owner, bool locked)
     {
-        if (owner == null) return;
+        if (owner == null || stuckOpen) return;
         if (locked) { lockOwners.Add(owner); SetOpen(false); }
         else lockOwners.Remove(owner);
         if (lockedBarrier != null) lockedBarrier.enabled = IsLocked;
+    }
+
+    public void KeepOpen()
+    {
+        if (IsLocked) return;
+        SetOpen(true);
+        stuckOpen = true;
     }
 }

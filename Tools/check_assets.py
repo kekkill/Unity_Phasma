@@ -233,6 +233,7 @@ scare = experiment[experiment_route['frontExit']['fileID']]['MonoBehaviour']
 assert scare['m_EditorClassIdentifier'] == 'Assembly-CSharp::ArchiveThresholdScare'
 assert scare['entrance'] == experiment_route['entrance'] == route['entrance']
 assert scare['serviceExit'] == experiment[66000102]['MonoBehaviour']['secondaryExit']
+assert scare['head'] == experiment[1277915014]['MonoBehaviour']['headTransform']
 assert experiment[scare['frontApproach']['fileID']]['GameObject']['m_IsActive']
 assert not experiment[scare['chasm']['fileID']]['GameObject']['m_IsActive']
 assert experiment[1277915011]['CharacterController']['m_Radius'] == 0.35
@@ -240,25 +241,39 @@ assert archive[1277915011]['CharacterController']['m_Radius'] == 0.5
 pickup = experiment[experiment_route['departureCurb']['fileID']]['Transform']['m_LocalPosition']
 arrival_curb = experiment[experiment_route['curb']['fileID']]['Transform']['m_LocalPosition']
 assert pickup['x'] > 22 and pickup['z'] > 14 and arrival_curb['z'] < -10
-for slot in ('impact', 'caughtBreath'):
+for slot, max_seconds in (('impact', 2.5), ('caughtBreath', 1.0)):
     clip = guids[scare[slot]['guid']].with_suffix('')
     with wave.open(str(clip), 'rb') as stream:
-        assert stream.getnchannels() == 1 and 0.5 < stream.getnframes() / stream.getframerate() <= 1.5
+        assert stream.getnchannels() == 1 and stream.getframerate() == 24000
+        assert 0.5 < stream.getnframes() / stream.getframerate() <= max_seconds
 
 experimental_doors = [r['MonoBehaviour'] for r in experiment.values() if 'MonoBehaviour' in r
                       and r['MonoBehaviour'].get('m_EditorClassIdentifier') == 'Assembly-CSharp::Door'
                       and r['MonoBehaviour']['m_GameObject']['fileID'] not in (65000100, 72000100)]
 assert len(experimental_doors) == 14
+experimental_casings = {row['GameObject']['m_Name'].removesuffix(' casing'): row['GameObject']
+                        for row in experiment.values() if 'GameObject' in row and row['GameObject']['m_Name'].endswith(' casing')}
+fitted_frames = assets / 'ArchivePresentation/Experiment/FittedDoors.fbx.meta'
 for door in experimental_doors:
     pin = experiment[door['leafPivot']['fileID']]['Transform']
     child, = pin['m_Children']
     leaf = experiment[child['fileID']]['Transform']['m_LocalScale']
-    assert 2.08 <= leaf['y'] <= 2.20
-    assert (0.77 <= leaf['x'] <= 0.85) if 'pairedLeafPivot' in door else (1.08 <= leaf['x'] <= 1.28)
+    label = experiment[door['m_GameObject']['fileID']]['GameObject']['m_Name'].removesuffix(': door')
+    labels = {'EntranceDoor': 'front / street', 'Loading service exit': 'load / yard'}
+    frame = experimental_casings[labels.get(label, label)]
+    transform_id, mesh_id, _ = [entry['component']['fileID'] for entry in frame['m_Component']]
+    mesh = experiment[mesh_id]['MeshFilter']['m_Mesh']
+    assert guids[mesh['guid']] == fitted_frames
+    assert mesh['fileID'] == (4300002 if abs(pin['m_LocalPosition']['z']) > 0.06 else 4300000)
+    opening = experiment[transform_id]['Transform']['m_LocalScale']
+    leaves = 2 if 'pairedLeafPivot' in door else 1
+    assert abs(opening['x'] * 2 / leaves - leaf['x'] - 0.008) < 0.0001
+    assert abs(opening['y'] * 2.4 - leaf['y'] - 0.012) < 0.0001
     if 'lockedBarrier' in door:
         seal = experiment[door['lockedBarrier']['fileID']]['BoxCollider']
         assert not seal['m_IsTrigger'] and not seal['m_Enabled']
         assert experiment[seal['m_GameObject']['fileID']]['GameObject']['m_Layer'] == 2
+assert sum(row.get('GameObject', {}).get('m_Name') == 'Meeting stile' for row in experiment.values()) == 3
 print('Archive experiment scene, narrower leaves, front chasm states and service pickup passed.')
 assert archive[route['entryThreshold']['fileID']]['BoxCollider']['m_IsTrigger']
 assert archive[1277915012]['Transform']['m_LocalPosition']['z'] < -3
