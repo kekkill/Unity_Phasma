@@ -21,6 +21,10 @@ MonoBehaviour:
     displayName: Архивный дом
     description: Архив с выставочным залом, служебным крылом и двумя спусками в подвал. Машина возвращается через минуту после звонка.
     carriedSlots: 3
+  - sceneName: ArchiveExperiment
+    displayName: Архивный дом — эксперимент
+    description: Отдельная версия архива с изменёнными дверями и маршрутом эвакуации.
+    carriedSlots: 3
   defaultDifficulty: {fileID: 11400000, guid: 1a8a5a74a16f4ec891d4ede43c2c6942, type: 2}
   difficulties:
   - {fileID: 11400000, guid: a100361a286f4dc79fc1af3b2e9e099d, type: 2}

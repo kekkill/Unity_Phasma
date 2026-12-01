@@ -51,7 +51,7 @@ def scene_objects(path):
                 assert data['m_GameObject']['fileID'] == fid, f'Component owner mismatch: {path}/{fid}'
     return objects
 
-for scene in ['Prototype', 'RoomSearchPrototype', 'ArchiveInvestigation']:
+for scene in ['Prototype', 'RoomSearchPrototype', 'ArchiveInvestigation', 'ArchiveExperiment']:
     objects = scene_objects(assets / f'Scenes/{scene}.unity')
     def mono(fid): return objects[fid]['MonoBehaviour']
     for fid, cls in [(513613271, 'GhostHidingKnowledge'), (513613272, 'GhostHearing'), (513613273, 'GhostHidingInvestigation')]:
@@ -96,6 +96,8 @@ for scene in ['Prototype', 'RoomSearchPrototype', 'ArchiveInvestigation']:
         for reference in [mono(66000202)['profile'], mono(513613261)['sequenceProfile']]:
             assert reference['guid'] in guids and reference['fileID'] == 11400000
     print(f'{scene}: {len(objects)} unique objects; local references, owners and sound/hiding wiring passed.')
+    if scene == 'ArchiveExperiment':
+        experiment = objects
 
 # The front end is a separate build scene; all mission choices are authored, not Inspector TODOs.
 menu = scene_objects(assets / 'Scenes/MainMenu.unity')
@@ -131,7 +133,7 @@ assert main[68000022]['Light']['m_Enabled'] == 1
 def asset_data(path): return yaml.safe_load(path.read_text().split('\n', 3)[3])['MonoBehaviour']
 catalog = asset_data(assets / 'Settings/MissionPreparation.asset')
 maps = [option['sceneName'] for option in catalog['maps']]
-assert maps == ['RoomSearchPrototype', 'ArchiveInvestigation']
+assert maps == ['RoomSearchPrototype', 'ArchiveInvestigation', 'ArchiveExperiment']
 assert all(option['displayName'] and option['description'] for option in catalog['maps'])
 assert len(catalog['equipment']) == 8 and {option['id'] for option in catalog['equipment']} == set(range(8))
 assert len(catalog['difficulties']) == 3
@@ -210,7 +212,7 @@ assert archive_setup['equipment'] == setup['equipment']
 assert archive_setup['carriedInventory'] == {'fileID': 1277915030}
 assert archive_setup['equipOnDirectPlay']
 assert len(archive_setup['reservePositions']) >= len(catalog['equipment'])
-assert [option.get('carriedSlots', 0) for option in catalog['maps']] == [3, 3]
+assert all(option.get('carriedSlots') == 3 for option in catalog['maps'])
 
 route = archive_component(75500001)
 assert route['m_EditorClassIdentifier'] == 'Assembly-CSharp::ArchiveMissionRoute'
@@ -224,6 +226,40 @@ assert archive_component(route['entrance']['fileID'])['lockedBarrier'] == {'file
 assert not archive_component(66000002)['initiallyOpen'] and not archive_component(66000002)['allowGhostInteraction']
 assert archive_component(66000102)['entrance'] == route['entrance']
 assert archive_component(66000102)['exitBarrier'] == {'fileID': 0}
+
+experiment_route = experiment[75500001]['MonoBehaviour']
+assert 'frontExit' not in route and 'departureCurb' not in route
+scare = experiment[experiment_route['frontExit']['fileID']]['MonoBehaviour']
+assert scare['m_EditorClassIdentifier'] == 'Assembly-CSharp::ArchiveThresholdScare'
+assert scare['entrance'] == experiment_route['entrance'] == route['entrance']
+assert scare['serviceExit'] == experiment[66000102]['MonoBehaviour']['secondaryExit']
+assert experiment[scare['frontApproach']['fileID']]['GameObject']['m_IsActive']
+assert not experiment[scare['chasm']['fileID']]['GameObject']['m_IsActive']
+assert experiment[1277915011]['CharacterController']['m_Radius'] == 0.35
+assert archive[1277915011]['CharacterController']['m_Radius'] == 0.5
+pickup = experiment[experiment_route['departureCurb']['fileID']]['Transform']['m_LocalPosition']
+arrival_curb = experiment[experiment_route['curb']['fileID']]['Transform']['m_LocalPosition']
+assert pickup['x'] > 22 and pickup['z'] > 14 and arrival_curb['z'] < -10
+for slot in ('impact', 'caughtBreath'):
+    clip = guids[scare[slot]['guid']].with_suffix('')
+    with wave.open(str(clip), 'rb') as stream:
+        assert stream.getnchannels() == 1 and 0.5 < stream.getnframes() / stream.getframerate() <= 1.5
+
+experimental_doors = [r['MonoBehaviour'] for r in experiment.values() if 'MonoBehaviour' in r
+                      and r['MonoBehaviour'].get('m_EditorClassIdentifier') == 'Assembly-CSharp::Door'
+                      and r['MonoBehaviour']['m_GameObject']['fileID'] not in (65000100, 72000100)]
+assert len(experimental_doors) == 14
+for door in experimental_doors:
+    pin = experiment[door['leafPivot']['fileID']]['Transform']
+    child, = pin['m_Children']
+    leaf = experiment[child['fileID']]['Transform']['m_LocalScale']
+    assert 2.08 <= leaf['y'] <= 2.20
+    assert (0.77 <= leaf['x'] <= 0.85) if 'pairedLeafPivot' in door else (1.08 <= leaf['x'] <= 1.28)
+    if 'lockedBarrier' in door:
+        seal = experiment[door['lockedBarrier']['fileID']]['BoxCollider']
+        assert not seal['m_IsTrigger'] and not seal['m_Enabled']
+        assert experiment[seal['m_GameObject']['fileID']]['GameObject']['m_Layer'] == 2
+print('Archive experiment scene, narrower leaves, front chasm states and service pickup passed.')
 assert archive[route['entryThreshold']['fileID']]['BoxCollider']['m_IsTrigger']
 assert archive[1277915012]['Transform']['m_LocalPosition']['z'] < -3
 assert archive[route['curb']['fileID']]['Transform']['m_LocalPosition']['z'] < -3

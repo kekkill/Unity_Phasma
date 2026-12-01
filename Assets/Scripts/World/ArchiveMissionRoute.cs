@@ -11,6 +11,8 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
     [SerializeField] private BoxCollider entryThreshold;
     [SerializeField] private SafeZone workroom;
     [SerializeField] private Transform curb;
+    [SerializeField] private Transform departureCurb;
+    [SerializeField] private ArchiveThresholdScare frontExit;
     [SerializeField] private AudioClip dispatchReply;
 
     private const float PickupDelay = 60f;
@@ -28,6 +30,7 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
     private float pickupAt;
     private string message;
     private float messageUntil;
+    private Transform PickupCurb => departureCurb != null ? departureCurb : curb;
 
     public string PhonePrompt => called ? "Машина уже вызвана" : "[E] Позвонить диспетчеру";
 
@@ -43,12 +46,18 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
         if (!entranceSealed && !called && entryThreshold.bounds.Contains(player.transform.position))
         {
             entranceSealed = true;
-            entrance.SetLocked(this, true);
+            if (frontExit != null)
+            {
+                entrance.SetOpen(false);
+                frontExit.Arm();
+            }
+            else entrance.SetLocked(this, true);
         }
 
         if (!called || carReady || Time.time < pickupAt - ApproachTime) return;
         float remaining = Mathf.Max(0f, pickupAt - Time.time);
-        car.position = curb.position - curb.forward * (remaining * 4f);
+        Transform destination = PickupCurb;
+        car.SetPositionAndRotation(destination.position - destination.forward * (remaining * 4f), destination.rotation);
         if (!car.gameObject.activeSelf)
         {
             car.gameObject.SetActive(true);
@@ -91,7 +100,8 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
         carBody.enabled = false;
         playerCamera.enabled = false;
         introCamera.enabled = true;
-        yield return MoveCar(curb.position, curb.position + curb.forward * 14f, 2.5f);
+        Transform destination = PickupCurb;
+        yield return MoveCar(destination.position, destination.position + destination.forward * 14f, 2.5f);
         introCamera.enabled = false;
         playerCamera.enabled = true;
         introPlaying = false;
@@ -101,7 +111,7 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
             car.gameObject.SetActive(false);
             yield break;
         }
-        car.position = curb.position;
+        car.position = destination.position;
         carBody.enabled = true;
         leaving = false;
         Notify(reason);
@@ -256,11 +266,17 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
 
     private void OnGUI()
     {
-        if (introPlaying || session.HasEnded) return;
-        string objective = carReady ? "Машина у обочины. Подойдите и нажмите E." :
-            called ? $"Машина прибудет через {Mathf.CeilToInt(Mathf.Max(0f, pickupAt - Time.time))} с." :
-            entranceSealed ? "Соберите улики, выберите тип (J) и позвоните из рабочей комнаты." :
-            "Войдите в дом через парадную дверь.";
+        if (introPlaying || session.HasEnded || (frontExit != null && frontExit.IsPlaying)) return;
+        string objective;
+        if (carReady)
+            objective = departureCurb != null ? "Машина у погрузочной. Найдите служебный выход." : "Машина у обочины. Подойдите и нажмите E.";
+        else if (called)
+            objective = $"Машина прибудет через {Mathf.CeilToInt(Mathf.Max(0f, pickupAt - Time.time))} с.";
+        else if (frontExit != null && frontExit.Revealed)
+            objective = "Найдите другой выход. Для эвакуации позвоните из рабочей комнаты.";
+        else
+            objective = entranceSealed ? "Соберите улики, выберите тип (J) и позвоните из рабочей комнаты." :
+                "Войдите в дом через парадную дверь.";
         GUI.Box(new Rect(15f, 15f, 496f, 34f), objective);
         if (Time.time < messageUntil)
             GUI.Box(new Rect((Screen.width - 540f) / 2f, Screen.height - 105f, 540f, 35f), message);

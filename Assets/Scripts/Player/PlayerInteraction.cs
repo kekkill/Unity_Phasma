@@ -55,19 +55,27 @@ public class PlayerInteraction : MonoBehaviour
             playerCamera.transform.forward
         );
 
-        if (Physics.Raycast(ray, out RaycastHit directHit, interactionDistance, ~0, QueryTriggerInteraction.Ignore))
+        if (Physics.Raycast(ray, out RaycastHit directHit, interactionDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+        {
             currentInteractable = directHit.collider.GetComponentInParent<IInteractable>();
+            if (currentInteractable is Door door && !door.IsLeafHit(directHit.collider))
+            {
+                SetInteractionUI(false);
+                currentInteractable = null;
+                return;
+            }
+        }
 
         if (currentInteractable == null && Physics.SphereCast(
             ray,
             interactionRadius,
             out RaycastHit hit,
             interactionDistance,
-            ~0,
+            Physics.DefaultRaycastLayers,
             QueryTriggerInteraction.Ignore))
         {
             IInteractable nearby = hit.collider.GetComponentInParent<IInteractable>();
-            if (!(nearby is BreakerToggle)) currentInteractable = nearby;
+            if (!(nearby is BreakerToggle) && !(nearby is Door)) currentInteractable = nearby;
         }
 
         SetInteractionUI(

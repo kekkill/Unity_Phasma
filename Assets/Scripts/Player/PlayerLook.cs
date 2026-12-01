@@ -10,6 +10,7 @@ public class PlayerLook : MonoBehaviour
     private PlayerInputReader inputReader;
 
     private float pitch;
+    internal float Pitch => pitch;
 
     private void Awake()
     {
@@ -23,10 +24,12 @@ public class PlayerLook : MonoBehaviour
         Cursor.visible = false;
     }
 
-    public void ResetPitch()
+    public void ResetPitch() => SetPitch(0f);
+
+    internal void SetPitch(float value)
     {
-        pitch = 0f;
-        headTransform.localRotation = Quaternion.identity;
+        pitch = Mathf.Clamp(value, -maxLookAngle, maxLookAngle);
+        headTransform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
     }
 
     private void Update()
@@ -38,15 +41,6 @@ public class PlayerLook : MonoBehaviour
             Vector3.up * lookInput.x
         );
 
-        pitch -= lookInput.y;
-
-        pitch = Mathf.Clamp(
-            pitch,
-            -maxLookAngle,
-            maxLookAngle
-        );
-
-        headTransform.localRotation =
-            Quaternion.Euler(pitch, 0f, 0f);
+        SetPitch(pitch - lookInput.y);
     }
 }

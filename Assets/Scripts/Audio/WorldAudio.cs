@@ -37,15 +37,25 @@ public class WorldAudio : MonoBehaviour
     {
         var world = Instance;
         if (world == null || !world.isActiveAndEnabled || world.profile == null || world.voices == null) return;
-        AudioClip clip = world.ResolveClip(cue); if (clip == null) return;
+        world.PlayClip(world.ResolveClip(cue), position, volume, spatial, pitch);
+    }
+    public static void Play(AudioClip clip, Vector3 position, float volume = 1f, bool spatial = true)
+    {
+        var world = Instance;
+        if (world == null || !world.isActiveAndEnabled || world.profile == null || world.voices == null) return;
+        world.PlayClip(clip, position, volume, spatial, 1f);
+    }
+    private void PlayClip(AudioClip clip, Vector3 position, float volume, bool spatial, float pitch)
+    {
+        if (clip == null) return;
         AudioSource voice = null;
-        foreach (var candidate in world.voices) if (!candidate.isPlaying) { voice = candidate; break; }
+        foreach (var candidate in voices) if (!candidate.isPlaying) { voice = candidate; break; }
         // Reuse one bounded voice under load; no unbounded PlayClipAtPoint objects/PlayOneShot mixing.
-        if (voice == null) { voice = world.voices[world.nextVoice]; world.nextVoice = (world.nextVoice + 1) % world.voices.Length; }
+        if (voice == null) { voice = voices[nextVoice]; nextVoice = (nextVoice + 1) % voices.Length; }
         voice.Stop(); voice.transform.position = position; voice.clip = clip;
         voice.loop = false; voice.spatialBlend = spatial ? 1f : 0f;
         voice.pitch = Mathf.Clamp(pitch, 0.5f, 1.5f);
-        voice.volume = world.profile.MasterVolume * Mathf.Clamp01(volume); voice.Play();
+        voice.volume = profile.MasterVolume * Mathf.Clamp01(volume); voice.Play();
     }
 
     private AudioClip ResolveClip(SoundCue cue)

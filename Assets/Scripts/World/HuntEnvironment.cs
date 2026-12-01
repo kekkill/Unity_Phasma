@@ -7,6 +7,7 @@ public class HuntEnvironment : MonoBehaviour
     [SerializeField] private GhostHuntController hunt;
     [SerializeField] private GameSession session;
     [SerializeField] private Door entrance;
+    [SerializeField] private Door secondaryExit;
     [SerializeField] private Collider exitBarrier;
     [SerializeField] private LightSwitch[] roomLights = new LightSwitch[0];
     private bool originalBarrierEnabled;
@@ -21,6 +22,7 @@ public class HuntEnvironment : MonoBehaviour
     private void ApplyState(bool hunting)
     {
         if (entrance != null) entrance.SetLocked(this, hunting);
+        if (secondaryExit != null) secondaryExit.SetLocked(this, hunting);
         // Immediate physical seal while the visible leaf is still rotating shut.
         if (exitBarrier != null) exitBarrier.enabled = hunting || originalBarrierEnabled;
         startedAt = Time.time;
@@ -49,6 +51,7 @@ public class HuntEnvironment : MonoBehaviour
         if (hunt != null) hunt.HuntStateChanged -= ApplyState;
         if (session != null) session.MissionEnded -= OnMissionEnded;
         if (entrance != null) entrance.SetLocked(this, false);
+        if (secondaryExit != null) secondaryExit.SetLocked(this, false);
         if (exitBarrier != null) exitBarrier.enabled = originalBarrierEnabled;
         RestoreLights();
     }

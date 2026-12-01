@@ -26,6 +26,10 @@ public class Door : MonoBehaviour, IInteractable, IGhostInteractionTarget
     private readonly HashSet<object> lockOwners = new HashSet<object>();
     public bool IsLocked => lockOwners.Count > 0;
     public event Action<bool> OpenStateChanged;
+    public event Action<GameObject> PlayerOpened;
+
+    public bool IsLeafHit(Collider hit) => hit != null && hit != lockedBarrier &&
+        (hit.transform.IsChildOf(Pivot) || (pairedLeafPivot != null && hit.transform.IsChildOf(pairedLeafPivot)));
 
     public string InteractionPrompt =>
         IsLocked ? lockedPrompt :
@@ -88,6 +92,7 @@ public class Door : MonoBehaviour, IInteractable, IGhostInteractionTarget
         var source = interactor != null ? interactor.GetComponent<GhostPerceptionTarget>() : null;
         WorldNoise.Publish(NoisePosition, source, interactionNoise, noiseDuration, WorldNoiseKind.Door,
             source != null ? HidingZone.FindAt(source.transform.position) : null);
+        if (isOpen) PlayerOpened?.Invoke(interactor);
     }
 
     public bool IsOpen => isOpen;
