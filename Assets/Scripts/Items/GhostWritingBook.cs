@@ -4,6 +4,7 @@ public class GhostWritingBook : MonoBehaviour, IGhostInteractionTarget
 {
     [Header("Writing")]
     [SerializeField] private GameObject writingVisual;
+    [SerializeField] private BookWritingVisual presentation;
 
     [Range(0f, 1f)]
     [SerializeField] private float writingChance = 1f;
@@ -35,7 +36,12 @@ public class GhostWritingBook : MonoBehaviour, IGhostInteractionTarget
     {
         if (!CanGhostInteract(context) || Random.value > writingChance) return false;
         hasWriting = true;
-        if (writingVisual != null) writingVisual.SetActive(true);
+        if (presentation != null)
+        {
+            float anger = context.Controller != null ? context.Controller.CurrentAnger : context.Profile.InitialAnger;
+            presentation.Write(anger);
+        }
+        else if (writingVisual != null) writingVisual.SetActive(true);
         WorldAudio.Play(SoundCue.WritingScratch, transform.position, 0.47f);
         Debug.Log("Ghost wrote in the book.");
         return true;

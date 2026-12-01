@@ -8,7 +8,6 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
     [SerializeField] private PlayerInputReader player;
     [SerializeField] private Camera playerCamera;
     [SerializeField] private Door entrance;
-    [SerializeField] private Collider entranceBarrier;
     [SerializeField] private BoxCollider entryThreshold;
     [SerializeField] private SafeZone workroom;
     [SerializeField] private Transform curb;
@@ -45,7 +44,6 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
         {
             entranceSealed = true;
             entrance.SetLocked(this, true);
-            entranceBarrier.enabled = true;
         }
 
         if (!called || carReady || Time.time < pickupAt - ApproachTime) return;
@@ -74,7 +72,6 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
 
         called = true;
         pickupAt = Time.time + PickupDelay;
-        entranceBarrier.enabled = false;
         entrance.SetLocked(this, false);
         Notify("We'll be there in one minute.", 5f);
         if (dispatchReply != null) AudioSource.PlayClipAtPoint(dispatchReply, life.transform.position, 0.8f);

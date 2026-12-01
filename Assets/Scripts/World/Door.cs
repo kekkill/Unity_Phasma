@@ -12,6 +12,7 @@ public class Door : MonoBehaviour, IInteractable, IGhostInteractionTarget
     [SerializeField] private bool allowGhostInteraction = true;
     [SerializeField] private Transform leafPivot;
     [SerializeField] private Transform pairedLeafPivot;
+    [SerializeField] private Collider lockedBarrier;
     private Transform Pivot => leafPivot != null ? leafPivot : transform;
     [SerializeField] private string displayName = "дверь";
     [SerializeField] private string lockedPrompt = "Вход заперт на время охоты";
@@ -133,5 +134,6 @@ public class Door : MonoBehaviour, IInteractable, IGhostInteractionTarget
         if (owner == null) return;
         if (locked) { lockOwners.Add(owner); SetOpen(false); }
         else lockOwners.Remove(owner);
+        if (lockedBarrier != null) lockedBarrier.enabled = IsLocked;
     }
 }

@@ -55,7 +55,10 @@ public class PlayerInteraction : MonoBehaviour
             playerCamera.transform.forward
         );
 
-        if (Physics.SphereCast(
+        if (Physics.Raycast(ray, out RaycastHit directHit, interactionDistance, ~0, QueryTriggerInteraction.Ignore))
+            currentInteractable = directHit.collider.GetComponentInParent<IInteractable>();
+
+        if (currentInteractable == null && Physics.SphereCast(
             ray,
             interactionRadius,
             out RaycastHit hit,
@@ -63,17 +66,8 @@ public class PlayerInteraction : MonoBehaviour
             ~0,
             QueryTriggerInteraction.Ignore))
         {
-            MonoBehaviour[] behaviours =
-                hit.collider.GetComponentsInParent<MonoBehaviour>();
-
-            foreach (MonoBehaviour behaviour in behaviours)
-            {
-                if (behaviour is IInteractable interactable)
-                {
-                    currentInteractable = interactable;
-                    break;
-                }
-            }
+            IInteractable nearby = hit.collider.GetComponentInParent<IInteractable>();
+            if (!(nearby is BreakerToggle)) currentInteractable = nearby;
         }
 
         SetInteractionUI(

@@ -1,0 +1,82 @@
+fileFormatVersion: 2
+guid: dc39364bfe585eca9bd368b2a7ff385b
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable:
+  - first:
+      43: 4300000
+    second: BreakerCabinet
+  - first:
+      43: 4300002
+    second: BreakerCover
+  - first:
+      43: 4300004
+    second: WritingBinder
+  - first:
+      43: 4300006
+    second: WallSwitchPlate
+  - first:
+      43: 4300008
+    second: WallSwitchRocker
+  - first:
+      43: 4300010
+    second: BreakerBackplate
+  - first:
+      43: 4300012
+    second: BreakerRim
+  - first:
+      43: 4300014
+    second: BreakerModule
+  - first:
+      43: 4300016
+    second: BreakerLever
+  - first:
+      43: 4300018
+    second: WritingPen
+  - first:
+      43: 4300020
+    second: Jamb
+  - first:
+      43: 4300022
+    second: RoundedJamb
+  - first:
+      43: 4300024
+    second: DoorSidePanel
+  - first:
+      43: 4300026
+    second: DocumentStack
+  - first:
+      43: 4300028
+    second: ArchiveCarton
+  - first:
+      43: 4300030
+    second: LabBottles
+  - first:
+      43: 4300032
+    second: WorkshopSupplies
+  - first:
+      43: 4300034
+    second: SoapDish
+  - first:
+      43: 4300036
+    second: EntryMat
+  - first:
+      43: 4300038
+    second: ArchiveFiles
+  - first:
+      43: 4300040
+    second: PaperBin
+  externalObjects: {}
+  materials:
+    materialImportMode: 0
+  meshes:
+    globalScale: 1
+    useFileScale: 1
+    useFileUnits: 1
+    addColliders: 0
+    fileIdsGeneration: 1
+    bakeAxisConversion: 1
+  tangentSpace:
+    normalImportMode: 0
+    tangentImportMode: 3
+  importAnimation: 0

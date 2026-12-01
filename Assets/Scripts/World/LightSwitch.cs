@@ -18,8 +18,8 @@ public class LightSwitch : MonoBehaviour, IInteractable, IGhostInteractionTarget
     public void SetSuppressed(object owner, bool suppressed)
     {
         if (owner == null) return;
-        if (suppressed) suppressors.Add(owner); else suppressors.Remove(owner);
-        ApplyLight();
+        bool changed = suppressed ? suppressors.Add(owner) : suppressors.Remove(owner);
+        if (changed) ApplyLight();
     }
     private void ApplyLight()
     {

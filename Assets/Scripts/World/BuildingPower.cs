@@ -7,10 +7,12 @@ public class BuildingPower : MonoBehaviour, IInteractable
 {
     [SerializeField] private bool initiallyPowered;
     [SerializeField] private Renderer indicator;
+    [SerializeField] private BreakerPanel panel;
     private MaterialPropertyBlock indicatorProperties;
     public bool IsPowered { get; private set; }
     public event Action<bool> PowerChanged;
-    public string InteractionPrompt => IsPowered ? "[E] Выключить щиток" : "[E] Включить щиток";
+    public string InteractionPrompt => panel != null ? panel.InteractionPrompt :
+        IsPowered ? "[E] Выключить щиток" : "[E] Включить щиток";
 
     private void Awake()
     {
@@ -19,6 +21,11 @@ public class BuildingPower : MonoBehaviour, IInteractable
     }
     public void Interact(GameObject interactor)
     {
+        if (panel != null)
+        {
+            panel.ToggleCover();
+            return;
+        }
         SetPowered(!IsPowered);
         WorldAudio.Play(SoundCue.MechanicalSwitch, transform.position, 0.65f, pitch: 0.8f);
     }

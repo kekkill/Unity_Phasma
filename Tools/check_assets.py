@@ -220,9 +220,10 @@ assert archive_component(50010004)['archiveRoute'] == {'fileID': 75500001}
 assert archive_component(50010004)['safeZone'] == {'fileID': 75400003}
 assert archive_component(50030055)['route'] == {'fileID': 75500001}
 assert route['entrance'] == {'fileID': 66000002}
-assert route['entranceBarrier'] == {'fileID': 66000022}
+assert archive_component(route['entrance']['fileID'])['lockedBarrier'] == {'fileID': 66000022}
 assert not archive_component(66000002)['initiallyOpen'] and not archive_component(66000002)['allowGhostInteraction']
-assert archive_component(66000102)['entrance'] == archive_component(66000102)['exitBarrier'] == {'fileID': 0}
+assert archive_component(66000102)['entrance'] == route['entrance']
+assert archive_component(66000102)['exitBarrier'] == {'fileID': 0}
 assert archive[route['entryThreshold']['fileID']]['BoxCollider']['m_IsTrigger']
 assert archive[1277915012]['Transform']['m_LocalPosition']['z'] < -3
 assert archive[route['curb']['fileID']]['Transform']['m_LocalPosition']['z'] < -3
@@ -549,14 +550,40 @@ joinery_fbx = joinery_meta.with_suffix('').read_bytes()
 assert all(name.encode() + b'\0\1Geometry' in joinery_fbx for name in joinery_meshes.values())
 joinery_filters = [obj['MeshFilter']['m_Mesh'] for obj in archive.values() if 'MeshFilter' in obj
                    and guids.get(obj['MeshFilter']['m_Mesh'].get('guid')) == joinery_meta]
-assert {mesh['fileID'] for mesh in joinery_filters} == joinery_meshes.keys()
+assert {mesh['fileID'] for mesh in joinery_filters} <= joinery_meshes.keys()
+assert all('_Trim' not in name and '_Corners' not in name for name in joinery_meshes.values())
+detail_meta = assets / 'ArchivePresentation/Details/ArchiveDetails.fbx.meta'
+detail_names = {row['first'][43]: row['second'] for row in
+                yaml.safe_load(detail_meta.read_text())['ModelImporter']['internalIDToNameTable']}
+detail_fbx = detail_meta.with_suffix('').read_bytes()
+detail_filters = [row['MeshFilter'] for row in archive.values()
+                  if 'MeshFilter' in row and guids.get(row['MeshFilter']['m_Mesh'].get('guid')) == detail_meta]
+assert {mesh['m_Mesh']['fileID'] for mesh in detail_filters} == detail_names.keys()
+assert all(name.encode() + b'\0\1Geometry' in detail_fbx for name in detail_names.values())
+casings = [mesh for mesh in detail_filters if detail_names[mesh['m_Mesh']['fileID']] in {'Jamb', 'RoundedJamb'}]
+assert len(casings) == len(clear_span) and sum(detail_names[r['m_Mesh']['fileID']] == 'RoundedJamb' for r in casings) == 4
+lintels = {row['GameObject']['m_Name'].removesuffix(': lintel'): row['GameObject']
+           for row in archive.values() if 'GameObject' in row and row['GameObject']['m_Name'].endswith(': lintel')}
+for mesh in casings:
+    owner = archive[mesh['m_GameObject']['fileID']]['GameObject']
+    anchor = lintels[owner['m_Name'].removesuffix(' casing')]
+    opening = archive[owner['m_Component'][0]['component']['fileID']]['Transform']
+    header = archive[anchor['m_Component'][0]['component']['fileID']]['Transform']
+    position = opening['m_LocalPosition']
+    span = header['m_LocalScale']
+    assert position['x'] == header['m_LocalPosition']['x'] and position['z'] == header['m_LocalPosition']['z']
+    assert abs(opening['m_LocalScale']['x'] * 2 - max(span['x'], span['z'])) < 0.0001
+    assert abs(position['y'] + opening['m_LocalScale']['y'] * 2.4 - (header['m_LocalPosition']['y'] - span['y'] / 2)) < 0.0001
+assert sum(detail_names[m['m_Mesh']['fileID']] == 'WallSwitchPlate' for m in detail_filters) == len(archive_component(66000102)['roomLights'])
 moving_obstacles = {ref['fileID'] for ref in nav['movingObstacles']}
-paired_doors = [obj['MonoBehaviour'] for obj in archive.values() if 'MonoBehaviour' in obj
-                and 'pairedLeafPivot' in obj['MonoBehaviour']]
-assert len(paired_doors) == 13
-for door in paired_doors:
+hinged_passages = [obj['MonoBehaviour'] for obj in archive.values() if 'MonoBehaviour' in obj
+                   and obj['MonoBehaviour'].get('m_EditorClassIdentifier') == 'Assembly-CSharp::Door'
+                   and obj['MonoBehaviour']['m_GameObject']['fileID'] not in {65000100, 72000100}]
+assert len(hinged_passages) == 13
+assert {door['m_GameObject']['fileID'] for door in hinged_passages if 'pairedLeafPivot' in door} == {66000000, 800001250, 800001265}
+for door in hinged_passages:
     leaves = []
-    for pivot_field in ('leafPivot', 'pairedLeafPivot'):
+    for pivot_field in ('leafPivot', 'pairedLeafPivot') if 'pairedLeafPivot' in door else ('leafPivot',):
         pivot = archive[door[pivot_field]['fileID']]['Transform']
         assert archive[pivot['m_Father']['fileID']]['Transform']['m_GameObject'] == door['m_GameObject']
         leaf_ref, = pivot['m_Children']
@@ -569,9 +596,30 @@ for door in paired_doors:
         assert archive[collider]['BoxCollider']['m_Enabled'] == 1
         assert (collider in moving_obstacles) == (door['m_GameObject']['fileID'] != 66000000)
         leaves.append(leaf)
-    assert leaves[0]['m_LocalScale'] == leaves[1]['m_LocalScale']
-    assert leaves[0]['m_LocalPosition']['x'] == -leaves[1]['m_LocalPosition']['x']
-print('Archive joinery mesh links, paired hinges and dynamic door colliders passed.')
+    if len(leaves) == 2:
+        assert leaves[0]['m_LocalScale'] == leaves[1]['m_LocalScale']
+        assert leaves[0]['m_LocalPosition']['x'] == -leaves[1]['m_LocalPosition']['x']
+    else:
+        assert leaves[0]['m_LocalScale']['x'] > 1.7
+assert archive_component(66000002)['lockedBarrier']['fileID'] == 66000022
+assert archive_component(66000102)['entrance']['fileID'] == 66000002
+assert not archive[66000022]['BoxCollider']['m_Enabled'] and not archive[66000022]['BoxCollider']['m_IsTrigger']
+print('Archive casings, switch models, single and double door leaves and the hunt seal passed.')
+
+panel = archive_component(archive_component(68000005)['panel']['fileID'])
+breakers = [archive_component(ref['fileID']) for ref in panel['breakers']]
+assert len(breakers) == 9 and sum(b['initiallyOn'] == 0 for b in breakers) == 3
+for breaker in breakers:
+    assert breaker['panel'] == archive_component(68000005)['panel']
+    controls = archive[breaker['m_GameObject']['fileID']]['GameObject']['m_Component']
+    hitbox, = (archive[ref['component']['fileID']]['BoxCollider'] for ref in controls
+               if 'BoxCollider' in archive[ref['component']['fileID']])
+    assert not hitbox['m_Enabled'] and not hitbox['m_IsTrigger']
+    assert 'MeshRenderer' in archive[breaker['statusLight']['fileID']]
+book = archive_component(archive_component(1944482477)['presentation']['fileID'])
+assert 'MeshFilter' in archive[book['ink']['fileID']]
+assert 'Transform' in archive[book['pen']['fileID']]
+print('Breaker controls and writing-book visual links passed.')
 
 furnishings = assets / 'ArchivePresentation/Furnishings'
 set_dressing = assets / 'ArchivePresentation/ArchiveSetDressing'
@@ -591,8 +639,8 @@ for obj in archive.values():
     assert guids[material_ref['guid']].parent == model.parent
     furnished_models[model.parent].add(model)
 for folder, models in furnished_models.items():
-    assert models == set(folder.glob('*.fbx.meta'))
-assert len(furnished_models[furnishings]) == 25
+    assert models == set(folder.glob('*.fbx.meta')) - {furnishings / 'PowerCabinet.fbx.meta'}
+assert len(furnished_models[furnishings]) == 24
 assert len(furnished_models[set_dressing]) == 18
 for objects in (main, archive, hub):
     movement = objects[1277915013]['MonoBehaviour']
