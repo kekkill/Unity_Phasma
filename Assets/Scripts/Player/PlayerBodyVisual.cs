@@ -29,6 +29,7 @@ public sealed class PlayerBodyVisual : MonoBehaviour
     }
 
     private readonly List<(Transform Bone, Quaternion RestRotation, bool IsIndex)> fingers = new();
+    private readonly List<(Transform Bone, Quaternion RestRotation)> leftFingers = new();
     private CharacterController capsule;
     private PlayerCrouch crouch;
     private PlayerMovement movement;
@@ -53,6 +54,15 @@ public sealed class PlayerBodyVisual : MonoBehaviour
     private int originalCameraMask;
     private float originalNearClip;
     private int headLayer;
+    private Transform leftHandle, rightHandle;
+    private float handleReach;
+
+    public void ReachForDoorHandles(Transform left, Transform right, float reach)
+    {
+        leftHandle = left;
+        rightHandle = right;
+        handleReach = Mathf.Clamp01(reach);
+    }
 
     private void Start()
     {
@@ -111,6 +121,8 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         if (rightPalmBasis.HasValue) rightWristRest = rightArm.End.localRotation;
         foreach (var bone in bones)
         {
+            if (bone != leftArm.End && bone.name.StartsWith("LeftHand", StringComparison.Ordinal))
+                leftFingers.Add((bone, bone.localRotation));
             if (bone == rightArm.End || !bone.name.StartsWith("RightHand", StringComparison.Ordinal)) continue;
             fingers.Add((bone, bone.localRotation, bone.name.StartsWith("RightHandIndex", StringComparison.Ordinal)));
         }
@@ -160,14 +172,24 @@ public sealed class PlayerBodyVisual : MonoBehaviour
             if (item != null && hiddenItemRenderers == null) HideItemRendering(item);
             return;
         }
-        RestoreItemRendering();
-
         float posture = crouch.VisualAmount;
         poseMixer.SetInputWeight(0, 1f - posture);
         poseMixer.SetInputWeight(1, posture);
         graph.Evaluate(0);
         PositionBody();
         Vector3 armSwing = AnimateGait(posture, out Vector3 gripSway, out Vector3 gripAngles);
+        if (handleReach > 0f && leftHandle != null && rightHandle != null)
+        {
+            if (item != null && hiddenItemRenderers == null) HideItemRendering(item);
+            ReachHandle(leftArm, leftPalmBasis, leftWristRest, leftHandle, posture);
+            ReachHandle(rightArm, rightPalmBasis, rightWristRest, rightHandle, posture);
+            foreach (var (bone, rest) in leftFingers)
+                bone.localRotation = Quaternion.Slerp(bone.localRotation, rest, handleReach * 0.62f);
+            foreach (var (bone, rest, _) in fingers)
+                bone.localRotation = Quaternion.Slerp(bone.localRotation, rest, handleReach * 0.62f);
+            return;
+        }
+        RestoreItemRendering();
         RelaxArm(leftArm, leftPalmBasis, leftWristRest, posture, armSwing);
         if (item != null && holdPoint != null && deviceSocket != null && rightPalmBasis.HasValue)
         {
@@ -360,6 +382,17 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         MoveLimb(arm, arm.Upper.position + wristOffset + swing, ElbowDirection(arm));
         Vector3 knuckles = arm.End.position - arm.Lower.position;
         SetWrist(arm, palmBasis.Value, wristRest, knuckles, outside + transform.up * 0.18f);
+    }
+
+    private void ReachHandle(Limb arm, Quaternion? palmBasis, Quaternion wristRest, Transform handle, float posture)
+    {
+        if (!palmBasis.HasValue) return;
+        RelaxArm(arm, palmBasis, wristRest, posture, Vector3.zero);
+        Vector3 towardHandle = -handle.forward;
+        Vector3 wristTarget = handle.position - towardHandle * 0.055f;
+        MoveLimb(arm, Vector3.Lerp(arm.End.position, wristTarget, handleReach), ElbowDirection(arm));
+        Vector3 wristForward = Vector3.Slerp(arm.End.position - arm.Lower.position, towardHandle, handleReach);
+        SetWrist(arm, palmBasis.Value, wristRest, wristForward, transform.up + Outward(arm) * 0.22f);
     }
 
     private static void SetWrist(Limb arm, Quaternion palmBasis, Quaternion wristRest, Vector3 knuckles, Vector3 backOfHand)

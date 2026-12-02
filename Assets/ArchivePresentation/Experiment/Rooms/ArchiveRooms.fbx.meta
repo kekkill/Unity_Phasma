@@ -1,0 +1,37 @@
+fileFormatVersion: 2
+guid: fbe53a7027d955e2b195b6113f19ae11
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable:
+  - first:
+      43: 4300000
+    second: ArchiveStair
+  - first:
+      43: 4300002
+    second: ReadingBookcase
+  - first:
+      43: 4300004
+    second: ReadingArmchair
+  - first:
+      43: 4300006
+    second: CatalogChest
+  - first:
+      43: 4300008
+    second: WorkshopVent
+  - first:
+      43: 4300010
+    second: PlainInteriorDoor
+  externalObjects: {}
+  materials:
+    materialImportMode: 0
+  meshes:
+    globalScale: 1
+    useFileScale: 1
+    useFileUnits: 1
+    addColliders: 0
+    fileIdsGeneration: 1
+    bakeAxisConversion: 1
+  tangentSpace:
+    normalImportMode: 0
+    tangentImportMode: 3
+  importAnimation: 0

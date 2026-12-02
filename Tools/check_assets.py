@@ -250,7 +250,9 @@ for slot, max_seconds in (('impact', 2.5), ('caughtBreath', 1.0)):
 experimental_doors = [r['MonoBehaviour'] for r in experiment.values() if 'MonoBehaviour' in r
                       and r['MonoBehaviour'].get('m_EditorClassIdentifier') == 'Assembly-CSharp::Door'
                       and r['MonoBehaviour']['m_GameObject']['fileID'] not in (65000100, 72000100)]
-assert len(experimental_doors) == 14
+assert len(experimental_doors) == 15
+safe_room_door = experiment[experiment[66000102]['MonoBehaviour']['safeRoomDoor']['fileID']]['MonoBehaviour']
+assert safe_room_door in experimental_doors and not safe_room_door['allowGhostInteraction']
 experimental_casings = {row['GameObject']['m_Name'].removesuffix(' casing'): row['GameObject']
                         for row in experiment.values() if 'GameObject' in row and row['GameObject']['m_Name'].endswith(' casing')}
 fitted_frames = assets / 'ArchivePresentation/Experiment/FittedDoors.fbx.meta'
@@ -259,7 +261,8 @@ for door in experimental_doors:
     child, = pin['m_Children']
     leaf = experiment[child['fileID']]['Transform']['m_LocalScale']
     label = experiment[door['m_GameObject']['fileID']]['GameObject']['m_Name'].removesuffix(': door')
-    labels = {'EntranceDoor': 'front / street', 'Loading service exit': 'load / yard'}
+    labels = {'EntranceDoor': 'front / street', 'Loading service exit': 'load / yard',
+              'Workroom hunt door': 'staff / office'}
     frame = experimental_casings[labels.get(label, label)]
     transform_id, mesh_id, _ = [entry['component']['fileID'] for entry in frame['m_Component']]
     mesh = experiment[mesh_id]['MeshFilter']['m_Mesh']

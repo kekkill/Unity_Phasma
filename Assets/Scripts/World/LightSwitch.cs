@@ -15,6 +15,7 @@ public class LightSwitch : MonoBehaviour, IInteractable, IGhostInteractionTarget
     private bool isOn;
     private readonly HashSet<object> suppressors = new HashSet<object>();
     public bool IsOn => isOn;
+    public event System.Action SwitchChanged;
     public void SetSuppressed(object owner, bool suppressed)
     {
         if (owner == null) return;
@@ -84,6 +85,7 @@ public class LightSwitch : MonoBehaviour, IInteractable, IGhostInteractionTarget
         ApplyLight();
 
         UpdateVisual();
+        SwitchChanged?.Invoke();
         WorldAudio.Play(SoundCue.MechanicalSwitch, transform.position, 0.50f, pitch: isOn ? 1f : 0.92f);
     }
 

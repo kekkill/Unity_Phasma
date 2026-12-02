@@ -10,6 +10,8 @@ public sealed class ArchiveThresholdScare : MonoBehaviour
     [SerializeField] private GameObject chasm;
     [SerializeField] private Transform threshold;
     [SerializeField] private Transform head;
+    [SerializeField] private Transform leftHandle;
+    [SerializeField] private Transform rightHandle;
     [SerializeField] private AudioClip impact;
     [SerializeField] private AudioClip caughtBreath;
 
@@ -17,6 +19,7 @@ public sealed class ArchiveThresholdScare : MonoBehaviour
     private PlayerInputReader input;
     private PlayerLook look;
     private PlayerLifeState life;
+    private PlayerBodyVisual playerVisual;
     private Vector3 restHeadPosition;
     private bool armed;
     private bool CanContinue => life != null && life.IsAlive && life.Session != null && !life.Session.HasEnded &&
@@ -25,21 +28,30 @@ public sealed class ArchiveThresholdScare : MonoBehaviour
     public bool Revealed { get; private set; }
     public bool IsPlaying { get; private set; }
 
-    private void OnEnable() => entrance.PlayerOpened += OnPlayerOpened;
-    private void Start() => serviceExit.SetLocked(this, true);
+    private void OnEnable()
+    {
+        if (entrance != null) entrance.PlayerOpening += TryPlay;
+    }
+    private void Start()
+    {
+        if (serviceExit != null) serviceExit.SetLocked(this, true);
+    }
 
     public void Arm() => armed = true;
 
-    private void OnPlayerOpened(GameObject player)
+    private bool TryPlay(GameObject player)
     {
-        if (!armed || Revealed || IsPlaying || player == null) return;
-        if (Vector3.Dot(player.transform.position - threshold.position, threshold.forward) <= 0f) return;
+        if (IsPlaying) return true;
+        if (!armed || Revealed || player == null || head == null || threshold == null) return false;
+        if (Vector3.Dot(player.transform.position - threshold.position, threshold.forward) <= 0f) return false;
         if (!player.TryGetComponent(out life) || !life.IsAlive || life.Session == null || life.Session.HasEnded ||
             !player.TryGetComponent(out body) || !player.TryGetComponent(out look) ||
             !player.TryGetComponent(out input))
-            return;
+            return false;
 
+        player.TryGetComponent(out playerVisual);
         StartCoroutine(Reveal());
+        return true;
     }
 
     private IEnumerator Reveal()
@@ -52,27 +64,27 @@ public sealed class ArchiveThresholdScare : MonoBehaviour
         {
             Vector3 outward = -threshold.forward;
             Quaternion towardDoor = Quaternion.LookRotation(outward);
-            Vector3 p = body.transform.position;
             Vector3 edge = threshold.position;
-            edge.y = p.y;
+            edge.y = body.transform.position.y;
             edge += threshold.forward * 0.15f;
+            Vector3 reachPoint = edge + threshold.forward * 0.35f;
 
-            yield return MoveView(p, towardDoor, 1f, 0.48f);
-            float timeout = Time.time + 0.8f;
-            while (CanContinue && !entrance.IsFullyOpen && Time.time < timeout)
-                yield return null;
+            float approach = Mathf.Clamp(Vector3.Distance(body.transform.position, reachPoint) / 1.65f, 0.42f, 1.35f);
+            yield return MoveView(reachPoint, towardDoor, 24f, approach);
+            yield return MoveView(reachPoint, towardDoor, 27f, 0.32f, lean: 0.045f, reachTo: 1f);
+            if (!CanContinue) yield break;
+
+            entrance.OpenForPlayer(body.gameObject);
+            yield return MoveView(reachPoint, towardDoor, 20f, 0.15f, reachFrom: 1f, reachTo: 1f);
+            yield return MoveView(edge, towardDoor, 10f, 0.66f, lean: 0.09f, reachFrom: 1f);
             if (!CanContinue || !entrance.IsFullyOpen) yield break;
 
+            WorldAudio.Play(impact, threshold.position, 0.68f, spatial: false);
             frontApproach.SetActive(false);
             chasm.SetActive(true);
             entrance.KeepOpen();
             Revealed = true;
 
-            float approachDuration = Mathf.Clamp(Vector3.Distance(body.transform.position, edge) / 1.7f, 0.95f, 1.65f);
-            yield return MoveView(edge, towardDoor, 7f, approachDuration);
-            if (!CanContinue) yield break;
-
-            WorldAudio.Play(impact, threshold.position, 0.68f, spatial: false);
             yield return MoveView(edge, towardDoor, 25f, 0.20f, lean: 0.16f);
             if (!CanContinue) yield break;
 
@@ -93,7 +105,7 @@ public sealed class ArchiveThresholdScare : MonoBehaviour
     }
 
     private IEnumerator MoveView(Vector3 destination, Quaternion facing, float pitch, float duration,
-        float lean = 0f, bool recoil = false)
+        float lean = 0f, bool recoil = false, float reachFrom = 0f, float reachTo = 0f)
     {
         Transform player = body.transform;
         Vector3 start = player.position;
@@ -114,6 +126,8 @@ public sealed class ArchiveThresholdScare : MonoBehaviour
             player.rotation = Quaternion.Slerp(startFacing, facing, weight);
             head.localPosition = Vector3.Lerp(startHead, endHead, weight);
             look.SetPitch(Mathf.Lerp(startPitch, pitch, weight));
+            if (playerVisual != null)
+                playerVisual.ReachForDoorHandles(leftHandle, rightHandle, Mathf.Lerp(reachFrom, reachTo, weight));
             yield return null;
         }
     }
@@ -122,14 +136,16 @@ public sealed class ArchiveThresholdScare : MonoBehaviour
     {
         if (!IsPlaying) return;
         if (Revealed && serviceExit != null) serviceExit.SetLocked(this, false);
+        if (!Revealed && entrance != null) entrance.SetOpen(false);
         if (head != null) head.localPosition = restHeadPosition;
+        if (playerVisual != null) playerVisual.ReachForDoorHandles(null, null, 0f);
         if (input != null) input.SetGameplayBlocked(this, false);
         IsPlaying = false;
     }
 
     private void OnDisable()
     {
-        if (entrance != null) entrance.PlayerOpened -= OnPlayerOpened;
+        if (entrance != null) entrance.PlayerOpening -= TryPlay;
         StopAllCoroutines();
         Finish();
     }

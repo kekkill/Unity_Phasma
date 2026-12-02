@@ -27,7 +27,7 @@ public class Door : MonoBehaviour, IInteractable, IGhostInteractionTarget
     private readonly HashSet<object> lockOwners = new HashSet<object>();
     public bool IsLocked => lockOwners.Count > 0;
     public event Action<bool> OpenStateChanged;
-    public event Action<GameObject> PlayerOpened;
+    public event Func<GameObject, bool> PlayerOpening;
 
     public bool IsLeafHit(Collider hit) => hit != null && hit != lockedBarrier &&
         (hit.transform.IsChildOf(Pivot) || (pairedLeafPivot != null && hit.transform.IsChildOf(pairedLeafPivot)));
@@ -90,11 +90,21 @@ public class Door : MonoBehaviour, IInteractable, IGhostInteractionTarget
     public void Interact(GameObject interactor)
     {
         if (stuckOpen || IsLocked || PlayerCloseBlocked) return;
-        ToggleDoor();
+        if (!isOpen && PlayerOpening?.Invoke(interactor) == true) return;
+        MoveForPlayer(interactor, !isOpen);
+    }
+
+    public void OpenForPlayer(GameObject interactor)
+    {
+        if (!isOpen && !IsLocked && !stuckOpen) MoveForPlayer(interactor, true);
+    }
+
+    private void MoveForPlayer(GameObject interactor, bool open)
+    {
+        SetOpen(open);
         var source = interactor != null ? interactor.GetComponent<GhostPerceptionTarget>() : null;
         WorldNoise.Publish(NoisePosition, source, interactionNoise, noiseDuration, WorldNoiseKind.Door,
             source != null ? HidingZone.FindAt(source.transform.position) : null);
-        if (isOpen) PlayerOpened?.Invoke(interactor);
     }
 
     public bool IsOpen => isOpen;
@@ -126,7 +136,6 @@ public class Door : MonoBehaviour, IInteractable, IGhostInteractionTarget
         return true;
     }
     public void GhostInteract(GhostInteractionContext context) => TryGhostInteract(context);
-    private void ToggleDoor() => SetOpen(!isOpen);
     public void SetOpen(bool value)
     {
         if (stuckOpen || (value && IsLocked)) return;
