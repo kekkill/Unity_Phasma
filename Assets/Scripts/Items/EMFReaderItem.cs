@@ -2,12 +2,17 @@ using UnityEngine;
 
 public class EMFReaderItem : MonoBehaviour
 {
+    private static readonly int EmissionMap = Shader.PropertyToID("_EmissionMap");
+
     [SerializeField] private float detectionRadius = 3f;
+    [SerializeField] private Renderer indicator;
+    [SerializeField] private Texture2D[] levelEmissionMaps;
 
     [Header("Debug")]
     [SerializeField] private int currentLevel = 1;
 
     private int previousLevel = -1;
+    private MaterialPropertyBlock indicatorProperties;
 
     public int CurrentLevel => currentLevel;
     public bool HasEmfFiveReading => currentLevel == 5;
@@ -45,6 +50,7 @@ public class EMFReaderItem : MonoBehaviour
 
         if (currentLevel != previousLevel)
         {
+            UpdateIndicator();
             Debug.Log(
                 "Field Meter Level: " +
                 currentLevel
@@ -52,6 +58,21 @@ public class EMFReaderItem : MonoBehaviour
 
             previousLevel = currentLevel;
         }
+    }
+
+    private void UpdateIndicator()
+    {
+        int index = currentLevel - 1;
+        if (indicator == null || levelEmissionMaps == null || index < 0 || index >= levelEmissionMaps.Length)
+            return;
+
+        Texture2D map = levelEmissionMaps[index];
+        if (map == null) return;
+
+        indicatorProperties ??= new MaterialPropertyBlock();
+        indicator.GetPropertyBlock(indicatorProperties);
+        indicatorProperties.SetTexture(EmissionMap, map);
+        indicator.SetPropertyBlock(indicatorProperties);
     }
 
     private void OnDrawGizmosSelected()

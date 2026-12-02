@@ -1,0 +1,76 @@
+fileFormatVersion: 2
+guid: f7031c7f0b2f56478d5aad48294a48c3
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable:
+  - first:
+      43: 4300000
+    second: Torch
+  - first:
+      43: 4300002
+    second: PocketUV
+  - first:
+      43: 4300004
+    second: FieldMeter
+  - first:
+      43: 4300006
+    second: InfraredThermometer
+  - first:
+      43: 4300008
+    second: DigitalCamera
+  - first:
+      43: 4300010
+    second: ThermalImager
+  - first:
+      43: 4300012
+    second: SpiritReceiver
+  - first:
+      43: 4300014
+    second: Recorder
+  - first:
+      43: 4300016
+    second: LoadingCooler
+  - first:
+      43: 4300018
+    second: WorkroomFridge
+  - first:
+      43: 4300020
+    second: TableLamp
+  - first:
+      43: 4300022
+    second: DeskLamp
+  - first:
+      43: 4300024
+    second: Remote
+  - first:
+      43: 4300026
+    second: ServiceDoor
+  - first:
+      43: 4300028
+    second: WorkshopDrums
+  - first:
+      43: 4300030
+    second: WorkshopCylinders
+  - first:
+      43: 4300032
+    second: ShelfBooks
+  - first:
+      43: 4300034
+    second: GlassBottle
+  - first:
+      43: 4300036
+    second: TrashBags
+  externalObjects: {}
+  materials:
+    materialImportMode: 0
+  meshes:
+    globalScale: 1
+    useFileScale: 1
+    useFileUnits: 1
+    addColliders: 0
+    fileIdsGeneration: 1
+    bakeAxisConversion: 1
+  tangentSpace:
+    normalImportMode: 0
+    tangentImportMode: 3
+  importAnimation: 0

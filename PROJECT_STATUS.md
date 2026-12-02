@@ -1,6 +1,6 @@
 # Project state
 
-Updated: 2026-12-01.
+Updated: 2026-12-02.
 
 ## Scope and baseline
 Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phones are intended targets; keep gameplay input action-based so touch controls can share the same gameplay logic. Mobile gameplay controls and device builds/performance are not implemented/verified yet. Main menu/results now use a scalable Canvas with safe-area handling; actual devices remain untested. Keep gameplay state, decisions, navigation and presentation separate. Original baseline commit: 9bbd013. Build entry: Assets/Scenes/InvestigationHub.unity. MainMenu remains available from the launch terminal. Selectable missions: RoomSearchPrototype, ArchiveInvestigation and ArchiveExperiment. Mission preparation scene: InvestigationHub. Earlier Prototype.unity remains available. Work is on feature branches; main/baseline is not automatically merged.
@@ -13,6 +13,8 @@ Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phone
 ## Current batch
 
 ArchiveExperiment is a third mission on the hub map board. It copies ArchiveInvestigation with narrower doorways and a smaller player capsule. Opening the front door from inside once reveals the abyss. The player leans toward a visible far wall, hears intake hit #25, pauses and recoils. The front leaves stay open after the reveal. Fourteen experimental door frames now fit the leaf depth and the three pairs have meeting stiles. The alternate exit opens at the loading room and the car picks up at the service lane. Door interaction requires a direct hit on a leaf. Static references, an isolated compile and approximate routes to both stairs and the service pickup passed. Unity Play Mode and frame times are pending. [Experimental route](Docs/ARCHIVE_MISSION.md#экспериментальная-миссия)
+
+ArchiveExperiment uses 19 meshes from the December intake. Four playable devices have fitted colliders, the EMF model shows the existing five readings, and decor uses two shared atlases. New solids participate in navigation and the service exit keeps its original hinge and interaction. Blender re-import, static scene references, the isolated EMF compile and approximate routes to both stair alternatives and the service pickup were checked. Unity Play Mode and frame times are pending. [December intake placements](Docs/ARCHIVE_MISSION.md#экспериментальная-миссия)
 
 Archive House has three paired doors and ten single swinging doors. Casings are anchored individually to their actual lintels. The entry barrier belongs to the door lock and stays active while the hunt holds it, including after dispatch. The service panel opens to nine individual breakers, three tripped at mission start. Eleven switches have fitted plates and moving rockers, the writing evidence uses the open binder and an animated pen, and seventeen small props share one texture atlas. Horizontal player input now applies immediately at the existing speeds. Static scene checks, isolated C# compilation, and approximate routes with both stair alternatives passed. Unity Play Mode, visual fit and frame timing are pending. [Archive setup and checks](Docs/ARCHIVE_MISSION.md)
 
