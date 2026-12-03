@@ -14,6 +14,7 @@ public sealed class ArchiveThresholdScare : MonoBehaviour
     [SerializeField] private Transform rightHandle;
     [SerializeField] private AudioClip impact;
     [SerializeField] private AudioClip caughtBreath;
+    [SerializeField] private AudioClip heartbeat, wind, distantRumble;
 
     private CharacterController body;
     private PlayerInputReader input;
@@ -92,6 +93,7 @@ public sealed class ArchiveThresholdScare : MonoBehaviour
 
             // The rear foot stays planted while the leading boot comes into the lower half of the view.
             if (playerVisual != null) playerVisual.PoseThresholdStep(stepTarget, 0f, 1f);
+            WorldAudio.Play(heartbeat, threshold.position, 0.38f, spatial: false);
             yield return MoveView(reachPoint, towardDoor, 59f, 0.16f, lean: 0.02f);
             yield return MoveView(edge, towardDoor, 63f, 0.42f, lean: 0.13f,
                 stepTarget: stepTarget, stepTo: 0.78f);
@@ -101,6 +103,8 @@ public sealed class ArchiveThresholdScare : MonoBehaviour
             WorldAudio.Play(impact, threshold.position, 0.68f, spatial: false);
             frontApproach.SetActive(false);
             chasm.SetActive(true);
+            WorldAudio.Play(wind, threshold.position + outward, 0.34f);
+            WorldAudio.Play(distantRumble, threshold.position + outward * 3f, 0.24f);
             entrance.KeepOpen();
             Revealed = true;
 

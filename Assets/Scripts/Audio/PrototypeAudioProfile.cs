@@ -7,14 +7,23 @@ public enum SoundCue
     PlayerStep, GhostStep, GhostLoop, HuntStart, HuntEnd, DoorOpen, DoorClose, Throw, Impact,
     HeavyImpact, CabinetClose, FlashlightToggle, MechanicalSwitch, WritingScratch, MapPageClick,
     InventoryClick, CameraTune, MonitorShutdown, MonitorFan, CarPass, ExtractionConfirm, GhostAttack,
-    ArchiveOutdoorAmbience, ArchiveIndoorAmbience, ArchiveBasementAmbience
+    ArchiveOutdoorAmbience, ArchiveIndoorAmbience, ArchiveBasementAmbience,
+    OutdoorStep, HardFloorStep
 }
 
 [CreateAssetMenu(menuName = "Phasma/Audio Profile", fileName = "PrototypeAudio")]
 public class PrototypeAudioProfile : ScriptableObject
 {
+    [Serializable]
+    private sealed class CueVariation
+    {
+        public SoundCue cue;
+        public AudioClip[] clips;
+    }
+
     [SerializeField] private AudioClip playerStep, ghostStep, ghostLoop, huntStart, huntEnd, doorOpen, doorClose, itemThrow, impact;
     [SerializeField] private AudioClip[] playerStepVariations = Array.Empty<AudioClip>();
+    [SerializeField] private CueVariation[] cueVariations = Array.Empty<CueVariation>();
     [SerializeField] private AudioClip heavyImpact, cabinetClose, flashlightToggle, mechanicalSwitch, writingScratch;
     [SerializeField] private AudioClip mapPageClick, inventoryClick, cameraTune, monitorShutdown, monitorFan, carPass;
     [SerializeField] private AudioClip extractionConfirm, ghostAttack;
@@ -30,7 +39,12 @@ public class PrototypeAudioProfile : ScriptableObject
     public float MasterVolume => Mathf.Clamp01(masterVolume);
     public float GhostVoiceVolume => Mathf.Clamp01(ghostVoiceVolume);
     public float PlayerStride => Mathf.Max(0.3f, playerStride);
-    internal IReadOnlyList<AudioClip> PlayerStepVariations => playerStepVariations;
+    internal IReadOnlyList<AudioClip> VariationsFor(SoundCue cue)
+    {
+        foreach (CueVariation group in cueVariations)
+            if (group != null && group.cue == cue) return group.clips;
+        return cue == SoundCue.PlayerStep ? playerStepVariations : null;
+    }
     public float GhostStride => Mathf.Max(0.3f, ghostStride);
     public int MaxOneShotVoices => Mathf.Clamp(maxOneShotVoices, 1, 24);
     public float MinimumDistance => Mathf.Max(0.1f, minimumDistance);

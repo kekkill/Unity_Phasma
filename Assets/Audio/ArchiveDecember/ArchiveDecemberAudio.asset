@@ -1,0 +1,127 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32e0195251c34655aea9a4b31d13cc26, type: 3}
+  m_Name: ArchiveDecemberAudio
+  m_EditorClassIdentifier: Assembly-CSharp::PrototypeAudioProfile
+  playerStep: {fileID: 8300000, guid: 3a510c3a84bf4808868b69b0fb880e9e, type: 3}
+  playerStepVariations:
+  - {fileID: 8300000, guid: 993f0333c9b6479c8ef3755efad44ef8, type: 3}
+  - {fileID: 8300000, guid: 33139c493f5c4343857bcb63e6c8541d, type: 3}
+  - {fileID: 8300000, guid: ab78d7a355484d569a4de6be6d5de38d, type: 3}
+  - {fileID: 8300000, guid: d06f674308de41e8aeef3798fa91010c, type: 3}
+  ghostStep: {fileID: 8300000, guid: 26dc46ffbeb04dd49bdbdde6d6f73582, type: 3}
+  ghostLoop: {fileID: 8300000, guid: 7247612983dd5341ab45c9bef3c1917b, type: 3}
+  huntStart: {fileID: 8300000, guid: d2ce769491964e09abded3b86b836ff9, type: 3}
+  huntEnd: {fileID: 8300000, guid: db3047a6b2f54b5dab829ca166249be5, type: 3}
+  doorOpen: {fileID: 8300000, guid: 66aad51247bd58ccaf86d1a5427e678b, type: 3}
+  doorClose: {fileID: 8300000, guid: 538a9082204d459d8d2091237ede7f48, type: 3}
+  itemThrow: {fileID: 8300000, guid: 161cb11f54345a90b5c8cb6492700df0, type: 3}
+  impact: {fileID: 8300000, guid: 613281c7cb9a5551a6f254f313f629ab, type: 3}
+  heavyImpact: {fileID: 8300000, guid: 70c80fcb5f1858eb8da630459b0611f6, type: 3}
+  cabinetClose: {fileID: 8300000, guid: 649aae4b153b518eb544d733453b3d6b, type: 3}
+  flashlightToggle: {fileID: 8300000, guid: 632d29ed5e555e2799604758c6c20a08, type: 3}
+  mechanicalSwitch: {fileID: 8300000, guid: c2c735e2bedf5a709df7de76202f0624, type: 3}
+  writingScratch: {fileID: 8300000, guid: f9b6685afd585a91beaa61dfe51154e6, type: 3}
+  mapPageClick: {fileID: 8300000, guid: 827cce6b829e544fb436853489920c91, type: 3}
+  inventoryClick: {fileID: 8300000, guid: afd3c6258b32529f818bef9808fdb6fe, type: 3}
+  cameraTune: {fileID: 8300000, guid: 2a45a89fff2356fb94367087ebc78175, type: 3}
+  monitorShutdown: {fileID: 8300000, guid: eb981a8513e4520996c98a6e41f64d3b, type: 3}
+  monitorFan: {fileID: 8300000, guid: 515ed8b1e3855be5aa5fc27ee60d2455, type: 3}
+  carPass: {fileID: 8300000, guid: 099e1becb8b55ff89f59e011681199a0, type: 3}
+  extractionConfirm: {fileID: 8300000, guid: 5235a0b157cd56e7bb84ce2ee9bcaa84, type: 3}
+  ghostAttack: {fileID: 8300000, guid: d1bc827ebb525cdca0f47f6427efb0bc, type: 3}
+  archiveOutdoorAmbience: {fileID: 8300000, guid: f038f6d15ce3434c99821d8e3178c75a, type: 3}
+  archiveIndoorAmbience: {fileID: 8300000, guid: 75988220945d42c79e7b1b6d5a95604d, type: 3}
+  archiveBasementAmbience: {fileID: 8300000, guid: b7bf7643487540359d9aaf3cccb7b384, type: 3}
+  archiveAmbienceLevels: {x: 0.24, y: 0.18, z: 0.19}
+  masterVolume: 0.7
+  ghostVoiceVolume: 0.45
+  playerStride: 1.4
+  ghostStride: 0.95
+  maxOneShotVoices: 12
+  minimumDistance: 1.2
+  maximumDistance: 18
+  cueVariations:
+  - cue: 0
+    clips:
+    - {fileID: 8300000, guid: 6da65760eca15db0808af5b04c435b0f, type: 3}
+    - {fileID: 8300000, guid: 795a8aef6b685c11ac0a08b0da48b009, type: 3}
+    - {fileID: 8300000, guid: 77758269c4da5212af5f4db5bf0c7ed3, type: 3}
+    - {fileID: 8300000, guid: 350f6b46d90558ebb3c4b71597fa72b8, type: 3}
+  - cue: 1
+    clips:
+    - {fileID: 8300000, guid: 430998df90245bfda1be72797208aefd, type: 3}
+    - {fileID: 8300000, guid: f78235a94afb5d118fb107f0d2e1779e, type: 3}
+    - {fileID: 8300000, guid: 8a7615783818569087ce83775bc22224, type: 3}
+    - {fileID: 8300000, guid: ff7c1533aa5c57b1ad05e7743fa31eb7, type: 3}
+  - cue: 5
+    clips:
+    - {fileID: 8300000, guid: f5fd7f5fe11a56849fd067bd657b3bfe, type: 3}
+    - {fileID: 8300000, guid: 9a2d20596c3350c2a1e960b737e18533, type: 3}
+    - {fileID: 8300000, guid: dd47c5a74598562794d4fa6c5003c7d3, type: 3}
+    - {fileID: 8300000, guid: 89cdfe192bad5f10b7a92b9e71f275a6, type: 3}
+    - {fileID: 8300000, guid: a63a03f8d62f5b43873acb435ab17287, type: 3}
+  - cue: 6
+    clips:
+    - {fileID: 8300000, guid: d6080ec0d6335a38a6f2a789872dde0b, type: 3}
+    - {fileID: 8300000, guid: 1e797c4ddac65ebeb4667c1c166423c5, type: 3}
+    - {fileID: 8300000, guid: 6f85f2470b0459d4acdf3c2c699a260e, type: 3}
+    - {fileID: 8300000, guid: d7c1513df9715177b6246d9baf768661, type: 3}
+  - cue: 7
+    clips:
+    - {fileID: 8300000, guid: 386b40fb2eb4576ea067b67fd6de19fe, type: 3}
+    - {fileID: 8300000, guid: b14a1fd4eeaf5943b084bbab3a9a6ea6, type: 3}
+    - {fileID: 8300000, guid: 6e9afd7effd0574195ec8a63c7e0d6e9, type: 3}
+    - {fileID: 8300000, guid: f914c3647aad55c4ab69e0ed785ff02c, type: 3}
+  - cue: 8
+    clips:
+    - {fileID: 8300000, guid: e77a5d0496f257ae910e7b6fee9aa317, type: 3}
+    - {fileID: 8300000, guid: c549fa00e7975538a0a6509b8a690c5d, type: 3}
+    - {fileID: 8300000, guid: 94f10d694c85580eaca58250eb40f3b9, type: 3}
+  - cue: 12
+    clips:
+    - {fileID: 8300000, guid: 90b0f19d30c859998f3292f265dc1046, type: 3}
+    - {fileID: 8300000, guid: 85ef433e620f5eb082120443b654ef12, type: 3}
+    - {fileID: 8300000, guid: 880710a3865b5020bfe6f50581451de6, type: 3}
+    - {fileID: 8300000, guid: b975648b8849569396a6cf85ac0dba8e, type: 3}
+    - {fileID: 8300000, guid: 80cffa49fd34580dbea91b69a423bd9a, type: 3}
+    - {fileID: 8300000, guid: 2c690909626a55a19278983311674710, type: 3}
+    - {fileID: 8300000, guid: 9da20bd8b0915c93addce1e4aa9325ba, type: 3}
+  - cue: 13
+    clips:
+    - {fileID: 8300000, guid: f9b6685afd585a91beaa61dfe51154e6, type: 3}
+    - {fileID: 8300000, guid: 80e7636bc7e8551fbf8324e1becc6c46, type: 3}
+  - cue: 14
+    clips:
+    - {fileID: 8300000, guid: 827cce6b829e544fb436853489920c91, type: 3}
+    - {fileID: 8300000, guid: ccfd1533aace53ac90c9172833d2dcca, type: 3}
+    - {fileID: 8300000, guid: e4b123276e8c5561813e1ef4f0fb09fd, type: 3}
+    - {fileID: 8300000, guid: 129f096e92fb50649bf40e484d09f631, type: 3}
+    - {fileID: 8300000, guid: b069cecf39825806af8b73ca0c5f3d02, type: 3}
+    - {fileID: 8300000, guid: 8c322fa8540358f2862dfe803240f005, type: 3}
+  - cue: 15
+    clips:
+    - {fileID: 8300000, guid: 17f6ba91ed7b5685b72e41f46d612372, type: 3}
+    - {fileID: 8300000, guid: 19ac571024985838835b1187f195ff2a, type: 3}
+    - {fileID: 8300000, guid: 3a7496a4c2de59da9205c0ac65a06cfc, type: 3}
+  - cue: 25
+    clips:
+    - {fileID: 8300000, guid: 3cabdf5ff89c590da2945abe353b1ab0, type: 3}
+    - {fileID: 8300000, guid: 2bd9235b85a15495a3b21abd7b71a322, type: 3}
+    - {fileID: 8300000, guid: f04de1e1e3d351c5acd54e96a8d99ab5, type: 3}
+    - {fileID: 8300000, guid: 451e0802e16b590ca926b8f858894842, type: 3}
+  - cue: 26
+    clips:
+    - {fileID: 8300000, guid: e667a8b65a0859fd91db387ac8d156a8, type: 3}
+    - {fileID: 8300000, guid: 96d86261a5d55129bfbc5c8177a81081, type: 3}
+    - {fileID: 8300000, guid: 479455ac6fe65bdaac640e1732ba6968, type: 3}
+    - {fileID: 8300000, guid: e08054ca2cf05962a200a0948475d48e, type: 3}

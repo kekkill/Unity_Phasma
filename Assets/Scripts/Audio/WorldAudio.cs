@@ -9,7 +9,7 @@ public class WorldAudio : MonoBehaviour
     public PrototypeAudioProfile Profile => profile;
     private AudioSource[] voices;
     private int nextVoice;
-    private int nextPlayerStep;
+    private readonly int[] nextVariation = new int[System.Enum.GetValues(typeof(SoundCue)).Length];
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Reset() { Instance = null; }
     private void Awake()
@@ -60,13 +60,17 @@ public class WorldAudio : MonoBehaviour
 
     private AudioClip ResolveClip(SoundCue cue)
     {
-        var steps = profile.PlayerStepVariations;
-        if (cue == SoundCue.PlayerStep && steps != null && steps.Count > 0)
+        var choices = profile.VariationsFor(cue);
+        if (choices != null && choices.Count > 0)
         {
-            nextPlayerStep %= steps.Count;
-            AudioClip clip = steps[nextPlayerStep++];
+            int index = (int)cue;
+            int next = nextVariation[index] % choices.Count;
+            AudioClip clip = choices[next];
+            nextVariation[index] = (next + 1) % choices.Count;
             if (clip != null) return clip;
         }
+        if (cue == SoundCue.OutdoorStep || cue == SoundCue.HardFloorStep)
+            return ResolveClip(SoundCue.PlayerStep);
         return profile.Clip(cue);
     }
 }

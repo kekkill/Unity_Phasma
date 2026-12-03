@@ -3,7 +3,9 @@ using UnityEngine;
 public class GhostHuntAudio : MonoBehaviour
 {
     [SerializeField] private GhostHuntController hunt;
+    [SerializeField] private AudioClip huntTension;
     private AudioSource voice;
+    private AudioSource tension;
     private Vector3 previousPosition;
     private float travelled;
     private void OnEnable()
@@ -37,6 +39,7 @@ public class GhostHuntAudio : MonoBehaviour
         bool hunting = hunt != null && hunt.IsHunting;
         SynchronizeVoice(hunting);
         var world = WorldAudio.Instance;
+        BlendTension(hunting, world);
         if (!hunting || hunt.Phase != HuntPhase.Active || moved > 2.5f || world == null || world.Profile == null)
         { travelled = 0f; return; }
         travelled += moved;
@@ -44,10 +47,39 @@ public class GhostHuntAudio : MonoBehaviour
         travelled %= world.Profile.GhostStride;
         WorldAudio.Play(SoundCue.GhostStep, transform.position + Vector3.down * 0.55f, 0.8f);
     }
+
+    private void BlendTension(bool hunting, WorldAudio world)
+    {
+        if (huntTension == null || world == null || world.Profile == null) return;
+        if (hunting && tension == null)
+        {
+            tension = world.CreateSource(transform, "Archive hunt tension");
+            tension.clip = huntTension;
+            tension.loop = true;
+            tension.spatialBlend = 0f;
+            tension.priority = 205;
+            tension.volume = 0f;
+        }
+
+        if (tension == null) return;
+        if (hunting && !tension.isPlaying) tension.Play();
+        float target = hunting ? 0.16f * world.Profile.MasterVolume : 0f;
+        tension.volume = Mathf.MoveTowards(tension.volume, target, Time.deltaTime * 0.18f);
+        if (!hunting && tension.volume == 0f && tension.isPlaying) tension.Stop();
+    }
     private void OnDisable()
     {
         if (hunt != null) hunt.HuntStateChanged -= OnHuntChanged;
         if (voice != null) voice.Stop();
+        if (tension != null)
+        {
+            tension.Stop();
+            tension.volume = 0f;
+        }
     }
-    private void OnDestroy() { if (voice != null) Destroy(voice.gameObject); }
+    private void OnDestroy()
+    {
+        if (voice != null) Destroy(voice.gameObject);
+        if (tension != null) Destroy(tension.gameObject);
+    }
 }

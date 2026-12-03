@@ -50,6 +50,9 @@ public sealed class ArchiveAmbience : MonoBehaviour
         return Layer.Outdoor;
     }
 
+    public bool IsOutdoors(Vector3 position) => GetLayer(position) == Layer.Outdoor;
+    public bool IsInBasement(Vector3 position) => GetLayer(position) == Layer.Basement;
+
     private void Update() => Blend(Time.unscaledDeltaTime / FadeSeconds);
 
     private void Blend(float step)
