@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // Bounded local presentation. This never publishes observations to AI or controls gameplay state.
@@ -9,7 +10,11 @@ public class WorldAudio : MonoBehaviour
     public PrototypeAudioProfile Profile => profile;
     private AudioSource[] voices;
     private int nextVoice;
-    private readonly int[] nextVariation = new int[System.Enum.GetValues(typeof(SoundCue)).Length];
+    private const int RecentCount = 3;
+    private static readonly int CueCount = System.Enum.GetValues(typeof(SoundCue)).Length;
+    private readonly int[] nextVariation = new int[CueCount];
+    private readonly AudioClip[,] recentFoley = new AudioClip[CueCount, RecentCount];
+    private readonly System.Random foleyRandom = new System.Random();
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Reset() { Instance = null; }
     private void Awake()
@@ -45,6 +50,22 @@ public class WorldAudio : MonoBehaviour
         if (world == null || !world.isActiveAndEnabled || world.profile == null || world.voices == null) return;
         world.PlayClip(clip, position, volume, spatial, 1f);
     }
+
+    internal static void PlayFoley(SoundCue cue, Vector3 position, float volume)
+    {
+        var world = Instance;
+        if (world == null || !world.isActiveAndEnabled || world.profile == null || world.voices == null) return;
+        if (!world.profile.VariedFoley)
+        {
+            world.PlayClip(world.ResolveClip(cue), position, volume, true, 1f);
+            return;
+        }
+
+        AudioClip clip = world.ResolveClip(cue, true);
+        world.PlayClip(clip, position, volume * world.FoleyRange(0.88f, 1.1f), true, world.FoleyRange(0.94f, 1.07f));
+    }
+
+    internal float FoleyRange(float minimum, float maximum) => Mathf.Lerp(minimum, maximum, (float)foleyRandom.NextDouble());
     private void PlayClip(AudioClip clip, Vector3 position, float volume, bool spatial, float pitch)
     {
         if (clip == null) return;
@@ -58,19 +79,61 @@ public class WorldAudio : MonoBehaviour
         voice.volume = profile.MasterVolume * Mathf.Clamp01(volume); voice.Play();
     }
 
-    private AudioClip ResolveClip(SoundCue cue)
+    private AudioClip ResolveClip(SoundCue cue, bool varied = false)
     {
         var choices = profile.VariationsFor(cue);
         if (choices != null && choices.Count > 0)
         {
-            int index = (int)cue;
-            int next = nextVariation[index] % choices.Count;
-            AudioClip clip = choices[next];
-            nextVariation[index] = (next + 1) % choices.Count;
-            if (clip != null) return clip;
+            if (varied)
+            {
+                AudioClip picked = PickFoley((int)cue, choices);
+                if (picked != null) return picked;
+            }
+            else
+            {
+                int index = (int)cue;
+                int next = nextVariation[index] % choices.Count;
+                AudioClip clip = choices[next];
+                nextVariation[index] = (next + 1) % choices.Count;
+                if (clip != null) return clip;
+            }
         }
-        if (cue == SoundCue.OutdoorStep || cue == SoundCue.HardFloorStep)
-            return ResolveClip(SoundCue.PlayerStep);
-        return profile.Clip(cue);
+        return cue switch
+        {
+            SoundCue.OutdoorStep or SoundCue.HardFloorStep or SoundCue.WoodRunningStep => ResolveClip(SoundCue.PlayerStep, varied),
+            SoundCue.HardRunningStep => ResolveClip(SoundCue.HardFloorStep, varied),
+            SoundCue.OutdoorRunningStep => ResolveClip(SoundCue.OutdoorStep, varied),
+            SoundCue.GhostRunningStep => ResolveClip(SoundCue.GhostStep, varied),
+            SoundCue.SoftImpact => ResolveClip(SoundCue.Impact, varied),
+            _ => profile.Clip(cue)
+        };
+    }
+
+    private AudioClip PickFoley(int cue, IReadOnlyList<AudioClip> choices)
+    {
+        // Prefer clips outside the recent history. Short banks can relax the oldest exclusion first.
+        for (int memory = RecentCount; memory >= 0; memory--)
+        {
+            AudioClip picked = null;
+            int count = 0;
+            for (int i = 0; i < choices.Count; i++)
+            {
+                AudioClip clip = choices[i];
+                if (clip == null || PlayedRecently(cue, clip, memory)) continue;
+                if (foleyRandom.Next(++count) == 0) picked = clip;
+            }
+            if (picked == null) continue;
+            for (int i = RecentCount - 1; i > 0; i--) recentFoley[cue, i] = recentFoley[cue, i - 1];
+            recentFoley[cue, 0] = picked;
+            return picked;
+        }
+        return null;
+    }
+
+    private bool PlayedRecently(int cue, AudioClip clip, int memory)
+    {
+        for (int i = 0; i < memory; i++)
+            if (recentFoley[cue, i] == clip) return true;
+        return false;
     }
 }

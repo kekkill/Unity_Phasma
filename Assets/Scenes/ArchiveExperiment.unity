@@ -7159,10 +7159,12 @@ MonoBehaviour:
   - {fileID: 800001790}
   - {fileID: 800001807}
   shadowSound: {fileID: 8300000, guid: c5fe052f8c2b5218b6a0fe2b1d5fd0b1, type: 3}
+  shadowSting: {fileID: 8300000, guid: 7dd85b165d34529f823c6b1bc68a665a, type: 3}
   pursuitScream: {fileID: 8300000, guid: 1b247bcfd2ad5232982b899c9967f036, type: 3}
+  pursuitRush: {fileID: 8300000, guid: c1734386af715123a23ca2d4ab1ac290, type: 3}
   firstDelay: {x: 22, y: 36}
   betweenEvents: {x: 52, y: 82}
-  pursuitSpeed: 4.1
+  pursuitSpeed: 5.25
 --- !u!1 &66000200
 GameObject:
   m_ObjectHideFlags: 0

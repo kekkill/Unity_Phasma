@@ -1,6 +1,6 @@
 # Декабрьские звуки «Архивного дома»
 
-Учтены отдельные записи и три звуковых архива из коммита `8cef134` ветки `assets/intake`, а также `Owlish.Media.Sound.Effects.zip` из релиза `0.01`. В «Архивном доме — эксперимент» подключено десять из одиннадцати отдельных записей и варианты звуков из всех четырёх наборов. [Коммит со звуками](https://github.com/kekkill/Unity_Phasma/commit/8cef134) · [Релиз](https://github.com/kekkill/Unity_Phasma/releases/tag/0.01)
+Учтены отдельные записи и три звуковых архива из коммита `8cef134` ветки `assets/intake`, а также `Owlish.Media.Sound.Effects.zip` из релиза `0.01`. В «Архивном доме — эксперимент» подключено девять из одиннадцати отдельных записей и варианты звуков из всех четырёх наборов. [Коммит со звуками](https://github.com/kekkill/Unity_Phasma/commit/8cef134) · [Релиз](https://github.com/kekkill/Unity_Phasma/releases/tag/0.01)
 
 ## Что сейчас можно услышать
 
@@ -11,17 +11,25 @@
 | `evil.ogg` | Тихая подложка охоты с плавным входом и затуханием |
 | `jumpscare.wav` | Удар при успешной атаке призрака |
 | `Horror Cinema 1.wav`, `Horror Cinema 4 2014.wav` | Разовые звуки у лестницы в подвал и в фотолаборатории |
-| `FlippingPages.ogg` | Вариант звука при перелистывании настенной карты |
 | `ghostbreath.flac` | Близкое дыхание рядом с тёмным силуэтом. Автор Iwan Gabovitch по метаданным записи. |
 | `scream_horror1.mp3` | Крик в точке внезапного появления перед короткой погоней |
+| `pianohit.wav`, `feedbackOSC.wav` | Низкий удар и нарастающий гул в начале охоты |
+| `boat.wav`, `orchestra.wav` | Короткий затихающий гул после охоты |
+| `feedback.wav`, `scrape3.wav` | Акцент на первом рывке силуэта |
+| `zoomc.wav`, `freakedbreath.wav` | Шорох воздуха при исчезновении после погони |
 
 Из наборов подключены шаги по дереву, твёрдому полу и снаружи, шаги призрака, открытие и закрытие дверей, выключатели, шорох снаряжения, звуки карты, шорох записи в книге и инвентарь. В отдельных точках слышны часы, сверчки, капли, радиопомехи, гул у щитка, трубы и ткань у раскладушки. Все фрагменты в проекте сохранены в моно, 24 кГц.
 
-## Отдельная запись в запасе
+На кнопках переключения этажа снова звучит прежний щелчок `MapPageClick.wav` из архивной библиотеки. Шаги записаны отдельными звуками длиной 0,15–0,22 секунды. Для игрока есть отдельные наборы ходьбы и бега по дереву, твёрдому полу и траве. У призрака два набора с более низким тембром. Выбор записи избегает последних трёх клипов, расстояние между шагами, высота тона и громкость слегка меняются.
+
+При падении приборов лёгкие и сильные удары звучат по-разному. Для книги есть отдельный мягкий удар. Для ударов использованы отдельные записи из Owlish и Kenney, в том числе `alt-toasterstep2`, `clamour5`, `clamour11`, `hit`, `metalPot2` и `dropLeather`.
+
+## Отдельные записи в запасе
 
 | Запись | Где использовать |
 | --- | --- |
 | `dova_Carousel_master.mp3` | Проигрыватель. После начала мелодии запустить отдельное событие призрака, привязанное к комнате. |
+| `FlippingPages.ogg` | Перелистывание настоящих страниц книги или журнала. |
 
 ## Полный список незадействованных файлов в наборах
 
@@ -29,11 +37,11 @@
 
 - **Ambience** — Погода, отдельные события со звоном или вибрацией дома. `earthquake.wav`.
 - **Cloth, Rustle** — Открытие ящиков с тканью, движение одежды или занавески. `212180__owlstorm__bag-zipper.wav`, `320138__owlstorm__blanket-movement-2.wav`, `320141__owlstorm__blanket-movement-3.wav`, `320142__owlstorm__blanket-movement-4.wav`, `320143__owlstorm__blanket-movement-5.wav`, `320144__owlstorm__blanket-movement-6.wav`.
-- **Footsteps** — Запасные шаги для конкретных покрытий и быстрых перемещений. `Womens_shoes_1.wav`, `Womens_shoes_2.wav`, `Womens_shoes_3.wav`, `grass_footsteps.wav`, `running-shoes-1.wav`, `running-shoes-2.wav`, `shoes_breath.wav`, `stumble.wav`.
-- **Human** — Физическая реакция игрока или редкое проявление призрака. `SCREAM.wav`, `attention-whistle.wav`, `breath-female.wav`, `breath-female2.wav`, `breath-male.wav`, `click-finger-snap.wav`, `cough1.wav`, `cough2.wav`, `cough3.wav`, `drink-sip-and-swallow.wav`, `freakedbreath.wav`, `gasp1.wav`, `laugh1.wav`, `scared-breathing.wav`, `shh1.wav`, `sniff.wav`, `solo-clap.wav`, `wolf-whistle.wav`, `yawn1.wav`, `yawn2.wav`.
-- **Impacts** — Предметы с разным весом, контакт с мебелью, отдельные стуки. `alt-toasterstep1.wav`, `alt-toasterstep2.wav`, `alt-toasterstep3.wav`, `alt-toasterstep4.wav`, `clamour1.wav`, `clamour10.wav`, `clamour11.wav`, `clamour2.wav`, `clamour3.wav`, `clamour4.wav`, `clamour5.wav`, `clamour6.wav`, `clamour7.wav`, `clamour8.wav`, `clamour9.wav`, `djembe1.wav`, `djembe2.wav`, `djembe3.wav`, `flip.wav`, `fruit1.wav`, `fruit2.wav`, `fruit3.wav`, `gulp1.wav`, `gulp2.wav`, `hit.wav`, `scrape1.wav`, `scrape3.wav`, `shouldergrab.wav`, `slap2.wav`, `toasterstep1.wav`, `toasterstep2.wav`, `toasterstep3.wav`.
+- **Footsteps** — Запасные шаги для конкретных покрытий и быстрых перемещений. `heel-reverb4.wav`, `shoes_breath.wav`, `step2_reverb.wav`, `stumble.wav`.
+- **Human** — Физическая реакция игрока или редкое проявление призрака. `SCREAM.wav`, `attention-whistle.wav`, `breath-female.wav`, `breath-female2.wav`, `breath-male.wav`, `click-finger-snap.wav`, `cough1.wav`, `cough2.wav`, `cough3.wav`, `drink-sip-and-swallow.wav`, `gasp1.wav`, `laugh1.wav`, `scared-breathing.wav`, `shh1.wav`, `sniff.wav`, `solo-clap.wav`, `wolf-whistle.wav`, `yawn1.wav`, `yawn2.wav`.
+- **Impacts** — Предметы с разным весом, контакт с мебелью, отдельные стуки. `alt-toasterstep1.wav`, `alt-toasterstep3.wav`, `alt-toasterstep4.wav`, `clamour1.wav`, `clamour2.wav`, `clamour4.wav`, `clamour6.wav`, `clamour8.wav`, `clamour9.wav`, `djembe1.wav`, `djembe2.wav`, `djembe3.wav`, `flip.wav`, `fruit1.wav`, `fruit3.wav`, `gulp1.wav`, `gulp2.wav`, `scrape1.wav`, `shouldergrab.wav`, `slap2.wav`, `toasterstep2.wav`.
 - **Misc Foley** — Щелчки предметов, замки и другие взаимодействия с реквизитом. `computer-pack-away.wav`, `pill-bottle.wav`.
-- **Paper** — Карточки архива, разворот дневника, разрыв бумаги в отдельном событии. `crumples1.wav`, `crumples2.wav`, `paper-sketchbook-page-flips-1.wav`, `paper-sketchbook-page-flips-2.wav`, `tissue-pull.wav`.
+- **Paper** — Карточки архива, разворот дневника, разрыв бумаги в отдельном событии. `crumples1.wav`, `crumples2.wav`, `pageturn1.wav`, `pageturn2.wav`, `paper-sketchbook-page-flips-1.wav`, `paper-sketchbook-page-flips-2.wav`, `tissue-pull.wav`.
 - **Scifi** — Обработка аномалии в радио или на мониторе. `High pitched bleep.wav`, `alien effects.wav`, `blackhole.wav`, `blackhole1.wav`, `blackhole2.wav`, `computersaysno.wav`, `robotics1.wav`, `robotics2.wav`, `roboticsmaster.wav`, `siren.wav`.
 - **Technology** — Телефон, проигрыватель, техника в рабочей и подсобных комнатах. `BLEEPINGCOMPUTER2.wav`, `Phone_vibrate.wav`, `Phonering-otherend.wav`, `mouse-clicks-scrolls.wav`, `plugpull.wav`, `plugpull2.wav`, `record_player.wav`, `record_player_loop.wav`.
 - **UI** — Меню, уведомления и подтверждения. `UI_001.wav`, `UI_002.wav`, `UI_003.wav`, `UI_004.wav`, `UI_005.wav`, `UI_006.wav`, `UI_007.wav`, `UI_008.wav`, `UI_009.wav`, `UI_010.wav`, `UI_011.wav`, `UI_012.wav`, `UI_013.wav`, `UI_014.wav`, `UI_015.wav`, `UI_016.wav`, `UI_017.wav`, `UI_018.wav`, `UI_019.wav`, `UI_020.wav`, `UI_021.wav`, `UI_022.wav`, `UI_023.wav`, `UI_024.wav`, `UI_025.wav`, `UI_026.wav`, `UI_027.wav`, `UI_028.wav`, `UI_029.wav`, `UI_030.wav`, `UI_031.wav`, `UI_032.wav`, `UI_033.wav`, `UI_034.wav`, `UI_035.wav`, `UI_036.wav`, `UI_037.wav`, `UI_038.wav`, `UI_039.wav`, `UI_040.wav`.
@@ -43,7 +51,7 @@
 
 Запасные звуки сумок, механизмов, дверей и шагов. Записи оружия можно оставить для металлического реквизита.
 
-`beltHandle1.ogg`, `beltHandle2.ogg`, `bookClose.ogg`, `bookOpen.ogg`, `chop.ogg`, `clothBelt.ogg`, `clothBelt2.ogg`, `drawKnife1.ogg`, `drawKnife2.ogg`, `drawKnife3.ogg`, `dropLeather.ogg`, `footstep00.ogg`, `footstep01.ogg`, `footstep02.ogg`, `footstep03.ogg`, `footstep04.ogg`, `footstep05.ogg`, `footstep06.ogg`, `footstep07.ogg`, `footstep08.ogg`, `footstep09.ogg`, `handleCoins.ogg`, `handleCoins2.ogg`, `handleSmallLeather.ogg`, `handleSmallLeather2.ogg`, `knifeSlice.ogg`, `knifeSlice2.ogg`, `metalPot1.ogg`, `metalPot2.ogg`, `metalPot3.ogg`.
+`beltHandle1.ogg`, `beltHandle2.ogg`, `bookClose.ogg`, `bookFlip1.ogg`, `bookFlip2.ogg`, `bookFlip3.ogg`, `bookOpen.ogg`, `chop.ogg`, `clothBelt.ogg`, `clothBelt2.ogg`, `drawKnife1.ogg`, `drawKnife2.ogg`, `drawKnife3.ogg`, `handleCoins.ogg`, `handleCoins2.ogg`, `handleSmallLeather.ogg`, `handleSmallLeather2.ogg`, `knifeSlice.ogg`, `knifeSlice2.ogg`, `metalPot1.ogg`, `metalPot3.ogg`.
 
 ### UI_SFX_Set.zip
 
@@ -55,7 +63,7 @@
 
 Альтернативный пульс, радиокоды, скрежет, удары и помехи для будущих отдельных событий.
 
-`boat.wav`, `explode.wav`, `feedback.wav`, `feedbackOSC.wav`, `heartbeat.wav`, `morse.wav`, `orchestra.wav`, `pianohit.wav`, `randomLFO.wav`, `zoomc.wav`.
+`explode.wav`, `heartbeat.wav`, `morse.wav`, `randomLFO.wav`.
 
 Дополнительные звуки во вложенном `SfxErode.rar` для событий с радиопомехами, ударами и вибрацией. `closeloop.wav`.
 
@@ -63,4 +71,4 @@
 
 ## Проверка в игре
 
-В экспериментальной миссии пройдите с улицы в дом, затем через читальный зал и санузел в подвал. Откройте и закройте дверь, полистайте настенную карту, вызовите охоту и отдельно запустите эпизод у парадной двери. Проверьте, что голос и шаги призрака различимы на фоне подложки, а удар и ветер совпадают с исчезновением двора.
+В экспериментальной миссии пройдите с улицы в дом, затем через читальный зал и санузел в подвал. Откройте и закройте дверь, переключите этаж карты, пройдите и пробегите по разным покрытиям. Уроните прибор, затем бросьте его и уроните книгу. Вызовите охоту и проверьте, что её начало и конец различимы. Отдельно запустите проявления и эпизод у парадной двери. Проверьте, что голос и шаги призрака различимы на фоне подложки, а удар и ветер совпадают с исчезновением двора.

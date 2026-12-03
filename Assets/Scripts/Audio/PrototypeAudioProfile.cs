@@ -8,7 +8,8 @@ public enum SoundCue
     HeavyImpact, CabinetClose, FlashlightToggle, MechanicalSwitch, WritingScratch, MapPageClick,
     InventoryClick, CameraTune, MonitorShutdown, MonitorFan, CarPass, ExtractionConfirm, GhostAttack,
     ArchiveOutdoorAmbience, ArchiveIndoorAmbience, ArchiveBasementAmbience,
-    OutdoorStep, HardFloorStep
+    OutdoorStep, HardFloorStep,
+    WoodRunningStep, HardRunningStep, OutdoorRunningStep, GhostRunningStep, SoftImpact
 }
 
 [CreateAssetMenu(menuName = "Phasma/Audio Profile", fileName = "PrototypeAudio")]
@@ -24,6 +25,7 @@ public class PrototypeAudioProfile : ScriptableObject
     [SerializeField] private AudioClip playerStep, ghostStep, ghostLoop, huntStart, huntEnd, doorOpen, doorClose, itemThrow, impact;
     [SerializeField] private AudioClip[] playerStepVariations = Array.Empty<AudioClip>();
     [SerializeField] private CueVariation[] cueVariations = Array.Empty<CueVariation>();
+    [SerializeField] private bool variedFoley;
     [SerializeField] private AudioClip heavyImpact, cabinetClose, flashlightToggle, mechanicalSwitch, writingScratch;
     [SerializeField] private AudioClip mapPageClick, inventoryClick, cameraTune, monitorShutdown, monitorFan, carPass;
     [SerializeField] private AudioClip extractionConfirm, ghostAttack;
@@ -38,6 +40,7 @@ public class PrototypeAudioProfile : ScriptableObject
     [SerializeField, Min(1f)] private float maximumDistance = 18f;
     public float MasterVolume => Mathf.Clamp01(masterVolume);
     public float GhostVoiceVolume => Mathf.Clamp01(ghostVoiceVolume);
+    public bool VariedFoley => variedFoley;
     public float PlayerStride => Mathf.Max(0.3f, playerStride);
     internal IReadOnlyList<AudioClip> VariationsFor(SoundCue cue)
     {

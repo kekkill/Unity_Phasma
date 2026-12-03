@@ -10,6 +10,7 @@ public sealed class GhostManifestationEvents : MonoBehaviour
     private static readonly float[] PursuitDistances = { 4.1f, 3.25f, 2.55f };
     private const float ContactDistance = 1.02f;
     private const float ShadowDuration = 1.55f;
+    private const float ShadowRevealTime = 0.17f;
     private const float PursuitDuration = 2.15f;
 
     [SerializeField] private GhostModelVisual ghost;
@@ -20,10 +21,12 @@ public sealed class GhostManifestationEvents : MonoBehaviour
     [SerializeField] private ArchiveThresholdScare threshold;
     [SerializeField] private LightSwitch[] fixtures = System.Array.Empty<LightSwitch>();
     [SerializeField] private AudioClip shadowSound;
+    [SerializeField] private AudioClip shadowSting;
     [SerializeField] private AudioClip pursuitScream;
+    [SerializeField] private AudioClip pursuitRush;
     [SerializeField] private Vector2 firstDelay = new Vector2(22f, 36f);
     [SerializeField] private Vector2 betweenEvents = new Vector2(52f, 82f);
-    [SerializeField, Min(0.1f)] private float pursuitSpeed = 4.1f;
+    [SerializeField, Min(0.1f)] private float pursuitSpeed = 5.25f;
 
     private PlayerLifeState life;
     private PlayerInputReader input;
@@ -41,9 +44,11 @@ public sealed class GhostManifestationEvents : MonoBehaviour
     private float countdown;
     private float elapsed;
     private float fadeDuration;
-    private float travelled;
+    private FootstepCadence cadence;
+    private Vector3 shadowTarget;
     private bool upcomingPursuit;
     private bool wasPursuit;
+    private bool shadowRevealed;
     private Phase phase;
 
     public bool IsPlaying => phase != Phase.Waiting;
@@ -112,13 +117,27 @@ public sealed class GhostManifestationEvents : MonoBehaviour
 
         wasPursuit = pursuit;
         phase = pursuit ? Phase.Pursuit : Phase.Shadow;
-        elapsed = travelled = nextPathUpdate = 0f;
+        elapsed = nextPathUpdate = 0f;
+        cadence = default;
+        shadowRevealed = false;
         cornerCount = cornerIndex = 0;
         countdown = Random.Range(betweenEvents.x, betweenEvents.y);
         Vector3 facing = Vector3.ProjectOnPlane(PlayerFoot - spawn, Vector3.up).normalized;
-        view.Show(spawn, Quaternion.LookRotation(facing), !pursuit);
-        if (!pursuit) flickeringFixture = FindFixture(room, spawn);
-        PlaySound(pursuit ? pursuitScream : shadowSound, spawn + Vector3.up * 1.45f, pursuit ? 0.72f : 0.64f);
+        Quaternion rotation = Quaternion.LookRotation(facing);
+        if (!pursuit)
+        {
+            float side = Mathf.Sign(Vector3.Dot(spawn - PlayerFoot, viewCamera.transform.right));
+            rotation = Quaternion.AngleAxis(33f * side, Vector3.up) * rotation;
+            flickeringFixture = FindFixture(room, spawn);
+            if (flickeringFixture != null) flickeringFixture.SetSuppressed(this, true);
+            shadowTarget = spawn;
+            if (NavMesh.SamplePosition(spawn + facing * 0.57f, out NavMeshHit dash, 0.18f, walkableAreas) &&
+                !NavMesh.Raycast(spawn, dash.position, out _, walkableAreas)) shadowTarget = dash.position;
+        }
+
+        view.Show(spawn, rotation, !pursuit);
+        if (!pursuit) view.SetOpacity(0f, 0f);
+        PlaySound(pursuit ? pursuitScream : shadowSound, spawn + Vector3.up * 1.45f, pursuit ? 0.83f : 0.59f);
         return true;
     }
 
@@ -182,14 +201,16 @@ public sealed class GhostManifestationEvents : MonoBehaviour
         switch (phase)
         {
             case Phase.Shadow:
-                if (elapsed >= ShadowDuration) { BeginFade(0.52f); break; }
-                bool dim = elapsed < 0.28f || (elapsed >= 0.68f && elapsed < 1.02f);
-                if (flickeringFixture != null) flickeringFixture.SetSuppressed(this, dim);
-                view.SetOpacity(1f, dim ? 0.68f : 0.16f);
+                TickShadow(dt);
                 break;
             case Phase.Pursuit:
                 Vector3 foot = PlayerFoot;
-                if (elapsed >= PursuitDuration || ReachedPlayer(foot)) { BeginFade(0.95f); break; }
+                if (elapsed >= PursuitDuration || ReachedPlayer(foot))
+                {
+                    PlaySound(pursuitRush, view.Transform.position + Vector3.up * 1.2f, 0.61f);
+                    BeginFade(0.95f);
+                    break;
+                }
                 view.SetMotion(MoveTowardPlayer(foot, dt), dt);
                 break;
             case Phase.Fading:
@@ -199,6 +220,25 @@ public sealed class GhostManifestationEvents : MonoBehaviour
                 view.SetOpacity(fade, fade * (wasPursuit ? 0.42f : 0.16f));
                 break;
         }
+    }
+
+    private void TickShadow(float dt)
+    {
+        if (elapsed < ShadowRevealTime) return;
+        if (elapsed >= ShadowDuration) { BeginFade(0.52f); return; }
+        if (!shadowRevealed)
+        {
+            shadowRevealed = true;
+            PlaySound(shadowSting, view.Transform.position + Vector3.up * 1.3f, 0.72f);
+        }
+
+        bool dim = elapsed < 0.29f || (elapsed >= 0.61f && elapsed < 1.01f);
+        if (flickeringFixture != null) flickeringFixture.SetSuppressed(this, dim);
+        bool surge = elapsed < 0.47f;
+        float speed = surge && !ReachedPlayer(PlayerFoot) ? MoveView(shadowTarget, 3.1f, dt) : 0f;
+        view.SetMotion(speed, dt);
+        float opacity = elapsed >= 0.61f && elapsed < 0.75f ? 0.45f : 1f;
+        view.SetOpacity(opacity, dim ? 0.76f : 0.17f);
     }
 
     private bool ReachedPlayer(Vector3 foot)
@@ -225,9 +265,24 @@ public sealed class GhostManifestationEvents : MonoBehaviour
 
         if (cornerIndex >= cornerCount || dt <= 0f) return 0f;
         Vector3 goal = corners[cornerIndex];
-        Vector3 step = Vector3.MoveTowards(point, goal, pursuitSpeed * dt) - point;
+        float speed = pursuitSpeed * Mathf.Lerp(0.56f, 1f, Mathf.InverseLerp(0f, 0.36f, elapsed));
+        float advanced = MoveView(goal, speed, dt);
+        if ((moving.position - goal).sqrMagnitude < 0.0036f) cornerIndex++;
+
+        var world = WorldAudio.Instance;
+        if (advanced > 0f && world != null && world.Profile != null &&
+            cadence.Advance(advanced * dt, world.Profile.GhostStride, world))
+            WorldAudio.PlayFoley(SoundCue.GhostRunningStep, moving.position, 0.69f);
+        return advanced;
+    }
+
+    private float MoveView(Vector3 goal, float speed, float dt)
+    {
+        Transform moving = view.Transform;
+        Vector3 point = moving.position;
+        Vector3 step = Vector3.MoveTowards(point, goal, speed * dt) - point;
         float distance = step.magnitude;
-        if (distance <= 0.001f) { cornerIndex++; return 0f; }
+        if (distance <= 0.001f) return 0f;
         if (Physics.SphereCast(point + Vector3.up * 0.9f, 0.23f, step / distance, out _, distance,
             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return 0f;
         if (SafeZone.ContainsAny(point + step + Vector3.up * 1.1f)) return 0f;
@@ -236,13 +291,6 @@ public sealed class GhostManifestationEvents : MonoBehaviour
         if (facing.sqrMagnitude > 0.000001f)
             moving.rotation = Quaternion.RotateTowards(moving.rotation, Quaternion.LookRotation(facing), 680f * dt);
         moving.position = point + step;
-        if ((moving.position - goal).sqrMagnitude < 0.0036f) cornerIndex++;
-        travelled += distance;
-        if (travelled >= 0.95f)
-        {
-            travelled %= 0.95f;
-            WorldAudio.Play(SoundCue.GhostStep, moving.position, 0.64f);
-        }
         return distance / dt;
     }
 
@@ -258,9 +306,8 @@ public sealed class GhostManifestationEvents : MonoBehaviour
             sound.priority = 100;
         }
         sound.transform.position = position;
-        sound.clip = clip;
-        sound.volume = volume * world.Profile.MasterVolume;
-        sound.Play();
+        sound.volume = world.Profile.MasterVolume;
+        sound.PlayOneShot(clip, volume);
     }
 
     private void RestoreLight()

@@ -7,12 +7,12 @@ public class GhostHuntAudio : MonoBehaviour
     private AudioSource voice;
     private AudioSource tension;
     private Vector3 previousPosition;
-    private float travelled;
+    private FootstepCadence cadence;
     private void OnEnable()
     {
         if (hunt == null) hunt = GetComponent<GhostHuntController>();
         if (hunt != null) { hunt.HuntStateChanged += OnHuntChanged; SynchronizeVoice(hunt.IsHunting); }
-        previousPosition = transform.position; travelled = 0f;
+        previousPosition = transform.position; cadence = default;
     }
     private void SynchronizeVoice(bool hunting)
     {
@@ -29,7 +29,7 @@ public class GhostHuntAudio : MonoBehaviour
     }
     private void OnHuntChanged(bool hunting)
     {
-        SynchronizeVoice(hunting); previousPosition = transform.position; travelled = 0f;
+        SynchronizeVoice(hunting); previousPosition = transform.position; cadence = default;
         WorldAudio.Play(hunting ? SoundCue.HuntStart : SoundCue.HuntEnd, transform.position, 0.55f, false);
     }
     private void LateUpdate()
@@ -41,11 +41,11 @@ public class GhostHuntAudio : MonoBehaviour
         var world = WorldAudio.Instance;
         BlendTension(hunting, world);
         if (!hunting || hunt.Phase != HuntPhase.Active || moved > 2.5f || world == null || world.Profile == null)
-        { travelled = 0f; return; }
-        travelled += moved;
-        if (travelled < world.Profile.GhostStride) return;
-        travelled %= world.Profile.GhostStride;
-        WorldAudio.Play(SoundCue.GhostStep, transform.position + Vector3.down * 0.55f, 0.8f);
+        { cadence = default; return; }
+        if (!cadence.Advance(moved, world.Profile.GhostStride, world)) return;
+        bool running = world.Profile.VariedFoley && moved >= 3.25f * Time.deltaTime;
+        WorldAudio.PlayFoley(running ? SoundCue.GhostRunningStep : SoundCue.GhostStep,
+            transform.position + Vector3.down * 0.55f, 0.8f);
     }
 
     private void BlendTension(bool hunting, WorldAudio world)
