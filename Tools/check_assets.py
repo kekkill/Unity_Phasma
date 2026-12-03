@@ -234,6 +234,12 @@ assert scare['m_EditorClassIdentifier'] == 'Assembly-CSharp::ArchiveThresholdSca
 assert scare['entrance'] == experiment_route['entrance'] == route['entrance']
 assert scare['serviceExit'] == experiment[66000102]['MonoBehaviour']['secondaryExit']
 assert scare['head'] == experiment[1277915014]['MonoBehaviour']['headTransform']
+entrance = experiment[scare['entrance']['fileID']]['MonoBehaviour']
+for handle_key, pivot_key in (('leftHandle', 'leafPivot'), ('rightHandle', 'pairedLeafPivot')):
+    handle = experiment[scare[handle_key]['fileID']]['Transform']
+    assert handle['m_Father'] == entrance[pivot_key]
+    owner = experiment[handle['m_GameObject']['fileID']]['GameObject']
+    assert any('MeshRenderer' in experiment[ref['component']['fileID']] for ref in owner['m_Component'])
 assert experiment[scare['frontApproach']['fileID']]['GameObject']['m_IsActive']
 assert not experiment[scare['chasm']['fileID']]['GameObject']['m_IsActive']
 assert experiment[1277915011]['CharacterController']['m_Radius'] == 0.35
@@ -258,8 +264,11 @@ experimental_casings = {row['GameObject']['m_Name'].removesuffix(' casing'): row
 fitted_frames = assets / 'ArchivePresentation/Experiment/FittedDoors.fbx.meta'
 for door in experimental_doors:
     pin = experiment[door['leafPivot']['fileID']]['Transform']
-    child, = pin['m_Children']
-    leaf = experiment[child['fileID']]['Transform']['m_LocalScale']
+    children = [experiment[ref['fileID']]['Transform'] for ref in pin['m_Children']]
+    leaf_transform, = (child for child in children if any(
+        'BoxCollider' in experiment[ref['component']['fileID']]
+        for ref in experiment[child['m_GameObject']['fileID']]['GameObject']['m_Component']))
+    leaf = leaf_transform['m_LocalScale']
     label = experiment[door['m_GameObject']['fileID']]['GameObject']['m_Name'].removesuffix(': door')
     labels = {'EntranceDoor': 'front / street', 'Loading service exit': 'load / yard',
               'Workroom hunt door': 'staff / office'}

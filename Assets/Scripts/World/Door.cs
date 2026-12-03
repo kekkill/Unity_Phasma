@@ -47,6 +47,9 @@ public class Door : MonoBehaviour, IInteractable, IGhostInteractionTarget
     private Quaternion pairedClosedRotation;
     private Quaternion openRotation;
     private Quaternion targetRotation;
+    private Quaternion openingFrom;
+    private float openingTime;
+    private float openingDuration;
 
     private void Awake()
     {
@@ -69,6 +72,14 @@ public class Door : MonoBehaviour, IInteractable, IGhostInteractionTarget
 
     private void Update()
     {
+        if (openingDuration > 0f)
+        {
+            openingTime += Time.deltaTime;
+            float t = Mathf.Clamp01(openingTime / openingDuration);
+            ApplyLeafRotation(Quaternion.Slerp(openingFrom, openRotation, Mathf.SmoothStep(0f, 1f, t)));
+            if (t >= 1f) openingDuration = 0f;
+            return;
+        }
         ApplyLeafRotation(
             Quaternion.RotateTowards(
                 Pivot.localRotation,
@@ -94,9 +105,14 @@ public class Door : MonoBehaviour, IInteractable, IGhostInteractionTarget
         MoveForPlayer(interactor, !isOpen);
     }
 
-    public void OpenForPlayer(GameObject interactor)
+    public void OpenForPlayer(GameObject interactor, float swingDuration)
     {
-        if (!isOpen && !IsLocked && !stuckOpen) MoveForPlayer(interactor, true);
+        if (isOpen || IsLocked || stuckOpen) return;
+        MoveForPlayer(interactor, true);
+        if (!isOpen) return;
+        openingFrom = Pivot.localRotation;
+        openingTime = 0f;
+        openingDuration = Mathf.Max(0f, swingDuration);
     }
 
     private void MoveForPlayer(GameObject interactor, bool open)
@@ -141,7 +157,11 @@ public class Door : MonoBehaviour, IInteractable, IGhostInteractionTarget
         if (stuckOpen || (value && IsLocked)) return;
         bool changed = isOpen != value;
         isOpen = value;
-        if (!isOpen) playerCloseAllowedAt = 0f;
+        if (!isOpen)
+        {
+            playerCloseAllowedAt = 0f;
+            openingDuration = 0f;
+        }
         targetRotation = isOpen ? openRotation : closedRotation;
         if (changed) OpenStateChanged?.Invoke(isOpen);
     }

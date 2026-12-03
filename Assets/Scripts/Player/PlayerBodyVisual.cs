@@ -56,12 +56,30 @@ public sealed class PlayerBodyVisual : MonoBehaviour
     private int headLayer;
     private Transform leftHandle, rightHandle;
     private float handleReach;
+    private bool thresholdStep, stepAnchored;
+    private Vector3 supportAnkle, steppingAnkle, thresholdToe;
+    private float thresholdStepProgress, thresholdStepBlend;
 
     public void ReachForDoorHandles(Transform left, Transform right, float reach)
     {
         leftHandle = left;
         rightHandle = right;
         handleReach = Mathf.Clamp01(reach);
+    }
+
+    public void PoseThresholdStep(Vector3 nextFoot, float progress, float blend)
+    {
+        thresholdStep = true;
+        thresholdToe = nextFoot;
+        thresholdStepProgress = Mathf.Clamp01(progress);
+        thresholdStepBlend = Mathf.Clamp01(blend);
+    }
+
+    public void EndThresholdStep()
+    {
+        thresholdStep = false;
+        stepAnchored = false;
+        ResetGait();
     }
 
     private void Start()
@@ -177,7 +195,10 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         poseMixer.SetInputWeight(1, posture);
         graph.Evaluate(0);
         PositionBody();
-        Vector3 armSwing = AnimateGait(posture, out Vector3 gripSway, out Vector3 gripAngles);
+        Vector3 gripSway = Vector3.zero, gripAngles = Vector3.zero;
+        Vector3 armSwing = Vector3.zero;
+        if (thresholdStep) AnimateThresholdStep();
+        else armSwing = AnimateGait(posture, out gripSway, out gripAngles);
         if (handleReach > 0f && leftHandle != null && rightHandle != null)
         {
             if (item != null && hiddenItemRenderers == null) HideItemRendering(item);
@@ -304,6 +325,29 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         return ankle - transform.forward * (0.6f * upright * aheadOfHip);
     }
 
+    private void AnimateThresholdStep()
+    {
+        if (hips == null || !leftLeg.IsValid || !rightLeg.IsValid) return;
+        if (!stepAnchored)
+        {
+            supportAnkle = leftLeg.End.position;
+            steppingAnkle = rightLeg.End.position;
+            stepAnchored = true;
+        }
+
+        float progress = thresholdStepProgress;
+        Vector3 destination = new(thresholdToe.x, steppingAnkle.y, thresholdToe.z);
+        float lift = Mathf.Sin(progress * Mathf.PI);
+        Vector3 swing = Vector3.Lerp(steppingAnkle, destination, Mathf.SmoothStep(0f, 1f, progress))
+            + transform.up * (0.18f * lift);
+        Vector3 left = Vector3.Lerp(leftLeg.End.position, supportAnkle, thresholdStepBlend);
+        Vector3 right = Vector3.Lerp(rightLeg.End.position, swing, thresholdStepBlend);
+        float drop = Mathf.Max(RequiredHipDrop(leftLeg, left), RequiredHipDrop(rightLeg, right));
+        hips.position -= transform.up * drop;
+        StepLeg(leftLeg, left, 0f);
+        StepLeg(rightLeg, right, -14f * lift * thresholdStepBlend);
+    }
+
     private Vector3 StepOffset(float phase, Vector3 reach, float lift, out float roll)
     {
         // Match both halves at zero endpoint speed, with most of the counter-travel during support.
@@ -392,7 +436,8 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         Vector3 wristTarget = handle.position - towardHandle * 0.055f;
         MoveLimb(arm, Vector3.Lerp(arm.End.position, wristTarget, handleReach), ElbowDirection(arm));
         Vector3 wristForward = Vector3.Slerp(arm.End.position - arm.Lower.position, towardHandle, handleReach);
-        SetWrist(arm, palmBasis.Value, wristRest, wristForward, transform.up + Outward(arm) * 0.22f);
+        Vector3 backOfHand = Vector3.Slerp(transform.up, handle.up, handleReach) + Outward(arm) * 0.22f;
+        SetWrist(arm, palmBasis.Value, wristRest, wristForward, backOfHand);
     }
 
     private static void SetWrist(Limb arm, Quaternion palmBasis, Quaternion wristRest, Vector3 knuckles, Vector3 backOfHand)

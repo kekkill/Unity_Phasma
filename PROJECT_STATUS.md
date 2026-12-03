@@ -12,6 +12,8 @@ Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phone
 
 ## Current batch
 
+ArchiveExperiment adds an articulated first-person threshold step, visible moving handles, and a hard cut to the abyss before the leading boot takes weight. Revised interior door slabs have closed geometry using the original collision setup. Public, service and basement finishes now continue through their own spaces, with tile confined to the wet side. Isolated compilation, mesh checks and offline wall views passed. Unity Play Mode is pending for hand contact, the reveal and live shadows. [Threshold and finishes](Docs/ARCHIVE_MISSION.md#экспериментальная-миссия)
+
 ArchiveExperiment uses new wall finishes on both floors. Each of the 174 walls, headers and jamb infills has one material slot, a per-side finish and metre-scale UVs. The washroom and darkroom tile uses one grout grid. Static geometry, the original collision references and four offline lighting views were checked. Unity Play Mode appearance and frame timing are pending. [Experimental wall finishes](Docs/ARCHIVE_MISSION.md#экспериментальная-миссия)
 
 ArchiveExperiment adds the two-handle entrance performance, a hunt seal on the workroom door, compressor loops tied to house power and switches, and a furnished reading alcove. Both imported stair meshes fit the existing collision ramps. Reading lights and the handheld torch have revised shadow settings. Static links, an isolated compile and an approximate route test passed. The transition, shadows and the geometry artifact reported in the basement still need a Unity Play Mode inspection. [Experimental route](Docs/ARCHIVE_MISSION.md#экспериментальная-миссия)
