@@ -1,6 +1,6 @@
 # Project state
 
-Updated: 2026-12-02.
+Updated: 2026-12-03.
 
 ## Scope and baseline
 Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phones are intended targets; keep gameplay input action-based so touch controls can share the same gameplay logic. Mobile gameplay controls and device builds/performance are not implemented/verified yet. Main menu/results now use a scalable Canvas with safe-area handling; actual devices remain untested. Keep gameplay state, decisions, navigation and presentation separate. Original baseline commit: 9bbd013. Build entry: Assets/Scenes/InvestigationHub.unity. MainMenu remains available from the launch terminal. Selectable missions: RoomSearchPrototype, ArchiveInvestigation and ArchiveExperiment. Mission preparation scene: InvestigationHub. Earlier Prototype.unity remains available. Work is on feature branches; main/baseline is not automatically merged.
@@ -11,6 +11,8 @@ Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phone
 - `feature/archive-mission` continues from that commit. It adds the existing crouch controller to the hub camera and solid basement ceiling pieces around the stair opening.
 
 ## Current batch
+
+ArchiveExperiment uses new wall finishes on both floors. Each of the 174 walls, headers and jamb infills has one material slot, a per-side finish and metre-scale UVs. The washroom and darkroom tile uses one grout grid. Static geometry, the original collision references and four offline lighting views were checked. Unity Play Mode appearance and frame timing are pending. [Experimental wall finishes](Docs/ARCHIVE_MISSION.md#экспериментальная-миссия)
 
 ArchiveExperiment adds the two-handle entrance performance, a hunt seal on the workroom door, compressor loops tied to house power and switches, and a furnished reading alcove. Both imported stair meshes fit the existing collision ramps. Reading lights and the handheld torch have revised shadow settings. Static links, an isolated compile and an approximate route test passed. The transition, shadows and the geometry artifact reported in the basement still need a Unity Play Mode inspection. [Experimental route](Docs/ARCHIVE_MISSION.md#экспериментальная-миссия)
 
