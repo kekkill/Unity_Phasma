@@ -7075,6 +7075,7 @@ GameObject:
   m_Component:
   - component: {fileID: 66000101}
   - component: {fileID: 66000102}
+  - component: {fileID: 813000015}
   m_Layer: 0
   m_Name: HuntEnvironment
   m_TagString: Untagged
@@ -7127,6 +7128,41 @@ MonoBehaviour:
   - {fileID: 800001807}
   secondaryExit: {fileID: 807000295}
   safeRoomDoor: {fileID: 810000105}
+--- !u!114 &813000015
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 66000100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 926bff01130e5040b1ce164d64d79006, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::GhostManifestationEvents
+  ghost: {fileID: 75500520}
+  surfaceTemplate: {fileID: 2100000, guid: f0a82ffcb98d5f7b9fd7e2594cac5b48, type: 2}
+  hunt: {fileID: 513613261}
+  viewCamera: {fileID: 330585545}
+  rooms: {fileID: 1277915020}
+  threshold: {fileID: 807000385}
+  fixtures:
+  - {fileID: 2017521005}
+  - {fileID: 60010006}
+  - {fileID: 71010006}
+  - {fileID: 75200302}
+  - {fileID: 800001705}
+  - {fileID: 800001722}
+  - {fileID: 800001739}
+  - {fileID: 800001756}
+  - {fileID: 800001773}
+  - {fileID: 800001790}
+  - {fileID: 800001807}
+  shadowSound: {fileID: 8300000, guid: c5fe052f8c2b5218b6a0fe2b1d5fd0b1, type: 3}
+  pursuitScream: {fileID: 8300000, guid: 1b247bcfd2ad5232982b899c9967f036, type: 3}
+  firstDelay: {x: 22, y: 36}
+  betweenEvents: {x: 52, y: 82}
+  pursuitSpeed: 4.1
 --- !u!1 &66000200
 GameObject:
   m_ObjectHideFlags: 0
@@ -84187,6 +84223,7 @@ MonoBehaviour:
   session: {fileID: 50010002}
   ambience: {fileID: 66000203}
   hunt: {fileID: 513613261}
+  manifestations: {fileID: 813000015}
   loops:
   - anchor: {fileID: 804000021}
     clip: {fileID: 8300000, guid: 5d1221a25a1f57fd80fb1dc0c84365d3, type: 3}

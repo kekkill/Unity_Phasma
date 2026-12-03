@@ -26,6 +26,11 @@ public sealed class GhostModelVisual : MonoBehaviour
     private static readonly System.Random AppearanceRandom = new System.Random();
 
     private GameObject instance;
+    private GameObject modelPrefab;
+    private Material modelMaterial;
+    internal AnimationClip IdleClip { get; private set; }
+    internal AnimationClip RunClip { get; private set; }
+    internal float RunClipSpeed { get; private set; }
     private NavMeshAgent agent;
     private GhostHuntController hunt;
     private GhostDebugVisual fallback;
@@ -97,10 +102,14 @@ public sealed class GhostModelVisual : MonoBehaviour
         AnimationClip walkClip, float authoredWalkSpeed, AnimationClip chaseClip, float authoredChaseSpeed,
         Material sharedMaterial = null)
     {
-        instance = Instantiate(model, transform, false);
+        modelPrefab = model;
+        modelMaterial = sharedMaterial;
+        IdleClip = idleClip;
+        RunClip = chaseClip != null ? chaseClip : walkClip;
+        RunClipSpeed = Mathf.Max(0.01f, chaseClip != null ? authoredChaseSpeed : authoredWalkSpeed);
+        instance = CreateVisualBody(transform);
         instance.name = instanceName;
         instance.transform.localPosition = Vector3.down * GetComponent<GhostNavigation>().StandingOffset;
-        ApplyMaterials(sharedMaterial);
         walkClipSpeed = Mathf.Max(0.01f, authoredWalkSpeed);
         chaseClipSpeed = Mathf.Max(0.01f, authoredChaseSpeed);
 
@@ -160,11 +169,13 @@ public sealed class GhostModelVisual : MonoBehaviour
         }
     }
 
-    private void ApplyMaterials(Material sharedMaterial)
+    internal GameObject CreateVisualBody(Transform parent)
     {
-        foreach (var piece in instance.GetComponentsInChildren<SkinnedMeshRenderer>())
+        if (modelPrefab == null) return null;
+        GameObject body = Instantiate(modelPrefab, parent, false);
+        foreach (var piece in body.GetComponentsInChildren<SkinnedMeshRenderer>(true))
         {
-            Material material = sharedMaterial ?? (piece.name switch
+            Material material = modelMaterial ?? (piece.name switch
             {
                 "Skin" => skin,
                 "Jacket_and_Jeans" => clothes,
@@ -175,6 +186,7 @@ public sealed class GhostModelVisual : MonoBehaviour
             });
             if (material != null) piece.sharedMaterial = material;
         }
+        return body;
     }
 
     private void ShowModel()

@@ -18,6 +18,7 @@ public sealed class ArchiveLocationAudio : MonoBehaviour
     [SerializeField] private GameSession session;
     [SerializeField] private ArchiveAmbience ambience;
     [SerializeField] private GhostHuntController hunt;
+    [SerializeField] private GhostManifestationEvents manifestations;
     [SerializeField] private Sound[] loops = Array.Empty<Sound>();
     [SerializeField] private Sound[] approaching = Array.Empty<Sound>();
 
@@ -68,7 +69,8 @@ public sealed class ArchiveLocationAudio : MonoBehaviour
             if (!near && emitter.volume == 0f && emitter.isPlaying) emitter.Stop();
         }
 
-        if (!active || (hunt != null && hunt.IsHunting) || Time.time < nextCheck) return;
+        if (!active || (hunt != null && hunt.IsHunting) || (manifestations != null && manifestations.IsPlaying) ||
+            Time.time < nextCheck) return;
         nextCheck = Time.time + 0.25f;
         for (int i = 0; i < approaching.Length; i++)
         {

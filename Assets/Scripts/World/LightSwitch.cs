@@ -15,6 +15,7 @@ public class LightSwitch : MonoBehaviour, IInteractable, IGhostInteractionTarget
     private bool isOn;
     private readonly HashSet<object> suppressors = new HashSet<object>();
     public bool IsOn => isOn;
+    internal Light PrimaryFixture => targetLight;
     public event System.Action SwitchChanged;
     public void SetSuppressed(object owner, bool suppressed)
     {
