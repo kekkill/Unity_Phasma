@@ -12,6 +12,8 @@ Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phone
 
 ## Current batch
 
+ArchiveExperiment aligns both visible stair flights with the original ramp and landing geometry. Furniture fronts, frames, mirrors and the workshop ladder have corrected placement. Wall finishes are assigned by the adjoining rooms, with continuous trim heights and finished doorway reveals. Mesh bounds, scene links and approximate routes with either stair available passed. Unity Play Mode appearance and frame timing remain to be checked. [Experimental mission](Docs/ARCHIVE_MISSION.md#экспериментальная-миссия)
+
 ArchiveExperiment restores the original map button cue, updates the two hunt transitions, and mixes short individual footsteps on wood, hard ground and grass, with separate running and ghost samples. Gear uses separate light and heavy contact sounds and the book uses soft contacts. The shadow has a light cut and a short lunge. The pursuit accelerates and adds a spatial sound on fading. [Audio and source list](Docs/ARCHIVE_DECEMBER_AUDIO.md)
 
 ArchiveExperiment has two non-lethal ghost manifestations. A nearby silhouette briefly pulses a local fixture, and a scream introduces a moving apparition that fades on contact or timeout. Both use a render-only instance of the mission's ghost appearance. The events yield to the real hunt and shut down in protected areas and during the threshold sequence. Source compilation against Unity reference assemblies passed. In-game placement, sound levels, transparency and frame timing remain for Play Mode. [Manifestations](Docs/ARCHIVE_MISSION.md#проявления-призрака)
