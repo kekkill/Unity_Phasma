@@ -10,7 +10,7 @@ public sealed class PlayerBodyVisual : MonoBehaviour
 {
     [SerializeField] private Camera viewCamera;
 
-    private const string ModelResource = "PhasmaInvestigator/Phasma_Investigator";
+    internal const string ModelResource = "PhasmaInvestigator/Phasma_Investigator";
     private const float EyeClearance = 0.025f;
 
     private enum Grip { Torch, Flashlight, Round, Controls, Flat }
@@ -458,27 +458,8 @@ public sealed class PlayerBodyVisual : MonoBehaviour
 
     private Vector3 ElbowDirection(Limb arm) => Outward(arm) * 0.55f - transform.up - transform.forward * 0.25f;
 
-    private void MoveLimb(Limb limb, Vector3 target, Vector3 bendDirection, float extension = 0.98f)
-    {
-        Vector3 start = limb.Upper.position;
-        Vector3 joint = limb.Lower.position;
-        float upperLength = Vector3.Distance(start, joint);
-        float lowerLength = Vector3.Distance(joint, limb.End.position);
-        Vector3 toTarget = target - start;
-        if (upperLength < 0.01f || lowerLength < 0.01f || toTarget.sqrMagnitude < 0.0001f) return;
-
-        Vector3 direction = toTarget.normalized;
-        float distance = Mathf.Clamp(toTarget.magnitude, Mathf.Abs(upperLength - lowerLength) + 0.005f,
-            (upperLength + lowerLength) * extension);
-        Vector3 bend = Vector3.ProjectOnPlane(bendDirection, direction);
-        if (bend.sqrMagnitude < 0.0001f) bend = Vector3.Cross(direction, transform.up);
-        if (bend.sqrMagnitude < 0.0001f) bend = transform.right;
-        float along = (upperLength * upperLength - lowerLength * lowerLength + distance * distance) / (2f * distance);
-        Vector3 jointGoal = start + direction * along + bend.normalized * Mathf.Sqrt(Mathf.Max(0f, upperLength * upperLength - along * along));
-        Vector3 endGoal = start + direction * distance;
-        limb.Upper.rotation = Quaternion.FromToRotation(joint - start, jointGoal - start) * limb.Upper.rotation;
-        limb.Lower.rotation = Quaternion.FromToRotation(limb.End.position - limb.Lower.position, endGoal - limb.Lower.position) * limb.Lower.rotation;
-    }
+    private void MoveLimb(Limb limb, Vector3 target, Vector3 bendDirection, float extension = 0.98f) =>
+        TwoBonePose.Reach(limb.Upper, limb.Lower, limb.End, target, bendDirection, transform, extension);
 
     private void HideItemRendering(PickupItem item)
     {

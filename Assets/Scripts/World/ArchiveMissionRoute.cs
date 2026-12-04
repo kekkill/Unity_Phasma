@@ -14,12 +14,22 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
     [SerializeField] private Transform departureCurb;
     [SerializeField] private ArchiveThresholdScare frontExit;
     [SerializeField] private AudioClip dispatchReply;
+    [Header("Arrival")]
+    [SerializeField] private GameObject arrivalStreetPrefab;
+    [SerializeField] private Renderer arrivalRoadEnd;
+    [SerializeField] private AudioClip cabinDrive;
 
     private const float PickupDelay = 60f;
     private const float ApproachTime = 3f;
+    private const float DriveTime = 8.5f;
+    private const float DriveDistance = 52f;
     private Transform car;
-    private Transform driverArm;
+    private ArchiveDriverVisual driver;
+    private GameObject arrivalStreet;
+    private bool roadEndWasEnabled;
     private Camera introCamera;
+    private AudioListener playerListener, passengerListener;
+    private Light headlights;
     private BoxCollider carBody;
     private AudioSource carAudio;
     private bool introPlaying;
@@ -98,12 +108,10 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
         introPlaying = true;
         player.SetGameplayBlocked(this, true);
         carBody.enabled = false;
-        playerCamera.enabled = false;
-        introCamera.enabled = true;
+        SetPassengerView(true);
         Transform destination = PickupCurb;
         yield return MoveCar(destination.position, destination.position + destination.forward * 14f, 2.5f);
-        introCamera.enabled = false;
-        playerCamera.enabled = true;
+        SetPassengerView(false);
         introPlaying = false;
         player.SetGameplayBlocked(this, false);
         if (session.TryExtract(life, out string reason))
@@ -121,41 +129,101 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
     {
         introPlaying = true;
         player.SetGameplayBlocked(this, true);
-        playerCamera.enabled = false;
-        introCamera.enabled = true;
-        yield return MoveCar(curb.position - curb.forward * 8f, curb.position, 2.1f);
-
-        Quaternion forward = introCamera.transform.localRotation;
-        Quaternion glance = Quaternion.Euler(0f, -62f, 0f);
-        for (float elapsed = 0f; elapsed < 1.25f; elapsed += Time.deltaTime)
+        if (arrivalStreetPrefab != null)
         {
-            float weight = Mathf.Sin(Mathf.Clamp01(elapsed / 1.25f) * Mathf.PI);
-            introCamera.transform.localRotation = Quaternion.Slerp(forward, glance, weight);
-            driverArm.localRotation = Quaternion.Euler(-35f * weight, 0f, 58f * weight);
+            arrivalStreet = Instantiate(arrivalStreetPrefab, curb, false);
+            if (arrivalRoadEnd != null)
+            {
+                roadEndWasEnabled = arrivalRoadEnd.enabled;
+                arrivalRoadEnd.enabled = false;
+            }
+        }
+        float distance = arrivalStreet != null ? DriveDistance : 8f;
+        car.position = curb.position - curb.forward * distance;
+        SetPassengerView(true);
+        if (arrivalStreet != null) yield return DrivePastHouses();
+        else yield return MoveCar(curb.position - curb.forward * 8f, curb.position, 2.1f);
+
+        Transform view = introCamera.transform;
+        Vector3 passengerSeat = view.localPosition;
+        const float gestureTime = 1.80f;
+        for (float elapsed = 0f; elapsed < gestureTime; elapsed += Time.deltaTime)
+        {
+            float glance = Mathf.SmoothStep(0f, 1f, elapsed / 0.48f);
+            float gesture = Mathf.SmoothStep(0f, 1f, (elapsed - 0.42f) / 0.34f) *
+                (1f - Mathf.SmoothStep(0f, 1f, (elapsed - 1.12f) / 0.42f));
+            view.localRotation = Quaternion.Euler(4f * glance, -80f * glance, 0f);
+            driver?.Pose(0f, glance * (1f - gesture * 0.52f), gesture);
             yield return null;
         }
 
-        var view = introCamera.transform;
-        Vector3 passengerSeat = view.localPosition;
         Vector3 seatedPosition = view.position;
-        Quaternion seatedRotation = car.rotation;
-        for (float elapsed = 0f; elapsed < 0.55f; elapsed += Time.deltaTime)
+        Quaternion seatedRotation = view.rotation;
+        const float exitTime = 0.80f;
+        for (float elapsed = 0f; elapsed < exitTime; elapsed += Time.deltaTime)
         {
-            float progress = Mathf.SmoothStep(0f, 1f, elapsed / 0.55f);
+            float progress = Mathf.SmoothStep(0f, 1f, elapsed / exitTime);
             view.SetPositionAndRotation(
                 Vector3.Lerp(seatedPosition, playerCamera.transform.position, progress),
                 Quaternion.Slerp(seatedRotation, playerCamera.transform.rotation, progress));
+            driver?.Pose(0f, 1f - progress, 0f);
             yield return null;
         }
 
-        introCamera.enabled = false;
-        playerCamera.enabled = true;
+        SetPassengerView(false);
+        ClearArrivalStreet();
         view.SetLocalPositionAndRotation(passengerSeat, Quaternion.identity);
-        driverArm.localRotation = Quaternion.identity;
+        driver?.Pose(0f, 0f, 0f);
         introPlaying = false;
         player.SetGameplayBlocked(this, false);
         yield return MoveCar(curb.position, curb.position + curb.forward * 14f, 2.5f);
         car.gameObject.SetActive(false);
+    }
+
+    private IEnumerator DrivePastHouses()
+    {
+        Transform view = introCamera.transform;
+        Vector3 seat = view.localPosition;
+        PlayCarPass(cabinDrive);
+        for (float elapsed = 0f; elapsed < DriveTime; elapsed += Time.deltaTime)
+        {
+            float time = elapsed / DriveTime;
+            float brake = Mathf.InverseLerp(0.65f, 1f, time);
+            // Integrate a steady cruise speed followed by a linear reduction to zero.
+            float distance = (time - 0.175f * brake * brake) / 0.825f;
+            float roll = Mathf.Sin(elapsed * 4.1f) * (1f - brake);
+            float glance = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.12f, 0.31f, time)) *
+                (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.56f, 0.90f, time)));
+            car.position = curb.position - curb.forward * (DriveDistance * (1f - distance));
+            view.localPosition = seat + Vector3.up * (0.008f * roll);
+            view.localRotation = Quaternion.Euler(0.6f * roll, 32f * glance, 0.5f * roll);
+            driver?.Pose(3f * roll, 0f, 0f);
+            yield return null;
+        }
+        car.position = curb.position;
+        view.SetLocalPositionAndRotation(seat, Quaternion.identity);
+        driver?.Pose(0f, 0f, 0f);
+    }
+
+    private void SetPassengerView(bool seated)
+    {
+        introCamera.enabled = seated;
+        playerCamera.enabled = !seated;
+        if (playerListener != null)
+        {
+            playerListener.enabled = !seated;
+            passengerListener.enabled = seated;
+        }
+        headlights.enabled = seated;
+    }
+
+    private void ClearArrivalStreet()
+    {
+        if (arrivalStreet == null) return;
+        arrivalStreet.SetActive(false);
+        Destroy(arrivalStreet);
+        arrivalStreet = null;
+        if (arrivalRoadEnd != null) arrivalRoadEnd.enabled = roadEndWasEnabled;
     }
 
     private IEnumerator MoveCar(Vector3 from, Vector3 to, float duration)
@@ -183,22 +251,32 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
         AddBox("Left cabin post", car, new Vector3(-0.85f, 1.36f, 0.62f), new Vector3(0.12f, 1.04f, 0.12f), body);
         AddBox("Right cabin post", car, new Vector3(0.85f, 1.36f, 0.62f), new Vector3(0.12f, 1.04f, 0.12f), body);
         AddBox("Seat backs", car, new Vector3(0, 1.17f, -0.82f), new Vector3(1.53f, 0.78f, 0.25f), seat);
-        AddBox("Driver coat", car, new Vector3(-0.48f, 1.15f, -0.38f), new Vector3(0.42f, 0.59f, 0.32f), seat);
-        AddBox("Driver mask", car, new Vector3(-0.48f, 1.59f, -0.22f), new Vector3(0.24f, 0.28f, 0.24f), new Color(0.77f, 0.76f, 0.69f));
-        driverArm = new GameObject("Driver gesture").transform;
-        driverArm.SetParent(car, false);
-        driverArm.localPosition = new Vector3(-0.25f, 1.28f, -0.25f);
-        AddBox("Sleeve", driverArm, new Vector3(0, -0.13f, 0.2f), new Vector3(0.15f, 0.32f, 0.15f), seat);
-        AddBox("Glove", driverArm, new Vector3(0, -0.23f, 0.24f), new Vector3(0.14f, 0.13f, 0.13f), body);
-        AddBox("Thumb", driverArm, new Vector3(0.04f, -0.13f, 0.24f), new Vector3(0.05f, 0.17f, 0.055f), body);
+        var dashboard = RuntimeVisuals.Primitive(PrimitiveType.Cube, car,
+            new Vector3(0f, 0.98f, 0.49f), new Vector3(1.63f, 0.19f, 0.32f), seat);
+        dashboard.name = "Dashboard";
+        var driverModel = Resources.Load<GameObject>(PlayerBodyVisual.ModelResource);
+        if (driverModel != null)
+            driver = new ArchiveDriverVisual(driverModel, car, dashboard.GetComponent<Renderer>().sharedMaterial);
         var dash = new GameObject("Dashboard glow").AddComponent<Light>();
         dash.transform.SetParent(car, false);
         dash.transform.localPosition = new Vector3(-0.18f, 1.43f, 0.43f);
         dash.type = LightType.Point;
         dash.color = new Color(1f, 0.78f, 0.55f);
-        dash.intensity = 0.32f;
-        dash.range = 1.65f;
+        dash.intensity = 1.7f;
+        dash.range = 2f;
         dash.shadows = LightShadows.None;
+
+        headlights = new GameObject("Headlight wash").AddComponent<Light>();
+        headlights.transform.SetParent(car, false);
+        headlights.transform.SetLocalPositionAndRotation(new Vector3(0f, 0.72f, 2.02f), Quaternion.Euler(4f, 0f, 0f));
+        headlights.type = LightType.Spot;
+        headlights.color = new Color(1f, 0.88f, 0.72f);
+        headlights.intensity = 115f;
+        headlights.range = 27f;
+        headlights.spotAngle = 92f;
+        headlights.innerSpotAngle = 30f;
+        headlights.shadows = LightShadows.None;
+        headlights.enabled = false;
 
         for (int side = -1; side <= 1; side += 2)
         for (int axle = -1; axle <= 1; axle += 2)
@@ -217,6 +295,17 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
         introCamera.clearFlags = playerCamera.clearFlags;
         introCamera.backgroundColor = playerCamera.backgroundColor;
         introCamera.farClipPlane = 90f;
+        // The extra street is outside the bounds of the playable scene's occlusion bake.
+        introCamera.useOcclusionCulling = false;
+        introCamera.fieldOfView = 65f;
+        playerListener = playerCamera.GetComponent<AudioListener>();
+        if (playerListener != null)
+        {
+            view.gameObject.SetActive(false);
+            passengerListener = view.gameObject.AddComponent<AudioListener>();
+            passengerListener.enabled = false;
+            view.gameObject.SetActive(true);
+        }
         carBody = car.gameObject.AddComponent<BoxCollider>();
         carBody.center = new Vector3(0f, 0.92f, 0f);
         carBody.size = new Vector3(1.9f, 1.84f, 4.1f);
@@ -224,11 +313,11 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
         car.gameObject.AddComponent<ArchiveRouteInteraction>().BindCar(this);
     }
 
-    private void PlayCarPass()
+    private void PlayCarPass(AudioClip clip = null)
     {
         var world = WorldAudio.Instance;
         if (world == null || world.Profile == null) return;
-        AudioClip clip = world.Profile.Clip(SoundCue.CarPass);
+        if (clip == null) clip = world.Profile.Clip(SoundCue.CarPass);
         if (clip == null) return;
 
         if (carAudio == null)
@@ -236,11 +325,11 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
             carAudio = world.CreateSource(car, "Company car movement");
             carAudio.minDistance = 2f;
             carAudio.maxDistance = 26f;
-            carAudio.clip = clip;
         }
         carAudio.spatialBlend = introPlaying ? 0f : 1f;
         carAudio.volume = world.Profile.MasterVolume * (introPlaying ? 0.32f : 0.62f);
         carAudio.Stop();
+        carAudio.clip = clip;
         carAudio.Play();
     }
 
@@ -260,8 +349,8 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
         StopAllCoroutines();
         if (carAudio != null) carAudio.Stop();
         if (player != null) player.SetGameplayBlocked(this, false);
-        if (introCamera != null) introCamera.enabled = false;
-        if (introPlaying && playerCamera != null) playerCamera.enabled = true;
+        if (introPlaying && introCamera != null && playerCamera != null) SetPassengerView(false);
+        ClearArrivalStreet();
     }
 
     private void OnGUI()

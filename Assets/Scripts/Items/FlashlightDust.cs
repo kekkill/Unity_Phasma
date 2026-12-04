@@ -9,7 +9,7 @@ public sealed class FlashlightDust : MonoBehaviour
     private static readonly int BeamOrigin = Shader.PropertyToID("_BeamOrigin");
     private static readonly int BeamDirection = Shader.PropertyToID("_BeamDirection");
     private readonly System.Random random = new();
-    private readonly MaterialPropertyBlock beamProperties = new();
+    private MaterialPropertyBlock beamProperties;
     private Light beam;
     private ParticleSystem dust;
     private ParticleSystemRenderer dustRenderer;
@@ -19,6 +19,7 @@ public sealed class FlashlightDust : MonoBehaviour
     {
         beam = GetComponent<Light>();
         if (dustMaterial == null) { enabled = false; return; }
+        beamProperties = new MaterialPropertyBlock();
         var emitter = new GameObject("Dust in the flashlight");
         emitter.transform.SetParent(transform, false);
         dust = emitter.AddComponent<ParticleSystem>();
