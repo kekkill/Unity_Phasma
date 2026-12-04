@@ -287,6 +287,45 @@ for door in experimental_doors:
         assert experiment[seal['m_GameObject']['fileID']]['GameObject']['m_Layer'] == 2
 assert sum(row.get('GameObject', {}).get('m_Name') == 'Meeting stile' for row in experiment.values()) == 3
 print('Archive experiment scene, narrower leaves, front chasm states and service pickup passed.')
+
+experiment_switches = experiment[66000102]['MonoBehaviour']['roomLights']
+for ref in experiment_switches:
+    switch = experiment[ref['fileID']]['MonoBehaviour']
+    lamps = [switch['targetLight'], *switch['additionalLights']]
+    assert len(lamps) == len(switch['fixtureGlows'])
+    for light_ref in lamps:
+        light = experiment[light_ref['fileID']]['Light']
+        assert not light['m_Enabled'] and light['m_Type'] == 0
+        assert light['m_Shadows']['m_Type'] in (1, 2) and light['m_Shadows']['m_Strength'] == 1
+assert not experiment[802000150]['GameObject']['m_IsActive']
+
+stair_rails = []
+furniture_shadows = []
+for block in experiment.values():
+    if 'GameObject' not in block:
+        continue
+    game_object = block['GameObject']
+    name = game_object['m_Name']
+    if name not in {'Stair A sloping handrail', 'Stair B sloping handrail', 'Furniture shadow silhouette'}:
+        continue
+    transform, filter_, renderer = [next(iter(experiment[r['component']['fileID']].values()))
+                                    for r in game_object['m_Component']]
+    if name.endswith('sloping handrail'):
+        shaft_half_width = 1.08
+        assert abs(transform['m_LocalPosition']['x']) + transform['m_LocalScale']['x'] / 2 < shaft_half_width
+        stair_rails.append(name)
+    else:
+        assert renderer['m_CastShadows'] == 3 and not renderer['m_ReceiveShadows']
+        assert guids[filter_['m_Mesh']['guid']].name == 'ArchiveFurnitureShadows.fbx.meta'
+        parent = experiment[transform['m_Father']['fileID']]['Transform']
+        visible = experiment[parent['m_GameObject']['fileID']]['GameObject']
+        renderers = (experiment[r['component']['fileID']].get('MeshRenderer') for r in visible['m_Component'])
+        assert any(mesh and mesh['m_Enabled'] and not mesh['m_CastShadows'] for mesh in renderers)
+        furniture_shadows.append(name)
+assert stair_rails.count('Stair A sloping handrail') == stair_rails.count('Stair B sloping handrail') == 2
+assert len(furniture_shadows) == 15
+print('Archive experiment indoor shadowing, railing clearance and furniture shadow meshes passed.')
+
 assert archive[route['entryThreshold']['fileID']]['BoxCollider']['m_IsTrigger']
 assert archive[1277915012]['Transform']['m_LocalPosition']['z'] < -3
 assert archive[route['curb']['fileID']]['Transform']['m_LocalPosition']['z'] < -3

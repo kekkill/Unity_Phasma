@@ -68,11 +68,8 @@ public static class ArchiveLightingBake
             GameObjectUtility.SetStaticEditorFlags(target, GameObjectUtility.GetStaticEditorFlags(target) | flags);
         }
 
-        // Only the two permanent safe-room fixtures contribute lightmaps. Switchable and set-piece lights stay realtime.
+        // The permanent safe-room spotlight supplies baked indirect light. Switchable lights stay realtime.
         ground.Find("SafeAreaLight").GetComponent<Light>().lightmapBakeType = LightmapBakeType.Mixed;
-        Light fill = Array.Find(ground.GetComponentsInChildren<Light>(), light => light.name == "Workroom room fill");
-        if (fill == null) throw new InvalidOperationException("The permanent workroom fill is missing from ArchiveExperiment.");
-        fill.lightmapBakeType = LightmapBakeType.Mixed;
 
         if (!AssetDatabase.IsValidFolder(Output))
             AssetDatabase.CreateFolder("Assets/ArchivePresentation/Experiment", "BakedLighting");
