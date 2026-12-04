@@ -1,6 +1,6 @@
 # Project state
 
-Updated: 2026-12-03.
+Updated: 2026-12-04.
 
 ## Scope and baseline
 Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phones are intended targets; keep gameplay input action-based so touch controls can share the same gameplay logic. Mobile gameplay controls and device builds/performance are not implemented/verified yet. Main menu/results now use a scalable Canvas with safe-area handling; actual devices remain untested. Keep gameplay state, decisions, navigation and presentation separate. Original baseline commit: 9bbd013. Build entry: Assets/Scenes/InvestigationHub.unity. MainMenu remains available from the launch terminal. Selectable missions: RoomSearchPrototype, ArchiveInvestigation and ArchiveExperiment. Mission preparation scene: InvestigationHub. Earlier Prototype.unity remains available. Work is on feature branches; main/baseline is not automatically merged.
@@ -11,6 +11,9 @@ Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phone
 - `feature/archive-mission` continues from that commit. It adds the existing crouch controller to the hub camera and solid basement ceiling pieces around the stair opening.
 
 ## Current batch
+
+The branch `test/archive-lighting-pass` experiments with UV handprints attached to the contacted door leaf or switch wall, light cookies, bounded flashlight dust and a continuous basement ceiling lining around both stairs. The archive bake command targets the experimental scene. It enables static architecture, mixed indirect lighting from permanent workroom fixtures, three baked reflection probes and occlusion. No Unity bake or full mission run was possible in the cloud environment. [Test route and bake](Docs/ARCHIVE_MISSION.md#эксперимент-со-светом)
+
 
 ArchiveExperiment aligns both visible stair flights with the original ramp and landing geometry. Furniture fronts, frames, mirrors and the workshop ladder have corrected placement. Wall finishes are assigned by the adjoining rooms, with continuous trim heights and finished doorway reveals. Mesh bounds, scene links and approximate routes with either stair available passed. Unity Play Mode appearance and frame timing remain to be checked. [Experimental mission](Docs/ARCHIVE_MISSION.md#экспериментальная-миссия)
 

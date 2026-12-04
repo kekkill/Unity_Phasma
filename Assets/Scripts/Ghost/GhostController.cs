@@ -151,6 +151,12 @@ public class GhostController : MonoBehaviour
         TryCreateEmfActivityAt(position);
         TryCreateUltravioletTraceAt(position);
     }
+
+    public void CreateInteractionEvidenceAt(Vector3 position, MonoBehaviour target)
+    {
+        TryCreateEmfActivityAt(position);
+        GetComponent<GhostActivityEmitter>().EmitUltravioletAt(position, target);
+    }
     public void TryCreateEmfActivityAt(Vector3 position) => GetComponent<GhostActivityEmitter>().EmitEmfAt(position);
     public void TryCreateUltravioletTraceAt(Vector3 position) => GetComponent<GhostActivityEmitter>().EmitUltravioletAt(position);
 }

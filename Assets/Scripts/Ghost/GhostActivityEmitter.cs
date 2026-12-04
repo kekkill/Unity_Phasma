@@ -29,12 +29,21 @@ public class GhostActivityEmitter : MonoBehaviour
         signals.Add(signal);
         return signal;
     }
-    public UltravioletTrace EmitUltravioletAt(Vector3 position)
+    public UltravioletTrace EmitUltravioletAt(Vector3 position, MonoBehaviour target = null)
     {
         GhostController owner = Controller;
         if (!isActiveAndEnabled || owner == null || owner.IsHunting || owner.Profile == null ||
             !owner.Profile.HasUltravioletEvidence || owner.UltravioletTracePrefab == null) return null;
         traces.RemoveAll(trace => trace == null);
+        if (owner.UltravioletTracePrefab.RequiresSurface)
+        {
+            if (!UltravioletTrace.TryFindSurface(target, transform.position, out RaycastHit hit)) return null;
+            var print = Instantiate(owner.UltravioletTracePrefab);
+            print.AttachTo(hit);
+            print.Initialize(owner.UltravioletTraceLifetime);
+            traces.Add(print);
+            return print;
+        }
         var trace = Instantiate(owner.UltravioletTracePrefab, position, Quaternion.identity);
         trace.Initialize(owner.UltravioletTraceLifetime);
         traces.Add(trace);

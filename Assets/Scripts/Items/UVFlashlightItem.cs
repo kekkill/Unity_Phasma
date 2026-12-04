@@ -92,7 +92,7 @@ public class UVFlashlightItem : MonoBehaviour, IUsableItem
                 continue;
             }
 
-            trace.Reveal();
+            if (trace.CanRevealFrom(detectionOrigin.position)) trace.Reveal();
         }
     }
 

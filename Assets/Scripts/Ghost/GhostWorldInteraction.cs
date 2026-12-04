@@ -109,7 +109,7 @@ public class GhostWorldInteraction : MonoBehaviour
         Vector3 activityPosition = chosen.GhostInteractionPosition;
         if (!chosen.TryGhostInteract(context)) { lastInteractionResult = "Target declined the action"; return false; }
         cooldowns[(MonoBehaviour)chosen] = Time.time + Mathf.Max(0.1f, targetCooldown);
-        owner.CreateInteractionEvidenceAt(activityPosition);
+        owner.CreateInteractionEvidenceAt(activityPosition, (MonoBehaviour)chosen);
         completedInteractions++;
         lastInteractionResult = "Completed: " + ((MonoBehaviour)chosen).name;
         Debug.Log("Ghost interaction completed: " + ((MonoBehaviour)chosen).name + " (EMF " +
