@@ -13,6 +13,7 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
     [SerializeField] private Transform curb;
     [SerializeField] private Transform departureCurb;
     [SerializeField] private ArchiveThresholdScare frontExit;
+    [SerializeField, Range(0f, 1f)] private float frontScareChance = 0.35f;
     [SerializeField] private AudioClip dispatchReply;
     [Header("Arrival")]
     [SerializeField] private GameObject arrivalStreetPrefab;
@@ -56,12 +57,7 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
         if (!entranceSealed && !called && entryThreshold.bounds.Contains(player.transform.position))
         {
             entranceSealed = true;
-            if (frontExit != null)
-            {
-                entrance.SetOpen(false);
-                frontExit.Arm();
-            }
-            else entrance.SetLocked(this, true);
+            entrance.SetLocked(this, true);
         }
 
         if (!called || carReady || Time.time < pickupAt - ApproachTime) return;
@@ -90,6 +86,10 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
         }
 
         called = true;
+        // The accepted call decides the event once, even if the player tries the door repeatedly.
+        bool playScare = frontExit != null && frontScareChance > 0f &&
+            (frontScareChance >= 1f || Random.value < frontScareChance);
+        if (frontExit != null) frontExit.OnDispatchConfirmed(playScare);
         pickupAt = Time.time + PickupDelay;
         entrance.SetLocked(this, false);
         Notify("We'll be there in one minute.", 5f);
@@ -357,12 +357,12 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
     {
         if (introPlaying || session.HasEnded || (frontExit != null && frontExit.IsPlaying)) return;
         string objective;
-        if (carReady)
-            objective = departureCurb != null ? "Машина у погрузочной. Найдите служебный выход." : "Машина у обочины. Подойдите и нажмите E.";
+        if (frontExit != null && frontExit.NeedsFrontExitCheck)
+            objective = "Диспетчер принял вызов. Проверьте парадную дверь.";
+        else if (carReady)
+            objective = departureCurb != null ? "Машина у погрузочной. Выйдите через служебную дверь." : "Машина у обочины. Подойдите и нажмите E.";
         else if (called)
             objective = $"Машина прибудет через {Mathf.CeilToInt(Mathf.Max(0f, pickupAt - Time.time))} с.";
-        else if (frontExit != null && frontExit.Revealed)
-            objective = "Найдите другой выход. Для эвакуации позвоните из рабочей комнаты.";
         else
             objective = entranceSealed ? "Соберите улики, выберите тип (J) и позвоните из рабочей комнаты." :
                 "Войдите в дом через парадную дверь.";

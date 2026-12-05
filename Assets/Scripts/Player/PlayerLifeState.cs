@@ -10,6 +10,7 @@ public class PlayerLifeState : MonoBehaviour
     [SerializeField] private PlayerLifeStatus state;
     public PlayerLifeStatus State => state;
     public bool IsAlive => state == PlayerLifeStatus.Alive;
+    public bool IsInFatalAttack { get; private set; }
     public GameSession Session => session;
     public event Action<PlayerLifeState> Died;
     public event Action<PlayerLifeState> SessionChanged;
@@ -32,10 +33,20 @@ public class PlayerLifeState : MonoBehaviour
         SessionChanged?.Invoke(this);
     }
 
+    internal bool TryBeginFatalAttack()
+    {
+        if (!IsAlive || IsInFatalAttack || (session != null && session.HasEnded)) return false;
+        IsInFatalAttack = true;
+        return true;
+    }
+
+    internal void CancelFatalAttack() => IsInFatalAttack = false;
+
     public bool TryDie()
     {
         if (!IsAlive || (session != null && session.HasEnded)) return false;
         state = PlayerLifeStatus.Dead;
+        IsInFatalAttack = false;
         Debug.Log("Player died: " + name, this);
         Died?.Invoke(this);
         // Presentation subscribers finish before the round-end event is raised.

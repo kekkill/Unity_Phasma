@@ -25,11 +25,12 @@ public sealed class ArchiveThresholdScare : MonoBehaviour
     private float restPitch;
     private Quaternion leftHandleRest, rightHandleRest;
     private bool armed;
-    private bool CanContinue => life != null && life.IsAlive && life.Session != null && !life.Session.HasEnded &&
+    private bool CanContinue => life != null && life.IsAlive && !life.IsInFatalAttack && life.Session != null && !life.Session.HasEnded &&
         body != null && body.enabled && entrance != null && !entrance.IsLocked;
 
     public bool Revealed { get; private set; }
     public bool IsPlaying { get; private set; }
+    public bool NeedsFrontExitCheck => armed && !Revealed;
 
     private void OnEnable()
     {
@@ -40,7 +41,11 @@ public sealed class ArchiveThresholdScare : MonoBehaviour
         if (serviceExit != null) serviceExit.SetLocked(this, true);
     }
 
-    public void Arm() => armed = true;
+    public void OnDispatchConfirmed(bool playScare)
+    {
+        armed = playScare;
+        if (!armed && serviceExit != null) serviceExit.SetLocked(this, false);
+    }
 
     private bool TryPlay(GameObject player)
     {

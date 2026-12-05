@@ -43,6 +43,11 @@ public sealed class GhostModelVisual : MonoBehaviour
     private float chaseClipSpeed;
     private float walkRate = 1f;
     private float chaseRate = 1f;
+    private Transform rightUpperArm, rightForearm, rightHand;
+    private Transform leftUpperArm, leftForearm, leftHand;
+    private Vector3 attackContact;
+    private float attackReach;
+    private bool grabPose;
 
     private void Start()
     {
@@ -110,6 +115,15 @@ public sealed class GhostModelVisual : MonoBehaviour
         instance = CreateVisualBody(transform);
         instance.name = instanceName;
         instance.transform.localPosition = Vector3.down * GetComponent<GhostNavigation>().StandingOffset;
+        Transform[] bones = instance.GetComponentsInChildren<Transform>(true);
+        Transform FindBone(string first, string second) =>
+            Array.Find(bones, bone => bone.name == first || bone.name == second);
+        rightUpperArm = FindBone("RightArm", "UpperArm.R");
+        rightForearm = FindBone("RightForeArm", "Forearm.R");
+        rightHand = FindBone("RightHand", "Hand.R");
+        leftUpperArm = FindBone("LeftArm", "UpperArm.L");
+        leftForearm = FindBone("LeftForeArm", "Forearm.L");
+        leftHand = FindBone("LeftHand", "Hand.L");
         walkClipSpeed = Mathf.Max(0.01f, authoredWalkSpeed);
         chaseClipSpeed = Mathf.Max(0.01f, authoredChaseSpeed);
 
@@ -187,6 +201,36 @@ public sealed class GhostModelVisual : MonoBehaviour
             if (material != null) piece.sharedMaterial = material;
         }
         return body;
+    }
+
+    internal void PoseAttack(Vector3 contact, float reach, bool grab)
+    {
+        attackContact = contact;
+        attackReach = reach;
+        grabPose = grab;
+    }
+
+    internal void ClearAttackPose()
+    {
+        attackReach = 0f;
+        if (instance != null) instance.transform.localRotation = Quaternion.identity;
+    }
+
+    private void LateUpdate()
+    {
+        if (attackReach <= 0f || instance == null) return;
+        Transform body = instance.transform;
+        Vector3 facing = Vector3.ProjectOnPlane(attackContact - body.position, Vector3.up);
+        if (facing.sqrMagnitude > 0.001f)
+            body.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(facing), attackReach);
+        if (rightUpperArm != null && rightForearm != null && rightHand != null)
+            TwoBonePose.Reach(rightUpperArm, rightForearm, rightHand,
+                Vector3.Lerp(rightHand.position, attackContact + body.right * 0.05f, attackReach),
+                body.right - body.up, body);
+        if (grabPose && leftUpperArm != null && leftForearm != null && leftHand != null)
+            TwoBonePose.Reach(leftUpperArm, leftForearm, leftHand,
+                Vector3.Lerp(leftHand.position, attackContact - body.right * 0.16f - body.up * 0.17f, attackReach),
+                -body.right - body.up, body);
     }
 
     private void ShowModel()

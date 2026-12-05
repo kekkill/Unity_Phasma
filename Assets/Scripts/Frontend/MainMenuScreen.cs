@@ -220,6 +220,32 @@ public class MainMenuScreen : MonoBehaviour
         Text sensitivity = MenuUi.Label(content, "Чувствительность обзора: " + GamePreferences.Sensitivity.ToString("0.00") + "×");
         MenuUi.Slider(content, GamePreferences.Sensitivity, 0.25f, 3, value =>
         { GamePreferences.SetSensitivity(value); sensitivity.text = "Чувствительность обзора: " + value.ToString("0.00") + "×"; });
+        if (!Application.isMobilePlatform)
+        {
+            MenuUi.Toggle(content, "Вертикальная синхронизация (VSync)", GamePreferences.VSync, GamePreferences.SetVSync);
+            MenuUi.Label(content, "При включённом VSync частоту кадров задаёт монитор.", 20);
+        }
+        string FrameRateLabel() => GamePreferences.FrameRate > 0
+            ? $"Лимит FPS · {GamePreferences.FrameRate}"
+            : Application.isMobilePlatform ? "Лимит FPS · по умолчанию" : "Лимит FPS · без ограничения";
+        string QualityLabel() => "Качество · " + (QualitySettings.names[GamePreferences.Quality] switch
+        {
+            "PC" => "Высокое",
+            "Mobile" => "Низкое",
+            var name => name
+        });
+        Button frameRate = null;
+        frameRate = MenuUi.Button(content, FrameRateLabel(), () =>
+        {
+            GamePreferences.CycleFrameRate();
+            frameRate.GetComponentInChildren<Text>().text = FrameRateLabel();
+        });
+        Button quality = null;
+        quality = MenuUi.Button(content, QualityLabel(), () =>
+        {
+            GamePreferences.CycleQuality();
+            quality.GetComponentInChildren<Text>().text = QualityLabel();
+        });
         MenuUi.Label(content, "Настройки сохраняются на этом устройстве.", 20);
         MenuUi.Button(content, "Назад", () =>
         { GamePreferences.Save(); if (isHub) ShowLaunchTerminal(); else ShowHome(); });

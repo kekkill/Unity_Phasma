@@ -4782,6 +4782,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1a8d97bb91be44d58ef1453ab10e7efa, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerDeathPresentation
+  attackView: {fileID: 429397481}
+  neckSnap: {fileID: 8300000, guid: 538a9082204d459d8d2091237ede7f48, type: 3}
+  caughtBreath: {fileID: 8300000, guid: c5fe052f8c2b5218b6a0fe2b1d5fd0b1, type: 3}
   controlsToDisable:
   - {fileID: 1277915013}
   - {fileID: 1277915014}
@@ -10370,6 +10373,7 @@ MonoBehaviour:
   cabinDrive: {fileID: 8300000, guid: 86951e45fe004b9b8cbff5bca749c1cc, type: 3}
   departureCurb: {fileID: 807000491}
   frontExit: {fileID: 807000385}
+  frontScareChance: 0.35
 --- !u!1 &75500100
 GameObject:
   m_ObjectHideFlags: 0

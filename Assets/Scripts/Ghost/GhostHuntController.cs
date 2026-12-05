@@ -190,7 +190,8 @@ public class GhostHuntController : MonoBehaviour
             StartPursuit();
         }
 
-        bool killedPlayer = attack.TryAttack(ghostPerception.Target);
+        if (attack.AttackInProgress) return true;
+        bool hitPlayer = attack.TryAttack(ghostPerception.Target);
         if (attack.WasRepelled)
         {
             repelledUntil = Time.time + ghostController.Profile.CrossRepelDuration;
@@ -198,8 +199,9 @@ public class GhostHuntController : MonoBehaviour
             Debug.Log("Ghost repelled by cross", this);
             return false;
         }
-        if (killedPlayer)
+        if (hitPlayer)
         {
+            if (attack.AttackInProgress) return true;
             ghostPerception.RefreshTarget();
             // Ending the round may already have stopped this hunt via GameSession.
             if (!isHunting) return false;
