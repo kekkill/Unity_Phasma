@@ -66,7 +66,7 @@ for scene in ['Prototype', 'RoomSearchPrototype', 'ArchiveInvestigation', 'Archi
     components = [obj['MonoBehaviour'] for obj in objects.values() if 'MonoBehaviour' in obj]
     [journal_screen] = [data for data in components if
         data.get('m_EditorClassIdentifier') == 'Assembly-CSharp::JournalScreen']
-    for field, name in [('pageOpen', 'LedgerPage1'), ('pageTurn', 'LedgerPage2'), ('pencil', 'LedgerScratch1')]:
+    for field, name in [('pageOpen', 'JournalPageImmediate'), ('pageTurn', 'JournalPageImmediate'), ('pencil', 'JournalPencilImmediate')]:
         cue = journal_screen[field]
         assert cue['fileID'] == 8300000 and guids[cue['guid']] == assets / f'Audio/ArchiveDecember/{name}.wav.meta'
     for pickup in [data for data in components if data['m_Script']['guid'] == pickup_guid]:
@@ -201,6 +201,9 @@ for kind in range(4):
     assert hub[base+4]['BoxCollider']['m_GameObject'] == station['m_GameObject']
     assert hub[base+4]['BoxCollider']['m_Enabled'] and not hub[base+4]['BoxCollider']['m_IsTrigger']
 assert hub[75001035]['MonoBehaviour']['prompt'] == 'Выйти из игры'
+assert hub[75109002]['MonoBehaviour']['m_EditorClassIdentifier'] == 'Assembly-CSharp::WorldAudio'
+assert hub[75109003]['MonoBehaviour']['defaultHardFloor']
+assert guids[phone['backgroundMusic']['guid']] == assets / 'Audio/ArchiveDecember/DispatchBackground.ogg.meta'
 
 ring_path = Path(str(guids[phone['ring']['guid']])[:-5])
 with wave.open(str(ring_path), 'rb') as stream:
@@ -239,6 +242,9 @@ assert archive_component(66000102)['entrance'] == route['entrance']
 assert archive_component(66000102)['exitBarrier'] == {'fileID': 0}
 
 experiment_route = experiment[75500001]['MonoBehaviour']
+assert experiment_route['companyCarVisual'] == route['companyCarVisual']
+assert guids[route['companyCarVisual']['guid']] == assets / 'ArchivePresentation/CompanyCar/ArchiveCompanyCar.prefab.meta'
+assert guids[archive[68000022]['Light']['m_Cookie']['guid']] == assets / 'ArchivePresentation/Dispatch/FluorescentDistribution.png.meta'
 assert 'frontExit' not in route and 'departureCurb' not in route
 scare = experiment[experiment_route['frontExit']['fileID']]['MonoBehaviour']
 assert scare['m_EditorClassIdentifier'] == 'Assembly-CSharp::ArchiveThresholdScare'

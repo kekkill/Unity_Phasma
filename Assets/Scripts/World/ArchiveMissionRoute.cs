@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 // Archive-only arrival and extraction. GameSession still owns evidence validation and results.
 public sealed class ArchiveMissionRoute : MonoBehaviour
@@ -19,6 +20,8 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
     [SerializeField] private GameObject arrivalStreetPrefab;
     [SerializeField] private Renderer arrivalRoadEnd;
     [SerializeField] private AudioClip cabinDrive;
+    [SerializeField] private GameObject companyCarVisual;
+    [SerializeField] private Material cabinTrim;
 
     private const float PickupDelay = 60f;
     private const float ApproachTime = 3f;
@@ -30,7 +33,7 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
     private bool roadEndWasEnabled;
     private Camera introCamera;
     private AudioListener playerListener, passengerListener;
-    private Light headlights;
+    private Light leftHeadlight, rightHeadlight;
     private BoxCollider carBody;
     private AudioSource carAudio;
     private bool introPlaying;
@@ -141,6 +144,7 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
         float distance = arrivalStreet != null ? DriveDistance : 8f;
         car.position = curb.position - curb.forward * distance;
         SetPassengerView(true);
+        while (MissionFlow.IsLoading) yield return null;
         if (arrivalStreet != null) yield return DrivePastHouses();
         else yield return MoveCar(curb.position - curb.forward * 8f, curb.position, 2.1f);
 
@@ -214,7 +218,8 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
             playerListener.enabled = !seated;
             passengerListener.enabled = seated;
         }
-        headlights.enabled = seated;
+        leftHeadlight.enabled = seated;
+        rightHeadlight.enabled = seated;
     }
 
     private void ClearArrivalStreet()
@@ -243,57 +248,38 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
         car = new GameObject("Company car").transform;
         car.SetParent(transform);
         car.SetPositionAndRotation(curb.position, curb.rotation);
-        Color body = new Color(0.13f, 0.21f, 0.26f);
-        Color seat = new Color(0.15f, 0.16f, 0.17f);
-        AddBox("Chassis", car, new Vector3(0, 0.48f, 0), new Vector3(1.85f, 0.55f, 4.1f), body);
-        AddBox("Bonnet", car, new Vector3(0, 0.81f, 1.15f), new Vector3(1.85f, 0.34f, 1.7f), body);
-        AddBox("Roof", car, new Vector3(0, 1.92f, -0.37f), new Vector3(1.85f, 0.12f, 2.0f), body);
-        AddBox("Left cabin post", car, new Vector3(-0.85f, 1.36f, 0.62f), new Vector3(0.12f, 1.04f, 0.12f), body);
-        AddBox("Right cabin post", car, new Vector3(0.85f, 1.36f, 0.62f), new Vector3(0.12f, 1.04f, 0.12f), body);
-        AddBox("Seat backs", car, new Vector3(0, 1.17f, -0.82f), new Vector3(1.53f, 0.78f, 0.25f), seat);
-        var dashboard = RuntimeVisuals.Primitive(PrimitiveType.Cube, car,
-            new Vector3(0f, 0.98f, 0.49f), new Vector3(1.63f, 0.19f, 0.32f), seat);
-        dashboard.name = "Dashboard";
+        Material dashboardMaterial = cabinTrim;
+        if (companyCarVisual != null) Instantiate(companyCarVisual, car, false);
+        else dashboardMaterial = BuildFallbackCar();
         var driverModel = Resources.Load<GameObject>(PlayerBodyVisual.ModelResource);
-        if (driverModel != null)
-            driver = new ArchiveDriverVisual(driverModel, car, dashboard.GetComponent<Renderer>().sharedMaterial);
+        if (driverModel != null && dashboardMaterial != null)
+            driver = new ArchiveDriverVisual(driverModel, car, dashboardMaterial);
+
         var dash = new GameObject("Dashboard glow").AddComponent<Light>();
         dash.transform.SetParent(car, false);
-        dash.transform.localPosition = new Vector3(-0.18f, 1.43f, 0.43f);
+        dash.transform.localPosition = new Vector3(-0.18f, 1.33f, 0.32f);
         dash.type = LightType.Point;
-        dash.color = new Color(1f, 0.78f, 0.55f);
-        dash.intensity = 1.7f;
-        dash.range = 2f;
+        dash.color = new Color(1f, 0.79f, 0.57f);
+        dash.intensity = 0.9f;
+        dash.range = 1.4f;
         dash.shadows = LightShadows.None;
 
-        headlights = new GameObject("Headlight wash").AddComponent<Light>();
-        headlights.transform.SetParent(car, false);
-        headlights.transform.SetLocalPositionAndRotation(new Vector3(0f, 0.72f, 2.02f), Quaternion.Euler(4f, 0f, 0f));
-        headlights.type = LightType.Spot;
-        headlights.color = new Color(1f, 0.88f, 0.72f);
-        headlights.intensity = 115f;
-        headlights.range = 27f;
-        headlights.spotAngle = 92f;
-        headlights.innerSpotAngle = 30f;
-        headlights.shadows = LightShadows.None;
-        headlights.enabled = false;
-
-        for (int side = -1; side <= 1; side += 2)
-        for (int axle = -1; axle <= 1; axle += 2)
-        {
-            var wheel = RuntimeVisuals.Primitive(PrimitiveType.Cylinder, car,
-                new Vector3(side * 0.93f, 0.35f, axle * 1.3f), new Vector3(0.65f, 0.14f, 0.65f), seat);
-            wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-        }
+        leftHeadlight = CreateHeadlight(-0.65f);
+        rightHeadlight = CreateHeadlight(0.65f);
 
         var view = new GameObject("Passenger view").transform;
         view.SetParent(car, false);
         view.localPosition = new Vector3(0.46f, 1.57f, -0.46f);
         introCamera = view.gameObject.AddComponent<Camera>();
+        introCamera.CopyFrom(playerCamera);
+        var playerRender = playerCamera.GetUniversalAdditionalCameraData();
+        var passengerRender = introCamera.GetUniversalAdditionalCameraData();
+        passengerRender.renderPostProcessing = playerRender.renderPostProcessing;
+        passengerRender.renderShadows = playerRender.renderShadows;
+        passengerRender.antialiasing = playerRender.antialiasing;
+        passengerRender.antialiasingQuality = playerRender.antialiasingQuality;
         introCamera.enabled = false;
         introCamera.nearClipPlane = 0.05f;
-        introCamera.clearFlags = playerCamera.clearFlags;
-        introCamera.backgroundColor = playerCamera.backgroundColor;
         introCamera.farClipPlane = 90f;
         // The extra street is outside the bounds of the playable scene's occlusion bake.
         introCamera.useOcclusionCulling = false;
@@ -308,9 +294,48 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
         }
         carBody = car.gameObject.AddComponent<BoxCollider>();
         carBody.center = new Vector3(0f, 0.92f, 0f);
-        carBody.size = new Vector3(1.9f, 1.84f, 4.1f);
+        carBody.size = new Vector3(1.9f, 1.84f, 4.38f);
         carBody.enabled = false;
         car.gameObject.AddComponent<ArchiveRouteInteraction>().BindCar(this);
+    }
+
+    private Material BuildFallbackCar()
+    {
+        Color body = new Color(0.13f, 0.21f, 0.26f);
+        Color seat = new Color(0.15f, 0.16f, 0.17f);
+        AddBox("Chassis", car, new Vector3(0, 0.48f, 0), new Vector3(1.85f, 0.55f, 4.1f), body);
+        AddBox("Bonnet", car, new Vector3(0, 0.81f, 1.15f), new Vector3(1.85f, 0.34f, 1.7f), body);
+        AddBox("Roof", car, new Vector3(0, 1.92f, -0.37f), new Vector3(1.85f, 0.12f, 2.0f), body);
+        AddBox("Left cabin post", car, new Vector3(-0.85f, 1.36f, 0.62f), new Vector3(0.12f, 1.04f, 0.12f), body);
+        AddBox("Right cabin post", car, new Vector3(0.85f, 1.36f, 0.62f), new Vector3(0.12f, 1.04f, 0.12f), body);
+        AddBox("Seat backs", car, new Vector3(0, 1.17f, -0.82f), new Vector3(1.53f, 0.78f, 0.25f), seat);
+        var dashboard = RuntimeVisuals.Primitive(PrimitiveType.Cube, car,
+            new Vector3(0f, 0.98f, 0.49f), new Vector3(1.63f, 0.19f, 0.32f), seat);
+        dashboard.name = "Dashboard";
+        for (int side = -1; side <= 1; side += 2)
+        for (int axle = -1; axle <= 1; axle += 2)
+        {
+            var wheel = RuntimeVisuals.Primitive(PrimitiveType.Cylinder, car,
+                new Vector3(side * 0.93f, 0.35f, axle * 1.3f), new Vector3(0.65f, 0.14f, 0.65f), seat);
+            wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+        }
+        return dashboard.GetComponent<Renderer>().sharedMaterial;
+    }
+
+    private Light CreateHeadlight(float side)
+    {
+        var light = new GameObject("Dipped headlight").AddComponent<Light>();
+        light.transform.SetParent(car, false);
+        light.transform.SetLocalPositionAndRotation(new Vector3(side, 0.72f, 2.23f), Quaternion.Euler(6f, 0f, 0f));
+        light.type = LightType.Spot;
+        light.color = new Color(1f, 0.88f, 0.73f);
+        light.intensity = 26f;
+        light.range = 23f;
+        light.spotAngle = 62f;
+        light.innerSpotAngle = 25f;
+        light.shadows = LightShadows.None;
+        light.enabled = false;
+        return light;
     }
 
     private void PlayCarPass(AudioClip clip = null)

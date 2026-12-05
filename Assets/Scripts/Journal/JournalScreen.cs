@@ -29,6 +29,7 @@ public class JournalScreen : MonoBehaviour
     private RectTransform content, tabs, left, right;
     private CanvasGroup turnGroup;
     private Coroutine turn;
+    private AudioSource paperAudio;
     private Page page;
     private Text matchCount, conclusion;
     private Button[] bookmarks;
@@ -70,7 +71,7 @@ public class JournalScreen : MonoBehaviour
         MenuUi.Height(close.gameObject, 58);
         BuildSpread();
         MenuUi.Select(bookmarks[(int)page]);
-        Play(pageOpen, SoundCue.MapPageClick, 0.32f);
+        Play(pageOpen, SoundCue.MapPageClick, 0.52f);
     }
 
     private void Hide(bool sound)
@@ -81,7 +82,7 @@ public class JournalScreen : MonoBehaviour
         book.SetActive(false);
         Destroy(book);
         book = null;
-        if (sound && controller.isActiveAndEnabled) Play(pageOpen, SoundCue.MapPageClick, 0.23f);
+        if (sound && controller.isActiveAndEnabled) Play(pageOpen, SoundCue.MapPageClick, 0.38f);
     }
 
     private void OpenPage(Page destination)
@@ -89,7 +90,7 @@ public class JournalScreen : MonoBehaviour
         if (destination == page) return;
         page = destination;
         if (turn != null) StopCoroutine(turn);
-        Play(pageTurn, SoundCue.MapPageClick, 0.30f);
+        Play(pageTurn, SoundCue.MapPageClick, 0.58f);
         BuildSpread();
         turn = StartCoroutine(TurnPage());
     }
@@ -240,7 +241,7 @@ public class JournalScreen : MonoBehaviour
     {
         if (book == null) return;
         Refresh();
-        Play(pencil, SoundCue.WritingScratch, 0.19f);
+        Play(pencil, SoundCue.WritingScratch, 0.48f);
     }
 
     private void Refresh()
@@ -269,8 +270,20 @@ public class JournalScreen : MonoBehaviour
 
     private void Play(AudioClip clip, SoundCue fallback, float gain)
     {
-        if (clip != null) WorldAudio.Play(clip, transform.position, gain, spatial: false);
-        else WorldAudio.Play(fallback, transform.position, gain, spatial: false);
+        if (clip == null)
+        {
+            WorldAudio.Play(fallback, transform.position, gain, spatial: false);
+            return;
+        }
+        if (paperAudio == null)
+        {
+            paperAudio = gameObject.AddComponent<AudioSource>();
+            paperAudio.spatialBlend = 0f;
+        }
+        paperAudio.Stop();
+        paperAudio.clip = clip;
+        paperAudio.volume = gain;
+        paperAudio.Play();
     }
 
     private static Text InkLabel(Transform parent, string text, int size)

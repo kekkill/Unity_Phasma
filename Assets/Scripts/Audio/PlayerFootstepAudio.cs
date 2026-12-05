@@ -6,6 +6,7 @@ public class PlayerFootstepAudio : MonoBehaviour
     [SerializeField] private ArchiveAmbience archive;
     [SerializeField] private Room[] hardFloorRooms = System.Array.Empty<Room>();
     [SerializeField] private BoxCollider[] paving = System.Array.Empty<BoxCollider>();
+    [SerializeField] private bool defaultHardFloor;
     private CharacterController body;
     private PlayerLifeState life;
     private PlayerCrouch crouch;
@@ -26,7 +27,7 @@ public class PlayerFootstepAudio : MonoBehaviour
         previousPosition = transform.position;
         var audioWorld = WorldAudio.Instance;
         if (audioWorld == null || audioWorld.Profile == null || !body.enabled || !body.isGrounded || moved > 2f ||
-            (life != null && (!life.IsAlive || (life.Session != null && life.Session.HasEnded))))
+            (life != null && (!life.IsAlive || life.IsInFatalAttack || (life.Session != null && life.Session.HasEnded))))
         { cadence = default; return; }
         if (moved < 0.001f) return;
         float speed = Vector3.ProjectOnPlane(body.velocity, Vector3.up).magnitude;
@@ -37,7 +38,7 @@ public class PlayerFootstepAudio : MonoBehaviour
         if (varied) stride *= low ? 0.73f : Mathf.Lerp(0.90f, 1.09f, Mathf.InverseLerp(1.75f, 6.5f, speed));
         if (!cadence.Advance(moved, stride, audioWorld)) return;
         Vector3 foot = new Vector3(transform.position.x, body.bounds.min.y + 0.03f, transform.position.z);
-        float volume = Mathf.Lerp(0.18f, 0.5f, Mathf.Clamp01(speed / 6.5f));
+        float volume = Mathf.Lerp(0.25f, 0.52f, Mathf.Clamp01(speed / 6.5f));
         if (low) volume *= 0.45f;
         SoundCue cue = SurfaceCue(foot);
         if (running) cue = cue switch
@@ -46,12 +47,12 @@ public class PlayerFootstepAudio : MonoBehaviour
             SoundCue.OutdoorStep => SoundCue.OutdoorRunningStep,
             _ => SoundCue.WoodRunningStep
         };
-        WorldAudio.PlayFoley(cue, foot, volume);
+        WorldAudio.PlayFoley(cue, foot, volume, spatial: false);
     }
 
     private SoundCue SurfaceCue(Vector3 foot)
     {
-        if (archive == null) return SoundCue.PlayerStep;
+        if (archive == null) return defaultHardFloor ? SoundCue.HardFloorStep : SoundCue.PlayerStep;
         if (archive.IsOutdoors(transform.position))
         {
             foreach (BoxCollider surface in paving)

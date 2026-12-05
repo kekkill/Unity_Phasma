@@ -12,6 +12,10 @@ Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phone
 
 ## Current batch
 
+The dispatch board heading clears the top rail. Thread uses a fibre texture and the pins have round metal heads. The rack and cases use a tileable powder-coat material, and the task light is neutral. The hub imports the pendant from the intake's modular house collection, plays the intake music on a dedicated loop, and uses the existing distance-based footsteps. Journal cues use the intake page flip and a trimmed pencil cue with immediate onset.
+
+The mission transition covers async scene activation before releasing the car intro. Both Archive scenes use a modelled car with painted bodywork, trimmed interior, paired dipped headlights and the existing driver rig. Archive fluorescent fixtures use a broad strip cookie and the workroom diffuser is positioned below its housing. Play Mode is needed to verify the reported cyan frame, lighting and audio balance.
+
 The preparation room now has a cork case board with mounted photographs and a separate modelled layer for the pins and red thread, a stock rack with existing device meshes, a dispatch console and a signed exit door. The four station colliders retain separate actions in `HubStation`. The console launches the selected mission and the exit opens a confirmation. `MissionPreparation.asset` references the case photographs and eight equipment images. The photographs illustrate the sites. Four equipment cards use the December model renders.
 
 `JournalScreen` uses the shared Canvas and safe area. Its three tabs show evidence, behaviour and ghost profiles, with the compatible types visible beside the notes. `JournalState` remains the authority for filtering and the selected hypothesis. Each scene references the existing ledger page and pencil clips. Source checks and offline Blender views cover the room art. Unity Play Mode, UI layout and build performance remain pending. [Preparation and verification](Docs/MISSION_PREPARATION.md)

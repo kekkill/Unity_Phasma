@@ -9,6 +9,7 @@ public sealed class HubPhone : MonoBehaviour
     [SerializeField] private AudioClip ring;
     [SerializeField] private MainMenuScreen menu;
     [SerializeField] private Transform preparationArrival;
+    [SerializeField] private AudioClip backgroundMusic;
 
     private const float Reach = 2.4f;
     private const float RingDuration = 2f;
@@ -20,6 +21,15 @@ public sealed class HubPhone : MonoBehaviour
 
     private void Start()
     {
+        if (backgroundMusic != null)
+        {
+            var source = gameObject.AddComponent<AudioSource>();
+            source.spatialBlend = 0f;
+            source.clip = backgroundMusic;
+            source.loop = true;
+            source.volume = 0.13f;
+            source.Play();
+        }
         if (MissionFlow.HubIntroCompleted) PlacePlayerInPreparation();
     }
 

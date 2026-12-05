@@ -40,9 +40,7 @@ public static class MissionFlow
         try
         {
             IsLoading = true;
-            AsyncOperation loading = SceneManager.LoadSceneAsync(scene);
-            if (loading == null) throw new InvalidOperationException("Scene loading did not start.");
-            loading.completed += _ => IsLoading = false;
+            MissionLoadingScreen.Begin(scene, () => IsLoading = false);
             reason = null; return true;
         }
         catch (Exception exception)

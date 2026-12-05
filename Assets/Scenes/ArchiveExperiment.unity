@@ -5007,9 +5007,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fdfac176190b499faceb2c2aaa30f14e, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::JournalScreen
-  pageOpen: {fileID: 8300000, guid: ccfd1533aace53ac90c9172833d2dcca, type: 3}
-  pageTurn: {fileID: 8300000, guid: e4b123276e8c5561813e1ef4f0fb09fd, type: 3}
-  pencil: {fileID: 8300000, guid: f9b6685afd585a91beaa61dfe51154e6, type: 3}
+  pageOpen: {fileID: 8300000, guid: 43a9f46d4bfc4a7597e3cf33fc6f6d84, type: 3}
+  pageTurn: {fileID: 8300000, guid: 43a9f46d4bfc4a7597e3cf33fc6f6d84, type: 3}
+  pencil: {fileID: 8300000, guid: d19cfc4c276c4f76bb9b243979eab8dd, type: 3}
 --- !u!1 &50030050
 GameObject:
   m_ObjectHideFlags: 0
@@ -5466,11 +5466,11 @@ Light:
   m_Enabled: 0
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 0.83, g: 0.92, b: 1, a: 1}
-  m_Intensity: 12.197
+  m_Color: {r: 0.88, g: 0.92, b: 1, a: 1}
+  m_Intensity: 10.733
   m_Range: 5.7
-  m_SpotAngle: 136
-  m_InnerSpotAngle: 101
+  m_SpotAngle: 115
+  m_InnerSpotAngle: 81
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 1
@@ -5498,7 +5498,7 @@ Light:
       e32: 0
       e33: 1
     m_UseCullingMatrixOverride: 0
-  m_Cookie: {fileID: 0}
+  m_Cookie: {fileID: 2800000, guid: 8cc54e691fa7429cb9e8fc0a3ea4c60b, type: 3}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
   m_RenderMode: 0
@@ -7615,7 +7615,7 @@ Transform:
   m_GameObject: {fileID: 68000020}
   serializedVersion: 2
   m_LocalRotation: {x: 0.707107, y: 0, z: 0, w: 0.707107}
-  m_LocalPosition: {x: 20.62, y: 2.8, z: 2.34}
+  m_LocalPosition: {x: 20.62, y: 2.875, z: 2.34}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -7631,11 +7631,11 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 1, g: 0.86, b: 0.69, a: 1}
-  m_Intensity: 12.959
+  m_Color: {r: 0.88, g: 0.92, b: 1, a: 1}
+  m_Intensity: 11.404
   m_Range: 5.35
-  m_SpotAngle: 139
-  m_InnerSpotAngle: 103
+  m_SpotAngle: 115
+  m_InnerSpotAngle: 81
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 1
@@ -7663,7 +7663,7 @@ Light:
       e32: 0
       e33: 1
     m_UseCullingMatrixOverride: 0
-  m_Cookie: {fileID: 0}
+  m_Cookie: {fileID: 2800000, guid: 8cc54e691fa7429cb9e8fc0a3ea4c60b, type: 3}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
   m_RenderMode: 0
@@ -10363,6 +10363,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2efa3baa5879487fa4442e8fa6ddddb6, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::ArchiveMissionRoute
+  companyCarVisual: {fileID: 75112000, guid: bd8e51c2f05b45ac9f27279b966e30b4, type: 3}
+  cabinTrim: {fileID: 2100000, guid: 54b8ca9455ac4380a3319c65aeafa419, type: 2}
   session: {fileID: 50010002}
   player: {fileID: 1277915016}
   playerCamera: {fileID: 330585545}
@@ -10919,11 +10921,11 @@ Light:
   m_Enabled: 0
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 0.83, g: 0.94, b: 0.87, a: 1}
-  m_Intensity: 12.959
+  m_Color: {r: 0.88, g: 0.92, b: 1, a: 1}
+  m_Intensity: 11.404
   m_Range: 6.15
-  m_SpotAngle: 138
-  m_InnerSpotAngle: 103
+  m_SpotAngle: 115
+  m_InnerSpotAngle: 81
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 1
@@ -10951,7 +10953,7 @@ Light:
       e32: 0
       e33: 1
     m_UseCullingMatrixOverride: 0
-  m_Cookie: {fileID: 0}
+  m_Cookie: {fileID: 2800000, guid: 8cc54e691fa7429cb9e8fc0a3ea4c60b, type: 3}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
   m_RenderMode: 0
@@ -48070,11 +48072,11 @@ Light:
   m_Enabled: 0
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 0.83, g: 0.92, b: 1, a: 1}
-  m_Intensity: 13.721
+  m_Color: {r: 0.88, g: 0.92, b: 1, a: 1}
+  m_Intensity: 12.074
   m_Range: 6.35
-  m_SpotAngle: 139
-  m_InnerSpotAngle: 103
+  m_SpotAngle: 115
+  m_InnerSpotAngle: 81
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 1
@@ -48102,7 +48104,7 @@ Light:
       e32: 0
       e33: 1
     m_UseCullingMatrixOverride: 0
-  m_Cookie: {fileID: 0}
+  m_Cookie: {fileID: 2800000, guid: 8cc54e691fa7429cb9e8fc0a3ea4c60b, type: 3}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
   m_RenderMode: 0
@@ -48475,11 +48477,11 @@ Light:
   m_Enabled: 0
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 0.87, g: 0.93, b: 1, a: 1}
-  m_Intensity: 13.721
+  m_Color: {r: 0.88, g: 0.92, b: 1, a: 1}
+  m_Intensity: 12.074
   m_Range: 6.55
-  m_SpotAngle: 139
-  m_InnerSpotAngle: 103
+  m_SpotAngle: 115
+  m_InnerSpotAngle: 81
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 1
@@ -48507,7 +48509,7 @@ Light:
       e32: 0
       e33: 1
     m_UseCullingMatrixOverride: 0
-  m_Cookie: {fileID: 0}
+  m_Cookie: {fileID: 2800000, guid: 8cc54e691fa7429cb9e8fc0a3ea4c60b, type: 3}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
   m_RenderMode: 0
@@ -48880,11 +48882,11 @@ Light:
   m_Enabled: 0
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 0.94, g: 0.98, b: 1, a: 1}
-  m_Intensity: 9.91
+  m_Color: {r: 0.88, g: 0.92, b: 1, a: 1}
+  m_Intensity: 8.721
   m_Range: 5.65
-  m_SpotAngle: 132
-  m_InnerSpotAngle: 98
+  m_SpotAngle: 115
+  m_InnerSpotAngle: 81
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 1
@@ -48912,7 +48914,7 @@ Light:
       e32: 0
       e33: 1
     m_UseCullingMatrixOverride: 0
-  m_Cookie: {fileID: 0}
+  m_Cookie: {fileID: 2800000, guid: 8cc54e691fa7429cb9e8fc0a3ea4c60b, type: 3}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
   m_RenderMode: 0
@@ -49285,11 +49287,11 @@ Light:
   m_Enabled: 0
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 0.86, g: 0.94, b: 1, a: 1}
-  m_Intensity: 12.959
+  m_Color: {r: 0.88, g: 0.92, b: 1, a: 1}
+  m_Intensity: 11.404
   m_Range: 6.0
-  m_SpotAngle: 136
-  m_InnerSpotAngle: 101
+  m_SpotAngle: 115
+  m_InnerSpotAngle: 81
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 1
@@ -49317,7 +49319,7 @@ Light:
       e32: 0
       e33: 1
     m_UseCullingMatrixOverride: 0
-  m_Cookie: {fileID: 0}
+  m_Cookie: {fileID: 2800000, guid: 8cc54e691fa7429cb9e8fc0a3ea4c60b, type: 3}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
   m_RenderMode: 0
@@ -49690,11 +49692,11 @@ Light:
   m_Enabled: 0
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 0.86, g: 0.92, b: 1, a: 1}
-  m_Intensity: 12.959
+  m_Color: {r: 0.88, g: 0.92, b: 1, a: 1}
+  m_Intensity: 11.404
   m_Range: 6.35
-  m_SpotAngle: 137
-  m_InnerSpotAngle: 102
+  m_SpotAngle: 115
+  m_InnerSpotAngle: 81
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 1
@@ -49722,7 +49724,7 @@ Light:
       e32: 0
       e33: 1
     m_UseCullingMatrixOverride: 0
-  m_Cookie: {fileID: 0}
+  m_Cookie: {fileID: 2800000, guid: 8cc54e691fa7429cb9e8fc0a3ea4c60b, type: 3}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
   m_RenderMode: 0
@@ -50095,11 +50097,11 @@ Light:
   m_Enabled: 0
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 0.99, g: 0.89, b: 0.77, a: 1}
-  m_Intensity: 9.91
+  m_Color: {r: 0.88, g: 0.92, b: 1, a: 1}
+  m_Intensity: 8.721
   m_Range: 5.45
-  m_SpotAngle: 130
-  m_InnerSpotAngle: 97
+  m_SpotAngle: 115
+  m_InnerSpotAngle: 81
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 1
@@ -50127,7 +50129,7 @@ Light:
       e32: 0
       e33: 1
     m_UseCullingMatrixOverride: 0
-  m_Cookie: {fileID: 0}
+  m_Cookie: {fileID: 2800000, guid: 8cc54e691fa7429cb9e8fc0a3ea4c60b, type: 3}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
   m_RenderMode: 0
@@ -50502,11 +50504,11 @@ Light:
   m_Enabled: 0
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 0.88, g: 0.96, b: 1, a: 1}
-  m_Intensity: 10.672
+  m_Color: {r: 0.88, g: 0.92, b: 1, a: 1}
+  m_Intensity: 9.391
   m_Range: 5.65
-  m_SpotAngle: 133
-  m_InnerSpotAngle: 99
+  m_SpotAngle: 115
+  m_InnerSpotAngle: 81
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 1
@@ -50534,7 +50536,7 @@ Light:
       e32: 0
       e33: 1
     m_UseCullingMatrixOverride: 0
-  m_Cookie: {fileID: 0}
+  m_Cookie: {fileID: 2800000, guid: 8cc54e691fa7429cb9e8fc0a3ea4c60b, type: 3}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
   m_RenderMode: 0
@@ -53336,11 +53338,11 @@ Light:
   m_Enabled: 0
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 0.99, g: 0.89, b: 0.77, a: 1}
-  m_Intensity: 9.91
+  m_Color: {r: 0.88, g: 0.92, b: 1, a: 1}
+  m_Intensity: 8.721
   m_Range: 5.45
-  m_SpotAngle: 130
-  m_InnerSpotAngle: 97
+  m_SpotAngle: 115
+  m_InnerSpotAngle: 81
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 1
@@ -53368,7 +53370,7 @@ Light:
       e32: 0
       e33: 1
     m_UseCullingMatrixOverride: 0
-  m_Cookie: {fileID: 0}
+  m_Cookie: {fileID: 2800000, guid: 8cc54e691fa7429cb9e8fc0a3ea4c60b, type: 3}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
   m_RenderMode: 0
@@ -53823,11 +53825,11 @@ Light:
   m_Enabled: 0
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 0.88, g: 0.96, b: 1, a: 1}
-  m_Intensity: 10.672
+  m_Color: {r: 0.88, g: 0.92, b: 1, a: 1}
+  m_Intensity: 9.391
   m_Range: 5.65
-  m_SpotAngle: 133
-  m_InnerSpotAngle: 99
+  m_SpotAngle: 115
+  m_InnerSpotAngle: 81
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 1
@@ -53855,7 +53857,7 @@ Light:
       e32: 0
       e33: 1
     m_UseCullingMatrixOverride: 0
-  m_Cookie: {fileID: 0}
+  m_Cookie: {fileID: 2800000, guid: 8cc54e691fa7429cb9e8fc0a3ea4c60b, type: 3}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
   m_RenderMode: 0
@@ -54204,7 +54206,7 @@ Transform:
   m_GameObject: {fileID: 801001520}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 20.62, y: 2.934, z: 2.34}
+  m_LocalPosition: {x: 20.62, y: 2.902, z: 2.34}
   m_LocalScale: {x: 1.24, y: 0.026, z: 0.166}
   m_ConstrainProportionsScale: 0
   m_Children: []

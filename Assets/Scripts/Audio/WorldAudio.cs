@@ -51,18 +51,18 @@ public class WorldAudio : MonoBehaviour
         world.PlayClip(clip, position, volume, spatial, 1f);
     }
 
-    internal static void PlayFoley(SoundCue cue, Vector3 position, float volume)
+    internal static void PlayFoley(SoundCue cue, Vector3 position, float volume, bool spatial = true)
     {
         var world = Instance;
         if (world == null || !world.isActiveAndEnabled || world.profile == null || world.voices == null) return;
         if (!world.profile.VariedFoley)
         {
-            world.PlayClip(world.ResolveClip(cue), position, volume, true, 1f);
+            world.PlayClip(world.ResolveClip(cue), position, volume, spatial, 1f);
             return;
         }
 
         AudioClip clip = world.ResolveClip(cue, true);
-        world.PlayClip(clip, position, volume * world.FoleyRange(0.88f, 1.1f), true, world.FoleyRange(0.94f, 1.07f));
+        world.PlayClip(clip, position, volume * world.FoleyRange(0.88f, 1.1f), spatial, world.FoleyRange(0.94f, 1.07f));
     }
 
     internal float FoleyRange(float minimum, float maximum) => Mathf.Lerp(minimum, maximum, (float)foleyRandom.NextDouble());
