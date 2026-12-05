@@ -3598,8 +3598,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1, y: 1, z: 1.04375}
+  m_Center: {x: 0, y: 0, z: 0.096875}
 --- !u!23 &2107965714
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -3625,7 +3625,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: bee73dacc3ea57439fa6d9326a8ff22d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -3656,7 +3656,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2107965709}
-  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300004, guid: 6d463cfd357c4fafbeab745c241ae907, type: 3}
 --- !u!4 &2107965716
 Transform:
   m_ObjectHideFlags: 0
@@ -4854,6 +4854,8 @@ MonoBehaviour:
   crossPosition: {x: -3.936, y: 0.45, z: 11.688}
   saltPosition: {x: 10.2, y: -2.65, z: 6.456}
   missionSetup: {fileID: 50010005}
+  saltMesh: {fileID: 4300006, guid: 6d463cfd357c4fafbeab745c241ae907, type: 3}
+  saltMaterial: {fileID: 2100000, guid: bee73dacc3ea57439fa6d9326a8ff22d, type: 2}
 --- !u!114 &1277915026
 MonoBehaviour:
   m_ObjectHideFlags: 0

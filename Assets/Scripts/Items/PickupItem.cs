@@ -140,22 +140,28 @@ public class PickupItem : MonoBehaviour, IInteractable
         if (active) EquipmentActorContacts.RefreshEquipment(this);
     }
     // Collider.bounds is empty while held (disabled). Use the local shape instead.
+    internal Bounds GripBounds
+    {
+        get
+        {
+            if (itemCollider is BoxCollider box) return new Bounds(box.center, box.size);
+            if (itemCollider is SphereCollider sphere) return new Bounds(sphere.center, Vector3.one * sphere.radius * 2f);
+            if (itemCollider is CapsuleCollider capsule)
+            {
+                Vector3 size = Vector3.one * capsule.radius * 2f;
+                size[capsule.direction] = Mathf.Max(capsule.height, size[capsule.direction]);
+                return new Bounds(capsule.center, size);
+            }
+            if (itemCollider is MeshCollider mesh && mesh.sharedMesh != null) return mesh.sharedMesh.bounds;
+            return new Bounds(Vector3.zero, Vector3.one * 0.2f);
+        }
+    }
+
     private Bounds PlacementBounds
     {
         get
         {
-            Bounds local;
-            if (itemCollider is BoxCollider box) local = new Bounds(box.center, box.size);
-            else if (itemCollider is SphereCollider sphere)
-                local = new Bounds(sphere.center, Vector3.one * sphere.radius * 2f);
-            else if (itemCollider is CapsuleCollider capsule)
-            {
-                Vector3 size = Vector3.one * capsule.radius * 2f;
-                size[capsule.direction] = Mathf.Max(capsule.height, capsule.radius * 2f);
-                local = new Bounds(capsule.center, size);
-            }
-            else if (itemCollider is MeshCollider mesh && mesh.sharedMesh != null) local = mesh.sharedMesh.bounds;
-            else local = new Bounds(Vector3.zero, Vector3.one * 0.2f);
+            Bounds local = GripBounds;
             Vector3 scale = transform.lossyScale;
             Vector3 absolute = new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z));
             return new Bounds(Vector3.Scale(local.center, scale), Vector3.Scale(local.size, absolute));

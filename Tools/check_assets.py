@@ -344,7 +344,20 @@ for block in experiment.values():
         assert any(mesh and mesh['m_Enabled'] and not mesh['m_CastShadows'] for mesh in renderers)
         furniture_shadows.append(name)
 assert stair_rails.count('Stair A sloping handrail') == stair_rails.count('Stair B sloping handrail') == 2
-assert len(furniture_shadows) == 15
+assert len(furniture_shadows) == 14
+kitchen_filter = experiment[827000002]['MeshFilter']
+assert guids[kitchen_filter['m_Mesh']['guid']].name == 'FittedArchiveKitchen.fbx.meta'
+assert experiment[827000003]['MeshRenderer']['m_CastShadows'] == 1
+assert all(not experiment[fid]['MeshRenderer']['m_Enabled'] for fid in
+           (800001528, 800001533, 800001563, 812000623, 812000633, 812000663))
+kitchen_bounds = experiment[800001561]['Transform']
+kitchen_reserves = experiment[50010005]['MonoBehaviour']['reservePositions'][:3]
+for reserve in kitchen_reserves:
+    for axis in ('x', 'z'):
+        offset = reserve[axis] - kitchen_bounds['m_LocalPosition'][axis]
+        assert abs(offset) < kitchen_bounds['m_LocalScale'][axis] / 2
+    assert reserve['y'] > 0.8
+print('Fitted kitchen mesh, reserve positions and hidden blockout renderers passed.')
 print('Archive experiment indoor shadowing, railing clearance and furniture shadow meshes passed.')
 
 assert archive[route['entryThreshold']['fileID']]['BoxCollider']['m_IsTrigger']
