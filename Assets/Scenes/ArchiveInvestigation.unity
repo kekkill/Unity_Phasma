@@ -10214,6 +10214,7 @@ MonoBehaviour:
   dispatchReply: {fileID: 8300000, guid: a017334212e8427785bacb3f0da9a054, type: 3}
   arrivalStreetPrefab: {fileID: 100000, guid: 6b868926a32f44a1b855f1116b6870e2, type: 3}
   arrivalRoadEnd: {fileID: 75300093}
+  arrivalRoadAhead: {fileID: 75300083}
   cabinDrive: {fileID: 8300000, guid: 86951e45fe004b9b8cbff5bca749c1cc, type: 3}
 --- !u!1 &75500100
 GameObject:

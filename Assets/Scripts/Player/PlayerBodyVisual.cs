@@ -215,10 +215,18 @@ public sealed class PlayerBodyVisual : MonoBehaviour
             if (item != null && hiddenItemRenderers == null) HideItemRendering(item);
             ReachHandle(leftArm, leftPalmBasis, leftWristRest, holdingJournal ? journalLeft : leftHandle, posture, reach);
             ReachHandle(rightArm, rightPalmBasis, rightWristRest, holdingJournal ? journalRight : rightHandle, posture, reach);
-            foreach (var (bone, rest) in leftFingers)
-                bone.localRotation = Quaternion.Slerp(bone.localRotation, rest, reach * 0.62f);
-            foreach (var (bone, rest, _) in fingers)
-                bone.localRotation = Quaternion.Slerp(bone.localRotation, rest, reach * 0.62f);
+            float leftCurl = (holdingJournal ? 16f : 33f) * reach;
+            float rightCurl = (holdingJournal ? 12f : 33f) * reach;
+            if (leftPalmBasis.HasValue)
+            {
+                Vector3 palm = -(leftArm.End.rotation * leftPalmBasis.Value * Vector3.up);
+                foreach (var (bone, rest) in leftFingers) CurlContactFinger(bone, rest, palm, leftCurl, reach);
+            }
+            if (rightPalmBasis.HasValue)
+            {
+                Vector3 palm = -(rightArm.End.rotation * rightPalmBasis.Value * Vector3.up);
+                foreach (var (bone, rest, _) in fingers) CurlContactFinger(bone, rest, palm, rightCurl, reach);
+            }
             return;
         }
         RestoreItemRendering();
@@ -421,10 +429,18 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         SetWrist(rightArm, palmBasis, rightWristRest, knuckles, backOfHand);
         holdPoint.position = deviceSocket.position + itemOffset;
 
+        Vector3 palm = -(hand.rotation * palmBasis * Vector3.up);
         foreach (var (bone, rest, isIndex) in fingers)
         {
-            float curl = pose switch { Grip.Flat => 0.35f, Grip.Controls when isIndex => 0.32f, _ => 0.65f };
-            bone.localRotation = Quaternion.Slerp(rest, bone.localRotation, curl);
+            float angle = pose switch
+            {
+                Grip.Torch or Grip.Flashlight => 29f,
+                Grip.Round => 24f,
+                Grip.Controls when isIndex => 10f,
+                Grip.Flat => 9f,
+                _ => 21f
+            };
+            CurlContactFinger(bone, rest, palm, angle, 0.8f);
         }
     }
 
@@ -449,6 +465,20 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         Vector3 wristForward = Vector3.Slerp(arm.End.position - arm.Lower.position, towardHandle, reach);
         Vector3 backOfHand = Vector3.Slerp(transform.up, handle.up, reach) + Outward(arm) * 0.22f;
         SetWrist(arm, palmBasis.Value, wristRest, wristForward, backOfHand);
+    }
+
+    private static void CurlContactFinger(Transform bone, Quaternion rest, Vector3 palm, float angle, float reach)
+    {
+        Quaternion relaxed = Quaternion.Slerp(bone.localRotation, rest, reach);
+        bone.localRotation = rest;
+        if (bone.childCount != 0 && !bone.name.Contains("Thumb"))
+        {
+            Vector3 direction = bone.GetChild(0).position - bone.position;
+            Vector3 axis = Vector3.Cross(direction, palm);
+            if (axis.sqrMagnitude > 0.000001f)
+                bone.rotation = Quaternion.AngleAxis(angle, axis.normalized) * bone.rotation;
+        }
+        bone.localRotation = Quaternion.Slerp(relaxed, bone.localRotation, reach);
     }
 
     private static void SetWrist(Limb arm, Quaternion palmBasis, Quaternion wristRest, Vector3 knuckles, Vector3 backOfHand)

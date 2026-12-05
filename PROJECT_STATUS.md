@@ -12,6 +12,9 @@ Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phone
 
 ## Current batch
 
+На ветке `test/archive-lighting-pass` изменены посадка пассажирской камеры, ориентация импортированного кузова, монтаж высадки и фон дороги за обочиной. В `ArchiveExperiment` добавлена островная витрина с существующим архивным реквизитом. Хват журнала, ручек парадной двери и приборов использует кости пальцев рига игрока. Схема прогона описана в [архивной миссии](Docs/ARCHIVE_MISSION.md#приезд-к-дому). Unity Editor в облаке отсутствует. Импорт, компиляция Unity и Play Mode требуют локальной проверки.
+
+
 The hub uses a quiet room-tone loop. MissionLoadingScreen shows the PHASMA title card through scene activation and for two additional real-time seconds. ArchiveMissionRoute stages the arrival camera behind the dashboard with a view toward the driver's side of the windscreen. The windscreen material uses neutral glass without the old texture references.
 
 The physical journal centres its world-space canvas and uses it as the exposed paper when open. Folded paper meshes are visible during opening and closing, and the investigator's right hand now follows the turning leaf before returning to the corner. PlayerInteraction hides the crosshair during blocked gameplay. Unity Play Mode is needed to verify the book and cabin framing.
