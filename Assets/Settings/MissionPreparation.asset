@@ -17,14 +17,17 @@ MonoBehaviour:
     displayName: Небольшой дом
     description: Спальня и кухня по обе стороны коридора. Укрытие в спальне. Щиток у входа из безопасной пристройки.
     carriedSlots: 3
+    preview: {fileID: 2800000, guid: a987c952c31044099028e8d1eb971792, type: 3}
   - sceneName: ArchiveInvestigation
     displayName: Архивный дом
     description: Архив с выставочным залом, служебным крылом и двумя спусками в подвал. Машина возвращается через минуту после звонка.
     carriedSlots: 3
+    preview: {fileID: 2800000, guid: d0b549ae24304147ab2bf77798c3064e, type: 3}
   - sceneName: ArchiveExperiment
     displayName: Архивный дом — эксперимент
     description: Отдельная версия архива с изменёнными дверями и маршрутом эвакуации.
     carriedSlots: 3
+    preview: {fileID: 2800000, guid: 7ddaa2664c3d4d0fb250f56290130ddf, type: 3}
   defaultDifficulty: {fileID: 11400000, guid: 1a8a5a74a16f4ec891d4ede43c2c6942, type: 2}
   difficulties:
   - {fileID: 11400000, guid: a100361a286f4dc79fc1af3b2e9e099d, type: 2}
@@ -33,17 +36,25 @@ MonoBehaviour:
   equipment:
   - id: 0
     displayName: Фонарик
+    preview: {fileID: 2800000, guid: 75ebb20bd0384334af50fbfed9e4779d, type: 3}
   - id: 1
     displayName: Термометр
+    preview: {fileID: 2800000, guid: 60eca3331b1a42abaffa57d62d2fa76b, type: 3}
   - id: 2
     displayName: EMF-прибор
+    preview: {fileID: 2800000, guid: 829ce16e54674b2eabbf4a56dd9315eb, type: 3}
   - id: 3
     displayName: УФ-фонарик
+    preview: {fileID: 2800000, guid: 571363f3067544e2af601855abbaa124, type: 3}
   - id: 4
     displayName: Книга для записей
+    preview: {fileID: 2800000, guid: b8e84a5903904e23a2fe991329a1d25d, type: 3}
   - id: 5
     displayName: Датчик движения
+    preview: {fileID: 2800000, guid: 1ae7d04828324bf79b9b80dfcfcae75f, type: 3}
   - id: 6
     displayName: Крест
+    preview: {fileID: 2800000, guid: 7b748b8426014b11a951b20df59fcbd9, type: 3}
   - id: 7
     displayName: Соль
+    preview: {fileID: 2800000, guid: d6ba9022bb7846348477c91e2acad13d, type: 3}

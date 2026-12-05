@@ -16,6 +16,7 @@ public sealed class HubPhone : MonoBehaviour
     private string prompt;
     private bool busy;
     private float blackout;
+    private GUIStyle promptStyle;
 
     private void Start()
     {
@@ -120,12 +121,31 @@ public sealed class HubPhone : MonoBehaviour
         }
         if (busy || Cursor.lockState != CursorLockMode.Locked) return;
 
-        var crosshair = new Rect(Screen.width / 2f - 9f, Screen.height / 2f - 12f, 18f, 24f);
-        GUI.Label(crosshair, "  •");
+        Color tint = GUI.color;
+        GUI.color = MenuUi.TextColor;
+        GUI.DrawTexture(new Rect(Screen.width / 2f - 1f, Screen.height / 2f - 1f, 3f, 3f), Texture2D.whiteTexture);
         if (!string.IsNullOrEmpty(prompt))
         {
-            var label = new Rect(Screen.width / 2f - 130f, Screen.height / 2f + 30f, 260f, 32f);
-            GUI.Box(label, "[E] " + prompt);
+            if (promptStyle == null)
+            {
+                promptStyle = new GUIStyle(GUI.skin.label)
+                {
+                    alignment = TextAnchor.MiddleCenter,
+                    fontSize = 17,
+                    fontStyle = FontStyle.Bold
+                };
+                promptStyle.normal.textColor = MenuUi.TextColor;
+            }
+            string label = "E  ·  " + prompt;
+            float width = promptStyle.CalcSize(new GUIContent(label)).x + 32f;
+            var plate = new Rect((Screen.width - width) / 2f, Screen.height / 2f + 30f, width, 34f);
+            GUI.color = new Color(0.055f, 0.065f, 0.052f, 0.94f);
+            GUI.DrawTexture(plate, Texture2D.whiteTexture);
+            GUI.color = MenuUi.Brass;
+            GUI.DrawTexture(new Rect(plate.x, plate.y, plate.width, 2f), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            GUI.Label(plate, label, promptStyle);
         }
+        GUI.color = tint;
     }
 }

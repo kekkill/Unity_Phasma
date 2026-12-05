@@ -153,6 +153,11 @@ public static class JournalValidation
             Check(notes.MatchingEntries().Single().Profile.SaltResponse == GhostSaltResponse.LeaveFootprints,
                 "Real catalog must narrow using actual profile traits.");
 
+            notes.ResetNotes();
+            notes.SetMark(EvidenceType.Emf, EvidenceMark.Excluded);
+            Check(notes.MatchingEntries().Single().Id == "basic",
+                "Excluding EMF 5 must leave only the ordinary ghost in the actual catalog.");
+
             foreach (JournalGhostEntry entry in realCatalog.Entries)
             {
                 notes.ResetNotes();

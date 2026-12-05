@@ -1,140 +1,283 @@
-using System.Text;
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
 [RequireComponent(typeof(PlayerJournalController), typeof(JournalState))]
 public class JournalScreen : MonoBehaviour
 {
+    [SerializeField] private AudioClip pageOpen;
+    [SerializeField] private AudioClip pageTurn;
+    [SerializeField] private AudioClip pencil;
+
+    private enum Page { Evidence, Behaviour, Types }
+
+    private static readonly string[] EvidenceNames = { "Минусовая температура", "ЭМП 5", "Ультрафиолет", "Запись в книге" };
+    private static readonly string[] EvidenceHints = {
+        "Термометр показал ниже 0 °C.", "Улика только на пятом уровне. ЭМП 2–4 означает обычную активность.",
+        "УФ-фонарик проявил след.", "Призрак оставил запись в установленной книге." };
+    private static readonly string[] MarkNames = { "Не проверено", "Найдено", "Исключено" };
+    private static readonly string[] SaltNames = { "Не проверено", "Обходит вне охоты", "Оставляет следы", "Игнорирует" };
+    private static readonly string[] CrossNames = { "Не проверено", "Отпугнул", "Игнорирует" };
+    private static readonly Color GreenInk = new Color(0.23f, 0.34f, 0.25f);
+    private static readonly Color GrayInk = new Color(0.35f, 0.32f, 0.28f);
+    private static readonly Color Faded = new Color(0.44f, 0.39f, 0.34f);
+
     private PlayerJournalController controller;
     private JournalState journal;
-    private Vector2 scroll;
-    private GUIStyle heading, section, text, small, activeButton;
-    private static readonly string[] evidenceNames = { "Минусовая температура", "EMF 5", "Ультрафиолет", "Записи в книге" };
-    private static readonly string[] evidenceHints = {
-        "Показание термометра ниже 0 °C.", "Улика — только уровень 5. Уровни 2–4 означают обычную активность.",
-        "След, обнаруженный УФ-фонариком.", "Письмо призрака в установленной книге." };
-    private static readonly string[] markNames = { "Не проверено", "Есть", "Исключено" };
-    private static readonly string[] saltNames = { "Не проверено", "Обходит вне охоты", "Оставляет следы", "Игнорирует" };
-    private static readonly string[] crossNames = { "Не проверено", "Отпугнул", "Игнорирует" };
+    private GameObject book;
+    private RectTransform content, tabs, left, right;
+    private CanvasGroup turnGroup;
+    private Coroutine turn;
+    private Page page;
+    private Text matchCount, conclusion;
+    private Button[] bookmarks;
+    private readonly List<(Button button, JournalGhostEntry entry)> candidates = new();
+    private readonly List<System.Action> refreshMarks = new();
+    private bool IsWide => Screen.width >= Screen.height * 1.3f;
+
     private void Awake()
     {
         controller = GetComponent<PlayerJournalController>();
         journal = GetComponent<JournalState>();
     }
-    private void CreateStyles()
+
+    private void OnEnable() => journal.Changed += OnNotesChanged;
+
+    private void OnDisable()
     {
-        if (heading != null) return;
-        heading = new GUIStyle(GUI.skin.label) { fontSize = 24, fontStyle = FontStyle.Bold, wordWrap = true };
-        section = new GUIStyle(GUI.skin.label) { fontSize = 18, fontStyle = FontStyle.Bold, wordWrap = true };
-        text = new GUIStyle(GUI.skin.label) { fontSize = 15, wordWrap = true };
-        small = new GUIStyle(GUI.skin.label) { fontSize = 13, wordWrap = true };
-        activeButton = new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold };
-        activeButton.normal = activeButton.active;
+        journal.Changed -= OnNotesChanged;
+        Hide(false);
     }
-    private void OnGUI()
+
+    private void Update()
     {
-        if (!controller.isActiveAndEnabled || !controller.IsOpen || journal.Catalog == null) return;
-        CreateStyles();
-        float width = Mathf.Max(1f, Mathf.Min(1000f, Screen.width - 30f));
-        float height = Mathf.Max(1f, Mathf.Min(720f, Screen.height - 30f));
-        Rect panel = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
-        GUILayout.BeginArea(panel, GUI.skin.box);
-        GUILayout.BeginHorizontal();
-        GUILayout.Label("Журнал расследования", heading);
-        if (GUILayout.Button("Закрыть · J / Esc", GUILayout.Width(150f), GUILayout.Height(32f))) controller.Close();
-        GUILayout.EndHorizontal();
-        GUILayout.Label("Отмечайте свои наблюдения. Отсутствие события само по себе не исключает улику.", small);
-        scroll = GUILayout.BeginScrollView(scroll);
-        bool columns = width >= 780f;
-        if (columns) GUILayout.BeginHorizontal();
-        GUILayout.BeginVertical(GUI.skin.box, columns ? GUILayout.Width(width * 0.48f) : GUILayout.ExpandWidth(true));
-        DrawNotes();
-        GUILayout.EndVertical();
-        GUILayout.BeginVertical(GUI.skin.box, GUILayout.ExpandWidth(true));
-        DrawCandidates();
-        GUILayout.EndVertical();
-        if (columns) GUILayout.EndHorizontal();
-        GUILayout.EndScrollView();
-        GUILayout.Label("Отметки сохраняются при закрытии журнала. Охота продолжается.", small);
-        GUILayout.EndArea();
+        bool open = controller.isActiveAndEnabled && controller.IsOpen && journal.Catalog != null;
+        if (open && book == null) Show();
+        else if (!open && book != null) Hide(true);
     }
-    private void DrawNotes()
+
+    private void Show()
     {
-        GUILayout.Label("Улики", section);
+        book = MenuUi.Create(transform, "Полевой журнал", out content, out _, out tabs, true, true);
+        bookmarks = new[] {
+            MenuUi.Button(tabs, "Улики", () => OpenPage(Page.Evidence)),
+            MenuUi.Button(tabs, "Поведение", () => OpenPage(Page.Behaviour)),
+            MenuUi.Button(tabs, "Типы", () => OpenPage(Page.Types))
+        };
+        Button close = MenuUi.Button(tabs, "Закрыть · J / Esc", controller.Close);
+        foreach (Button tab in bookmarks) MenuUi.Height(tab.gameObject, 58);
+        MenuUi.Height(close.gameObject, 58);
+        BuildSpread();
+        MenuUi.Select(bookmarks[(int)page]);
+        Play(pageOpen, SoundCue.MapPageClick, 0.32f);
+    }
+
+    private void Hide(bool sound)
+    {
+        if (book == null) return;
+        if (turn != null) StopCoroutine(turn);
+        turn = null;
+        book.SetActive(false);
+        Destroy(book);
+        book = null;
+        if (sound && controller.isActiveAndEnabled) Play(pageOpen, SoundCue.MapPageClick, 0.23f);
+    }
+
+    private void OpenPage(Page destination)
+    {
+        if (destination == page) return;
+        page = destination;
+        if (turn != null) StopCoroutine(turn);
+        Play(pageTurn, SoundCue.MapPageClick, 0.30f);
+        BuildSpread();
+        turn = StartCoroutine(TurnPage());
+    }
+
+    private IEnumerator TurnPage()
+    {
+        turnGroup.interactable = false;
+        const float duration = 0.21f;
+        for (float time = 0f; time < duration; time += Time.unscaledDeltaTime)
+        {
+            float t = Mathf.SmoothStep(0f, 1f, time / duration);
+            turnGroup.alpha = Mathf.Lerp(0.35f, 1f, t);
+            turnGroup.transform.localScale = new Vector3(Mathf.Lerp(0.91f, 1f, t), 1f, 1f);
+            yield return null;
+        }
+        turnGroup.alpha = 1f;
+        turnGroup.transform.localScale = Vector3.one;
+        turnGroup.interactable = true;
+        turn = null;
+    }
+
+    private void BuildSpread()
+    {
+        foreach (Transform child in content)
+        {
+            child.gameObject.SetActive(false);
+            Destroy(child.gameObject);
+        }
+        candidates.Clear();
+        refreshMarks.Clear();
+        for (int i = 0; i < bookmarks.Length; i++)
+            ((Image)bookmarks[i].targetGraphic).color = (Page)i == page ? MenuUi.Rust : GreenInk;
+
+        RectTransform spread = MenuUi.Column(content, "Разворот");
+        turnGroup = spread.gameObject.AddComponent<CanvasGroup>();
+        InkLabel(spread, "Полевой журнал", 28).fontStyle = FontStyle.Bold;
+        RectTransform pages = IsWide ? MenuUi.Row(spread, 20f) : spread;
+        left = MenuUi.Column(pages, "Заметки", 8f);
+        if (IsWide)
+        {
+            Image spine = MenuUi.Image(pages, "Сгиб", new Color(0.42f, 0.31f, 0.20f, 0.34f));
+            MenuUi.Width(spine.gameObject, 2f);
+            LayoutElement spineLayout = spine.GetComponent<LayoutElement>();
+            spineLayout.flexibleHeight = 1f;
+            pages.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+            AddPageFlex(left);
+        }
+        right = MenuUi.Column(pages, "Версии");
+        if (IsWide) AddPageFlex(right);
+
+        switch (page)
+        {
+            case Page.Evidence: DrawEvidence(); break;
+            case Page.Behaviour: DrawBehaviour(); break;
+            case Page.Types: DrawTypes(); break;
+        }
+
+        matchCount = InkLabel(right, "", 24);
+        matchCount.fontStyle = FontStyle.Bold;
+        foreach (JournalGhostEntry entry in journal.Catalog.Entries)
+        {
+            Button button = MenuUi.Button(right, entry.DisplayName, () => journal.SelectGhost(entry.Id));
+            Text caption = button.GetComponentInChildren<Text>();
+            caption.alignment = TextAnchor.MiddleLeft;
+            caption.rectTransform.offsetMin = new Vector2(12f, 4f);
+            candidates.Add((button, entry));
+        }
+        conclusion = InkLabel(right, "", 18);
+        RectTransform actions = MenuUi.Row(right);
+        MenuUi.Button(actions, "Снять выбор", journal.ClearSelection);
+        MenuUi.Button(actions, "Очистить отметки", journal.ResetNotes);
+        Refresh();
+        ScrollRect scroll = content.GetComponentInParent<ScrollRect>();
+        if (scroll != null) scroll.verticalNormalizedPosition = 1f;
+    }
+
+    private static void AddPageFlex(RectTransform column)
+    {
+        var layout = column.gameObject.AddComponent<LayoutElement>();
+        layout.minWidth = 0f;
+        layout.preferredWidth = 0f;
+        layout.flexibleWidth = 1f;
+    }
+
+    private void DrawEvidence()
+    {
+        InkLabel(left, "Улики", 24);
+        Text hint = InkLabel(left, "Отмечайте наблюдения. Если улика ещё не появилась, оставьте её непроверенной.", 16);
+        hint.color = GrayInk;
+
         for (int i = 0; i < JournalState.EvidenceCount; i++)
         {
             EvidenceType type = (EvidenceType)i;
-            GUILayout.Label(evidenceNames[i], text);
-            GUILayout.BeginHorizontal();
-            for (int mark = 0; mark < markNames.Length; mark++)
-                if (ChoiceButton(markNames[mark], journal.GetMark(type) == (EvidenceMark)mark))
-                    journal.SetMark(type, (EvidenceMark)mark);
-            GUILayout.EndHorizontal();
-            GUILayout.Label(evidenceHints[i], small);
-            GUILayout.Space(8f);
+            InkLabel(left, EvidenceNames[i], 19).fontStyle = FontStyle.Bold;
+            InkLabel(left, EvidenceHints[i], 16).color = GrayInk;
+            DrawChoices(left, MarkNames, () => (int)journal.GetMark(type),
+                value => journal.SetMark(type, (EvidenceMark)value));
         }
-        GUILayout.Label("Поведение", section);
-        GUILayout.Label("Соль", text);
-        for (int i = 0; i < saltNames.Length; i++)
-            if (ChoiceButton(saltNames[i], journal.Salt == (SaltObservation)i)) journal.SetSalt((SaltObservation)i);
-        GUILayout.Space(6f);
-        GUILayout.Label("Исправный крест в зоне защиты", text);
-        GUILayout.BeginHorizontal();
-        for (int i = 0; i < crossNames.Length; i++)
-            if (ChoiceButton(crossNames[i], journal.Cross == (CrossObservation)i)) journal.SetCross((CrossObservation)i);
-        GUILayout.EndHorizontal();
-        GUILayout.Space(14f);
-        if (GUILayout.Button("Очистить журнал")) journal.ResetNotes();
     }
-    private bool ChoiceButton(string label, bool chosen)
+
+    private void DrawBehaviour()
     {
-        Color previous = GUI.backgroundColor;
-        if (chosen) GUI.backgroundColor = new Color(0.45f, 0.85f, 0.65f);
-        bool pressed = GUILayout.Button(chosen ? "✓ " + label : label, chosen ? activeButton : GUI.skin.button,
-            GUILayout.MinHeight(28f));
-        GUI.backgroundColor = previous;
-        return pressed;
+        InkLabel(left, "Наблюдения за поведением", 24);
+        InkLabel(left, "Соль", 19).fontStyle = FontStyle.Bold;
+        DrawChoices(left, SaltNames, () => (int)journal.Salt, value => journal.SetSalt((SaltObservation)value), true);
+        InkLabel(left, "Исправный крест в зоне защиты", 19).fontStyle = FontStyle.Bold;
+        DrawChoices(left, CrossNames, () => (int)journal.Cross, value => journal.SetCross((CrossObservation)value), true);
     }
-    private void DrawCandidates()
+
+    private void DrawTypes()
     {
-        int count = 0;
-        foreach (JournalGhostEntry _ in journal.MatchingEntries()) count++;
-        GUILayout.Label("Подходящие типы: " + count + " / " + journal.Catalog.Entries.Count, section);
-        if (count == 0) GUILayout.Label("Нет подходящих типов. Проверьте, не противоречат ли отметки друг другу.", text);
+        InkLabel(left, "Справочник", 24);
         foreach (JournalGhostEntry entry in journal.Catalog.Entries)
         {
-            if (entry == null || entry.Profile == null) continue;
-            bool matches = journal.IsCompatible(entry.Profile);
-            GUILayout.BeginVertical(GUI.skin.box);
-            GUILayout.Label(entry.DisplayName, section);
-            GUILayout.Label(entry.Description, text);
-            GUILayout.Label("Улики: " + EvidenceSummary(entry.Profile), small);
-            GUILayout.Label(matches ? "Подходит по вашим отметкам" : "Исключён вашими отметками", small);
-            bool previous = GUI.enabled;
-            GUI.enabled = previous && matches;
-            if (ChoiceButton("Выбрать этот тип", journal.SelectedGhostId == entry.Id)) journal.SelectGhost(entry.Id);
-            GUI.enabled = previous;
-            GUILayout.EndVertical();
+            InkLabel(left, entry.DisplayName, 19).fontStyle = FontStyle.Bold;
+            InkLabel(left, entry.Description, 17);
+            var clues = new List<string>(JournalState.EvidenceCount);
+            for (int i = 0; i < JournalState.EvidenceCount; i++)
+                if (entry.Profile.HasEvidence((EvidenceType)i)) clues.Add(EvidenceNames[i]);
+            InkLabel(left, string.Join(" · ", clues), 16).color = GrayInk;
         }
-        GUILayout.Space(12f);
-        GUILayout.Label("Итоговая версия", section);
-        JournalGhostEntry selected = journal.SelectedGhost;
-        GUILayout.Label(selected != null ? selected.DisplayName : "Тип пока не выбран", text);
-        if (selected != null)
-        {
-            if (!journal.SelectionMatches) GUILayout.Label("Выбранная версия противоречит текущим отметкам. Пересмотрите выбор.", text);
-            if (GUILayout.Button("Снять выбор")) journal.ClearSelection();
-        }
-        GUILayout.Label("Выбор сохраняет вашу версию до конца раунда.", small);
     }
-    private static string EvidenceSummary(GhostProfile profile)
+
+    private void DrawChoices(Transform parent, string[] titles, System.Func<int> current, System.Action<int> select,
+        bool stacked = false)
     {
-        var result = new StringBuilder();
-        for (int i = 0; i < JournalState.EvidenceCount; i++)
+        Transform row = stacked ? parent : MenuUi.Row(parent, 4f);
+        for (int i = 0; i < titles.Length; i++)
         {
-            if (!profile.HasEvidence((EvidenceType)i)) continue;
-            if (result.Length > 0) result.Append(", ");
-            result.Append(evidenceNames[i]);
+            int value = i;
+            string title = titles[i];
+            Button button = MenuUi.Button(row, title, () => select(value));
+            MenuUi.Height(button.gameObject, 34f);
+            var text = button.GetComponentInChildren<Text>();
+            text.fontSize = 15;
+            var fill = (Image)button.targetGraphic;
+            refreshMarks.Add(() =>
+            {
+                bool active = current() == value;
+                fill.color = active ? (value == 2 && !stacked ? MenuUi.Rust : GreenInk) : new Color(0.83f, 0.75f, 0.61f);
+                text.color = active ? MenuUi.TextColor : MenuUi.Ink;
+                text.text = active ? "✓ " + title : title;
+            });
         }
-        return result.Length == 0 ? "нет" : result.ToString();
+    }
+
+    private void OnNotesChanged(JournalState _)
+    {
+        if (book == null) return;
+        Refresh();
+        Play(pencil, SoundCue.WritingScratch, 0.19f);
+    }
+
+    private void Refresh()
+    {
+        foreach (var mark in refreshMarks) mark();
+        int remaining = 0;
+        foreach (var (button, entry) in candidates)
+        {
+            bool compatible = journal.IsCompatible(entry.Profile);
+            bool chosen = journal.SelectedGhostId == entry.Id;
+            if (compatible) remaining++;
+            button.interactable = compatible;
+            var fill = (Image)button.targetGraphic;
+            fill.color = compatible ? (chosen ? MenuUi.Rust : GreenInk) : new Color(0.65f, 0.58f, 0.47f);
+            var name = button.GetComponentInChildren<Text>();
+            name.color = compatible ? MenuUi.TextColor : Faded;
+            name.text = (chosen ? "✓ " : compatible ? "" : "× ") + entry.DisplayName;
+        }
+        matchCount.text = $"Подходят · {remaining} из {candidates.Count}";
+        JournalGhostEntry selected = journal.SelectedGhost;
+        conclusion.text = remaining == 0 ? "Нет совпадений. Проверьте отметки." :
+            selected == null ? "Выберите итоговую версию." :
+            journal.SelectionMatches ? "Ваша версия · " + selected.DisplayName :
+            "Ваша версия расходится с отметками · " + selected.DisplayName;
+    }
+
+    private void Play(AudioClip clip, SoundCue fallback, float gain)
+    {
+        if (clip != null) WorldAudio.Play(clip, transform.position, gain, spatial: false);
+        else WorldAudio.Play(fallback, transform.position, gain, spatial: false);
+    }
+
+    private static Text InkLabel(Transform parent, string text, int size)
+    {
+        Text label = MenuUi.Label(parent, text, size);
+        label.font = MenuUi.NotebookFont;
+        label.color = MenuUi.Ink;
+        return label;
     }
 }

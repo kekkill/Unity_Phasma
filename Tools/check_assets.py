@@ -64,6 +64,11 @@ for scene in ['Prototype', 'RoomSearchPrototype', 'ArchiveInvestigation', 'Archi
     door_guid = re.search('guid: (\\w+)', (assets / 'Scripts/World/Door.cs.meta').read_text())[1]
     door_audio_guid = re.search('guid: (\\w+)', (assets / 'Scripts/Audio/DoorAudio.cs.meta').read_text())[1]
     components = [obj['MonoBehaviour'] for obj in objects.values() if 'MonoBehaviour' in obj]
+    [journal_screen] = [data for data in components if
+        data.get('m_EditorClassIdentifier') == 'Assembly-CSharp::JournalScreen']
+    for field, name in [('pageOpen', 'LedgerPage1'), ('pageTurn', 'LedgerPage2'), ('pencil', 'LedgerScratch1')]:
+        cue = journal_screen[field]
+        assert cue['fileID'] == 8300000 and guids[cue['guid']] == assets / f'Audio/ArchiveDecember/{name}.wav.meta'
     for pickup in [data for data in components if data['m_Script']['guid'] == pickup_guid]:
         assert any(data['m_GameObject'] == pickup['m_GameObject'] and data['m_Script']['guid'] == noise_guid for data in components)
         assert any(data['m_GameObject'] == pickup['m_GameObject'] and data['m_Script']['guid'] == item_audio_guid for data in components)
@@ -136,6 +141,12 @@ maps = [option['sceneName'] for option in catalog['maps']]
 assert maps == ['RoomSearchPrototype', 'ArchiveInvestigation', 'ArchiveExperiment']
 assert all(option['displayName'] and option['description'] for option in catalog['maps'])
 assert len(catalog['equipment']) == 8 and {option['id'] for option in catalog['equipment']} == set(range(8))
+previews = [option['preview'] for option in catalog['maps'] + catalog['equipment']]
+assert len({preview['guid'] for preview in previews}) == 11
+for preview in previews:
+    assert preview['fileID'] == 2800000
+    meta = guids[preview['guid']]
+    assert meta.parent == assets / 'ArchivePresentation/Dispatch' and meta.with_suffix('').is_file()
 assert len(catalog['difficulties']) == 3
 for reference in catalog['difficulties']:
     profile = asset_data(Path(str(guids[reference['guid']])[:-5]))
@@ -179,17 +190,17 @@ assert phone['playerCamera'] == {'fileID': 330585545}
 assert all(hub[i]['BoxCollider']['m_Enabled'] for i in range(74000000, 74000010))
 assert phone['preparationArrival'] == {'fileID': 75003101}
 assert 'hubArrival' not in phone
-assert 75001035 not in hub and hub[75001034]['BoxCollider']['m_Enabled']
 arrival = hub[75003101]['Transform']['m_LocalPosition']
 assert 18.5 < arrival['x'] < 29.5 and -4.5 < arrival['z'] < 4.5 and arrival['y'] > 1
 assert all(hub[75000004 + 10*i]['BoxCollider']['m_Enabled'] for i in range(6))
-for kind in range(3):
+for kind in range(4):
     base = 75001000 + 10*kind
     station = hub[base+5]['MonoBehaviour']
     assert station['kind'] == kind and station['prompt']
     assert station['m_GameObject'] == {'fileID': base}
     assert hub[base+4]['BoxCollider']['m_GameObject'] == station['m_GameObject']
     assert hub[base+4]['BoxCollider']['m_Enabled'] and not hub[base+4]['BoxCollider']['m_IsTrigger']
+assert hub[75001035]['MonoBehaviour']['prompt'] == 'Выйти из игры'
 
 ring_path = Path(str(guids[phone['ring']['guid']])[:-5])
 with wave.open(str(ring_path), 'rb') as stream:
@@ -200,7 +211,7 @@ with wave.open(str(ring_path), 'rb') as stream:
     assert not any(ring[rate // 2:rate * 9 // 10])
     assert max(map(abs, ring[rate:rate * 14 // 10])) > 1000
     assert not any(ring[rate * 15 // 10:])
-print('Hub player, preparation arrival, three preparation stations, colliders and two ring bursts passed.')
+print('Hub player, preparation arrival, four stations, equipment/map images, journal sounds and phone rings passed.')
 
 
 archive = scene_objects(assets / 'Scenes/ArchiveInvestigation.unity')

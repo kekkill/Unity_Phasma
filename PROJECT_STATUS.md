@@ -12,6 +12,10 @@ Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phone
 
 ## Current batch
 
+The preparation room now has a cork case board with mounted photographs and a separate modelled layer for the pins and red thread, a stock rack with existing device meshes, a dispatch console and a signed exit door. The four station colliders retain separate actions in `HubStation`. The console launches the selected mission and the exit opens a confirmation. `MissionPreparation.asset` references the case photographs and eight equipment images. The photographs illustrate the sites. Four equipment cards use the December model renders.
+
+`JournalScreen` uses the shared Canvas and safe area. Its three tabs show evidence, behaviour and ghost profiles, with the compatible types visible beside the notes. `JournalState` remains the authority for filtering and the selected hypothesis. Each scene references the existing ledger page and pencil clips. Source checks and offline Blender views cover the room art. Unity Play Mode, UI layout and build performance remain pending. [Preparation and verification](Docs/MISSION_PREPARATION.md)
+
 The Archive now seals the entrance after entry and releases the route lock after the dispatcher accepts extraction. In ArchiveExperiment, `ArchiveMissionRoute.frontScareChance` is 0.35 and rolls once per accepted call. A safe opening leaves the regular exterior visible and unlocks the service door. The chasm branch releases the service door after the reveal. The experimental pickup remains in the loading lane, and hunt locks are independent.
 
 On the three selectable missions, `PlayerDeathPresentation` uses the existing first-person head anchor and one of two fatal attack sequences. Movement and input stop on contact, the visual rig reaches toward the player, and round results follow the impact. The graphics settings in the hub and main menu persist VSync, a frame cap and the Low/High URP quality level through `GamePreferences`. The PC URP asset disables GPU Resident Drawer as a candidate fix for the workshop fragments while keeping SRP Batcher. Unity visual, standalone and performance verification remain pending.

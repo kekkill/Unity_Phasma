@@ -28,13 +28,13 @@ public class PlayerJournalController : MonoBehaviour
     private void OnDied(PlayerLifeState _) { Close(); }
     private void Update()
     {
-        if (!life.IsAlive || (life.Session != null && life.Session.HasEnded)) { Close(); return; }
+        if (!CanUseJournal()) { Close(); return; }
         if (IsOpen && input.CloseJournalPressedThisFrame) Close();
         else if (input.JournalPressedThisFrame) { if (IsOpen) Close(); else Open(); }
     }
     public bool Open()
     {
-        if (!isActiveAndEnabled || !life.IsAlive || (life.Session != null && life.Session.HasEnded)) return false;
+        if (!isActiveAndEnabled || !CanUseJournal()) return false;
         if (IsOpen) return true;
         if (journal.Catalog == null || !journal.Catalog.TryValidate(out _))
         {
@@ -66,4 +66,7 @@ public class PlayerJournalController : MonoBehaviour
             Cursor.visible = true;
         }
     }
+
+    private bool CanUseJournal() =>
+        life.IsAlive && !life.IsInFatalAttack && (life.Session == null || !life.Session.HasEnded);
 }

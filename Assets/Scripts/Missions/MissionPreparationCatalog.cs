@@ -14,8 +14,10 @@ public class MissionEquipmentOption
 {
     [SerializeField] private EquipmentId id;
     [SerializeField] private string displayName;
+    [SerializeField] private Texture2D preview;
     public EquipmentId Id => id;
     public string DisplayName => displayName;
+    public Texture2D Preview => preview;
 }
 
 [Serializable]
@@ -25,9 +27,11 @@ public class MissionMapOption
     [SerializeField] private string displayName;
     [SerializeField] private string description;
     [SerializeField, Min(0)] private int carriedSlots;
+    [SerializeField] private Texture2D preview;
     public string SceneName => sceneName;
     public string DisplayName => displayName;
     public string Description => description;
+    public Texture2D Preview => preview;
     public int CarriedSlots => carriedSlots > 0 ? Mathf.Min(carriedSlots, PlayerInventory.SlotCount) : PlayerInventory.SlotCount;
 }
 

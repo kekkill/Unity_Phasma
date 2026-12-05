@@ -4898,6 +4898,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fdfac176190b499faceb2c2aaa30f14e, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::JournalScreen
+  pageOpen: {fileID: 8300000, guid: ccfd1533aace53ac90c9172833d2dcca, type: 3}
+  pageTurn: {fileID: 8300000, guid: e4b123276e8c5561813e1ef4f0fb09fd, type: 3}
+  pencil: {fileID: 8300000, guid: f9b6685afd585a91beaa61dfe51154e6, type: 3}
 --- !u!1 &50030050
 GameObject:
   m_ObjectHideFlags: 0

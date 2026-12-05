@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -6,9 +7,9 @@ public sealed class MapLegendPreview : MonoBehaviour, IPointerEnterHandler, IPoi
 {
     private Text legend;
     private string preview;
-    private string selected;
+    private Func<string> selected;
 
-    public void Bind(Text label, string previewText, string selectedText)
+    public void Bind(Text label, string previewText, Func<string> selectedText)
     {
         legend = label;
         preview = previewText;
@@ -16,5 +17,5 @@ public sealed class MapLegendPreview : MonoBehaviour, IPointerEnterHandler, IPoi
     }
 
     public void OnPointerEnter(PointerEventData eventData) => legend.text = preview;
-    public void OnPointerExit(PointerEventData eventData) => legend.text = selected;
+    public void OnPointerExit(PointerEventData eventData) => legend.text = selected();
 }

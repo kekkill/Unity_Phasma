@@ -14,6 +14,7 @@ public class MainMenuScreen : MonoBehaviour
     private GameObject page;
     private CanvasGroup controls;
     private RectTransform content;
+    private RectTransform toolbar;
     private Text status;
     private HubPhone phone;
     private int CarriedSlots => map?.CarriedSlots ?? PlayerInventory.SlotCount;
@@ -47,7 +48,8 @@ public class MainMenuScreen : MonoBehaviour
         phone = source;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
-        if (catalog == null)
+        if (station == HubStation.StationKind.ExitDoor) ShowExit();
+        else if (catalog == null)
         {
             BeginPage("Не назначены настройки подготовки");
             MenuUi.Select(MenuUi.Button(content, "Закрыть", CloseToHub));
@@ -91,72 +93,107 @@ public class MainMenuScreen : MonoBehaviour
     private void BeginPage(string title)
     {
         if (page != null) { page.SetActive(false); Destroy(page); }
-        page = MenuUi.Create(transform, title, out content, out controls, isHub);
+        page = MenuUi.Create(transform, title, out content, out controls, out toolbar, isHub, false);
     }
+
+    private Button AddClose()
+    {
+        Button close = MenuUi.Button(toolbar, "Закрыть", CloseToHub);
+        MenuUi.Width(close.gameObject, 124);
+        return close;
+    }
+
     private void ShowHome()
     {
-        BeginPage("Phasma — расследование");
-        MenuUi.Label(content, "Найдите улики, определите призрака и вернитесь живым.");
+        BeginPage("PHASMA");
+        Texture2D photo = catalog?.Maps.FirstOrDefault(option => option.SceneName == "ArchiveInvestigation")?.Preview;
+        if (photo != null)
+        {
+            RectTransform artwork = MenuUi.Rect(content, "Фотография архивного дома");
+            MenuUi.Height(artwork.gameObject, 285f);
+            RawImage image = MenuUi.PutTexture(artwork, photo, new Color(0.86f, 0.87f, 0.80f));
+            image.uvRect = new Rect(0f, 0.13f, 1f, 0.72f);
+        }
         status = MenuUi.Label(content, "");
         MenuUi.Select(MenuUi.Button(content, "В штаб", () =>
             ReportLoad(MissionFlow.TryEnterHub(out string reason), reason)));
         MenuUi.Button(content, "Настройки", ShowSettings);
         if (!Application.isMobilePlatform) MenuUi.Button(content, "Выйти", Quit);
     }
-    private void ShowMapBoard(bool focusDifficulty = false)
+    private void ShowMapBoard()
     {
-        BeginPage("Доска карт");
-        MenuUi.Button(content, "Закрыть", CloseToHub);
-        string selectedLegend = map != null ? map.Description : "Выберите карту.";
-        Text legend = MenuUi.Label(content, selectedLegend, 20);
+        BeginPage("Объекты расследования");
+        AddClose();
+        bool wide = Screen.width >= Screen.height * 1.15f;
+        Transform mapCards = wide ? MenuUi.Row(content, 10f) : content;
+        var locations = new List<(MissionMapOption option, Button button)>();
+        var difficulties = new List<(MissionDifficultyProfile option, Button button)>();
+        Text legend = null;
+        Text briefing = null;
+        string SelectedLegend() => map?.Description ?? "Выберите объект.";
+        void Refresh()
+        {
+            foreach (var (option, button) in locations) MenuUi.Mark(button, map == option, option.DisplayName);
+            foreach (var (option, button) in difficulties) MenuUi.Mark(button, difficulty == option, option.DisplayName);
+            legend.text = SelectedLegend();
+            briefing.text = difficulty != null ? difficulty.Description : "";
+        }
+
         Button first = null;
         foreach (var option in catalog.Maps)
         {
-            var button = MenuUi.Button(content, (map == option ? "✓ " : "") + option.DisplayName,
-                () => { map = option; LimitCarriedEquipment(); ShowMapBoard(); });
-            button.gameObject.AddComponent<MapLegendPreview>().Bind(legend, option.Description, selectedLegend);
+            var button = MenuUi.PhotoCard(mapCards, option.DisplayName, option.Preview, wide ? 172f : 140f,
+                () => { map = option; LimitCarriedEquipment(); Refresh(); });
+            locations.Add((option, button));
             if (first == null || map == option) first = button;
         }
-        MenuUi.Label(content, "Сложность", 26);
+        legend = MenuUi.Label(content, "", 19);
+        foreach (var (option, button) in locations)
+            button.gameObject.AddComponent<MapLegendPreview>().Bind(legend, option.Description, SelectedLegend);
+        MenuUi.Label(content, "Сложность", 23);
+        Transform levels = wide ? MenuUi.Row(content) : content;
         foreach (var option in catalog.Difficulties)
         {
             if (option == null) continue;
-            var chosen = option;
-            var button = MenuUi.Button(content, (difficulty == option ? "✓ " : "") + option.DisplayName,
-                () => { difficulty = chosen; ShowMapBoard(true); });
-            if (focusDifficulty && difficulty == option) first = button;
+            var button = MenuUi.Button(levels, option.DisplayName, () => { difficulty = option; Refresh(); });
+            difficulties.Add((option, button));
         }
-        if (difficulty != null) MenuUi.Label(content, difficulty.Description, 20);
+        briefing = MenuUi.Label(content, "", 18);
+        Refresh();
         MenuUi.Select(first);
     }
 
     private void ShowEquipmentRack()
     {
-        BeginPage("Снаряжение с собой");
-        var close = MenuUi.Button(content, "Закрыть", CloseToHub);
-        Text count = MenuUi.Label(content, LoadoutMessage(), 20);
-        var toggles = new List<Toggle>();
+        BeginPage("Шкаф снаряжения");
+        var close = AddClose();
+        Text count = MenuUi.Label(content, LoadoutMessage(), 19);
+        var cards = new List<(MissionEquipmentOption option, Button button)>();
         void RefreshLoadout()
         {
             count.text = LoadoutMessage();
-            foreach (var row in toggles) row.interactable = row.isOn || equipment.Count < CarriedSlots;
+            foreach (var (option, button) in cards)
+            {
+                bool selected = equipment.Contains(option.Id);
+                button.interactable = selected || equipment.Count < CarriedSlots;
+                MenuUi.Mark(button, selected, option.DisplayName);
+                CanvasGroup group = button.GetComponent<CanvasGroup>();
+                group.alpha = button.interactable ? 1f : 0.55f;
+            }
         }
 
+        int columns = Screen.width >= Screen.height * 1.3f ? 4 : 2;
+        RectTransform row = null;
         foreach (var option in catalog.Equipment)
         {
-            EquipmentId id = option.Id;
-            Toggle toggle = null;
-            toggle = MenuUi.Toggle(content, option.DisplayName, equipment.Contains(id), value =>
+            if (cards.Count % columns == 0) row = MenuUi.Row(content);
+            var button = MenuUi.PhotoCard(row, option.DisplayName, option.Preview, 144f, () =>
             {
-                if (value && equipment.Count >= CarriedSlots)
-                {
-                    toggle.SetIsOnWithoutNotify(false);
-                    return;
-                }
-                if (value) equipment.Add(id); else equipment.Remove(id);
+                if (!equipment.Remove(option.Id) && equipment.Count < CarriedSlots) equipment.Add(option.Id);
                 RefreshLoadout();
             });
-            toggles.Add(toggle);
+            button.gameObject.AddComponent<CanvasGroup>();
+            cards.Add((option, button));
         }
         RefreshLoadout();
         MenuUi.Select(close);
@@ -165,13 +202,12 @@ public class MainMenuScreen : MonoBehaviour
     private void ShowLaunchTerminal()
     {
         BeginPage("Терминал выезда");
-        MenuUi.Button(content, "Закрыть", CloseToHub);
+        AddClose();
         MenuUi.Label(content, $"Карта: {map?.DisplayName ?? "—"}");
         MenuUi.Label(content, $"Сложность: {difficulty?.DisplayName ?? "—"}");
         string carried = string.Join(", ", catalog.Equipment.Where(option => equipment.Contains(option.Id))
             .Select(option => option.DisplayName));
         MenuUi.Label(content, $"С собой ({equipment.Count}/{CarriedSlots}): {(carried.Length > 0 ? carried : "—")}");
-        MenuUi.Label(content, "Одиночная игра  ·  Кооператив позже", 20);
         status = MenuUi.Label(content, "");
         var launch = MenuUi.Button(content, "Начать расследование", Launch);
         launch.interactable = map != null && difficulty != null;
@@ -182,6 +218,24 @@ public class MainMenuScreen : MonoBehaviour
             ReportLoad(MissionFlow.TryReturnToMenu(out string reason), reason);
         });
         MenuUi.Select(launch.interactable ? launch : null);
+    }
+
+    private void ShowExit()
+    {
+        BeginPage("Выход");
+        AddClose();
+        MenuUi.Label(content, Application.isMobilePlatform ? "Вернуться в главное меню?" : "Завершить игру?");
+        MenuUi.Select(MenuUi.Button(content, "Остаться в диспетчерской", CloseToHub));
+        if (!Application.isMobilePlatform) MenuUi.Button(content, "Выйти из игры", Quit);
+        else
+        {
+            status = MenuUi.Label(content, "");
+            MenuUi.Button(content, "В главное меню", () =>
+            {
+                MissionFlow.PreparationDraft = CreateRequest();
+                ReportLoad(MissionFlow.TryReturnToMenu(out string reason), reason);
+            });
+        }
     }
     private string LoadoutMessage() =>
         $"С собой: {equipment.Count}/{CarriedSlots}. Отмеченные предметы будут в инвентаре в начале миссии.";
