@@ -5007,6 +5007,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fdfac176190b499faceb2c2aaa30f14e, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::JournalScreen
+  viewCamera: {fileID: 330585545}
   pageOpen: {fileID: 8300000, guid: 43a9f46d4bfc4a7597e3cf33fc6f6d84, type: 3}
   pageTurn: {fileID: 8300000, guid: 43a9f46d4bfc4a7597e3cf33fc6f6d84, type: 3}
   pencil: {fileID: 8300000, guid: d19cfc4c276c4f76bb9b243979eab8dd, type: 3}
@@ -11167,7 +11168,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4eee8521cb345a5da30b46c449165338, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::GhostModelVisual
-  appearance: 2
+  appearance: 1
   izlomAppearance: {fileID: 11400000, guid: 27d512ab6851478da7b277cfb91023b4, type: 2}
   skin: {fileID: 2100000, guid: f4d3ea2cb38753b3b26a3ba13d1229eb, type: 2}
   clothes: {fileID: 2100000, guid: 3d1138ea4357544a8213adf6008f11cf, type: 2}

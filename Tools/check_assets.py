@@ -66,6 +66,10 @@ for scene in ['Prototype', 'RoomSearchPrototype', 'ArchiveInvestigation', 'Archi
     components = [obj['MonoBehaviour'] for obj in objects.values() if 'MonoBehaviour' in obj]
     [journal_screen] = [data for data in components if
         data.get('m_EditorClassIdentifier') == 'Assembly-CSharp::JournalScreen']
+    assert journal_screen['viewCamera'] == {'fileID': 330585545}
+    [scene_visual] = [data for data in components if
+        data.get('m_EditorClassIdentifier') == 'Assembly-CSharp::GhostModelVisual']
+    assert scene_visual['appearance'] == 1
     for field, name in [('pageOpen', 'JournalPageImmediate'), ('pageTurn', 'JournalPageImmediate'), ('pencil', 'JournalPencilImmediate')]:
         cue = journal_screen[field]
         assert cue['fileID'] == 8300000 and guids[cue['guid']] == assets / f'Audio/ArchiveDecember/{name}.wav.meta'
@@ -490,7 +494,7 @@ for path in ghost_fbx:
     assert path.with_suffix('.fbx.meta').exists()
 print('Archive ghost attachment, five imported materials and six FBX assets passed.')
 
-assert ghost_visual['appearance'] == 2, 'Archive should select an appearance per run.'
+assert ghost_visual['appearance'] == 1, 'All missions should use the current Izlom model.'
 izlom_assets = assets / 'Izlom'
 appearance_ref = ghost_visual['izlomAppearance']
 appearance_path = izlom_assets / 'IzlomAppearance.asset'
@@ -498,11 +502,11 @@ assert appearance_ref['fileID'] == 11400000
 assert guids[appearance_ref['guid']] == appearance_path.with_suffix('.asset.meta')
 appearance = yaml.safe_load(appearance_path.read_text().split('\n', 3)[3])['MonoBehaviour']
 assert guids[appearance['m_Script']['guid']] == assets / 'Scripts/Ghost/GhostAppearance.cs.meta'
-assert appearance['modelResource'] == 'Izlom/Izlom' and appearance['walkSpeed'] == 0.6 and appearance['chaseSpeed'] == 1.6
+assert appearance['modelResource'] == 'Izlom/Izlom' and appearance['walkSpeed'] == 1.1 and appearance['chaseSpeed'] == 1.95
 model = izlom_assets / 'Resources' / f"{appearance['modelResource']}.fbx"
 izlom_fbx = model.read_bytes()
 assert izlom_fbx.startswith(b'Kaydara FBX Binary'), model
-assert all(take in izlom_fbx for take in (b'|Idle', b'|Walk_InPlace', b'|Chase_InPlace'))
+assert all(take in izlom_fbx for take in (b'|Idle', b'|Walk_InPlace', b'|Chase_InPlace', b'|Grab_Lift', b'|Grab_Impact', b'Grip_R'))
 assert model.with_suffix('.fbx.meta').is_file()
 material = izlom_assets / 'IzlomSurface.mat'
 assert appearance['material']['fileID'] == 2100000

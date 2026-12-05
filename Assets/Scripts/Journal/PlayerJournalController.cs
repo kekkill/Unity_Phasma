@@ -12,6 +12,8 @@ public class PlayerJournalController : MonoBehaviour
     private CursorLockMode previousLock;
     private bool previousVisibility;
     public bool IsOpen { get; private set; }
+    internal bool CanAnimate => isActiveAndEnabled && CanUseJournal();
+    public event System.Action ImmediateClose;
     private void Awake()
     {
         input = GetComponent<PlayerInputReader>();
@@ -23,12 +25,12 @@ public class PlayerJournalController : MonoBehaviour
     private void OnDisable()
     {
         if (life != null) life.Died -= OnDied;
-        Close();
+        CloseImmediately();
     }
-    private void OnDied(PlayerLifeState _) { Close(); }
+    private void OnDied(PlayerLifeState _) { CloseImmediately(); }
     private void Update()
     {
-        if (!CanUseJournal()) { Close(); return; }
+        if (!CanUseJournal()) { if (IsOpen) CloseImmediately(); return; }
         if (IsOpen && input.CloseJournalPressedThisFrame) Close();
         else if (input.JournalPressedThisFrame) { if (IsOpen) Close(); else Open(); }
     }
@@ -36,6 +38,7 @@ public class PlayerJournalController : MonoBehaviour
     {
         if (!isActiveAndEnabled || !CanUseJournal()) return false;
         if (IsOpen) return true;
+        if (input.HasGameplayBlockers) return false;
         if (journal.Catalog == null || !journal.Catalog.TryValidate(out _))
         {
             Debug.LogWarning("Assign a valid Journal Catalog to this player's JournalState.", this);
@@ -65,6 +68,12 @@ public class PlayerJournalController : MonoBehaviour
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
+    }
+
+    internal void CloseImmediately()
+    {
+        Close();
+        ImmediateClose?.Invoke();
     }
 
     private bool CanUseJournal() =>

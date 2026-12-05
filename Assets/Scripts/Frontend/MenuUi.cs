@@ -21,27 +21,34 @@ public static class MenuUi
         => Create(owner, title, out content, out controls, out _, dispatchOverlay, false);
 
     internal static GameObject Create(Transform owner, string title, out RectTransform content, out CanvasGroup controls,
-        out RectTransform toolbar, bool dispatchOverlay, bool notebook)
+        out RectTransform toolbar, bool dispatchOverlay, bool notebook, Camera pageCamera = null)
     {
         EnsureEventSystem();
         var root = new GameObject(title, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(CanvasGroup));
         root.transform.SetParent(owner, false);
-        root.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-        root.GetComponent<Canvas>().sortingOrder = notebook ? 190 : 200;
+        var canvas = root.GetComponent<Canvas>();
+        canvas.renderMode = pageCamera == null ? RenderMode.ScreenSpaceOverlay : RenderMode.WorldSpace;
+        canvas.worldCamera = pageCamera;
+        canvas.sortingOrder = notebook ? 190 : 200;
         var scaler = root.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1280, 720);
         scaler.matchWidthOrHeight = 0.5f;
         controls = root.GetComponent<CanvasGroup>();
-        Image background = Image(root.transform, "Background", new Color(0.026f, 0.031f, 0.028f, dispatchOverlay ? 0.75f : 0.98f));
-        Stretch(background.rectTransform);
-        if (!dispatchOverlay) PutTexture(background.transform, Cover, new Color(0.45f, 0.48f, 0.43f));
         RectTransform safe = Rect(root.transform, "Safe area");
-        safe.gameObject.AddComponent<MenuSafeArea>();
+        if (pageCamera == null)
+        {
+            Image background = Image(root.transform, "Background", new Color(0.026f, 0.031f, 0.028f, dispatchOverlay ? 0.75f : 0.98f));
+            background.transform.SetAsFirstSibling();
+            Stretch(background.rectTransform);
+            if (!dispatchOverlay) PutTexture(background.transform, Cover, new Color(0.45f, 0.48f, 0.43f));
+            safe.gameObject.AddComponent<MenuSafeArea>();
+        }
+        else Stretch(safe);
         RectTransform frame = Rect(safe, "Panel");
         float margin = Screen.width >= Screen.height * 1.5f ? (notebook ? 0.08f : 0.15f) : 0.035f;
-        frame.anchorMin = new Vector2(margin, 0.04f);
-        frame.anchorMax = new Vector2(1f - margin, 0.96f);
+        frame.anchorMin = pageCamera == null ? new Vector2(margin, 0.04f) : Vector2.zero;
+        frame.anchorMax = pageCamera == null ? new Vector2(1f - margin, 0.96f) : Vector2.one;
         frame.offsetMin = frame.offsetMax = Vector2.zero;
         var caseImage = Image(frame, notebook ? "Переплёт" : "Корпус", notebook ? new Color(0.22f, 0.11f, 0.075f) : Brass);
         Stretch(caseImage.rectTransform);

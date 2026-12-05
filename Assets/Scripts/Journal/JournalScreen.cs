@@ -9,6 +9,7 @@ public class JournalScreen : MonoBehaviour
     [SerializeField] private AudioClip pageOpen;
     [SerializeField] private AudioClip pageTurn;
     [SerializeField] private AudioClip pencil;
+    [SerializeField] private Camera viewCamera;
 
     private enum Page { Evidence, Behaviour, Types }
 
@@ -30,37 +31,91 @@ public class JournalScreen : MonoBehaviour
     private CanvasGroup turnGroup;
     private Coroutine turn;
     private AudioSource paperAudio;
+    private PlayerInputReader input;
+    private JournalBookVisual physicalBook;
+    private CanvasGroup pageControls;
+    private float bookAmount;
+    private bool previousOpen;
     private Page page;
     private Text matchCount, conclusion;
     private Button[] bookmarks;
     private readonly List<(Button button, JournalGhostEntry entry)> candidates = new();
     private readonly List<System.Action> refreshMarks = new();
-    private bool IsWide => Screen.width >= Screen.height * 1.3f;
+    private bool IsWide => physicalBook != null || Screen.width >= Screen.height * 1.3f;
 
     private void Awake()
     {
         controller = GetComponent<PlayerJournalController>();
         journal = GetComponent<JournalState>();
+        input = GetComponent<PlayerInputReader>();
     }
 
-    private void OnEnable() => journal.Changed += OnNotesChanged;
+    private void OnEnable()
+    {
+        journal.Changed += OnNotesChanged;
+        controller.ImmediateClose += Hide;
+    }
 
     private void OnDisable()
     {
         journal.Changed -= OnNotesChanged;
-        Hide(false);
+        controller.ImmediateClose -= Hide;
+        Hide();
     }
 
     private void Update()
     {
-        bool open = controller.isActiveAndEnabled && controller.IsOpen && journal.Catalog != null;
+        if (!controller.CanAnimate || (viewCamera != null && !viewCamera.isActiveAndEnabled))
+        {
+            if (controller.IsOpen || book != null) controller.CloseImmediately();
+            return;
+        }
+        bool open = controller.IsOpen && journal.Catalog != null;
         if (open && book == null) Show();
-        else if (!open && book != null) Hide(true);
+        if (book == null) return;
+        if (open != previousOpen)
+        {
+            previousOpen = open;
+            if (!open)
+            {
+                StopTurn();
+                Play(pageOpen, SoundCue.MapPageClick, 0.38f);
+            }
+        }
+        if (physicalBook == null)
+        {
+            if (!open) Hide();
+            return;
+        }
+        bookAmount = Mathf.MoveTowards(bookAmount, open ? 1f : 0f, Time.unscaledDeltaTime / (open ? 0.55f : 0.43f));
+        if (!open && bookAmount <= 0f)
+        {
+            Hide();
+            return;
+        }
+        physicalBook.Pose(bookAmount);
+        pageControls.alpha = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.88f, 1f, bookAmount));
+        bool readable = open && bookAmount >= 1f;
+        if (readable && !pageControls.interactable) MenuUi.Select(bookmarks[(int)page]);
+        pageControls.interactable = pageControls.blocksRaycasts = readable;
     }
 
     private void Show()
     {
-        book = MenuUi.Create(transform, "Полевой журнал", out content, out _, out tabs, true, true);
+        previousOpen = true;
+        if (viewCamera != null)
+        {
+            physicalBook = new JournalBookVisual(viewCamera, GetComponent<PlayerBodyVisual>());
+            input.SetGameplayBlocked(this, true); // Keep the hands and camera steady while the journal is stowed.
+        }
+        book = MenuUi.Create(physicalBook?.Pages ?? transform, "Полевой журнал", out content, out pageControls,
+            out tabs, true, true, physicalBook != null ? viewCamera : null);
+        if (physicalBook != null)
+        {
+            physicalBook.AttachPageCanvas(book);
+            pageControls.alpha = 0f;
+            pageControls.interactable = pageControls.blocksRaycasts = false;
+        }
         bookmarks = new[] {
             MenuUi.Button(tabs, "Улики", () => OpenPage(Page.Evidence)),
             MenuUi.Button(tabs, "Поведение", () => OpenPage(Page.Behaviour)),
@@ -70,45 +125,56 @@ public class JournalScreen : MonoBehaviour
         foreach (Button tab in bookmarks) MenuUi.Height(tab.gameObject, 58);
         MenuUi.Height(close.gameObject, 58);
         BuildSpread();
-        MenuUi.Select(bookmarks[(int)page]);
+        if (physicalBook == null) MenuUi.Select(bookmarks[(int)page]);
         Play(pageOpen, SoundCue.MapPageClick, 0.52f);
     }
 
-    private void Hide(bool sound)
+    private void StopTurn()
     {
-        if (book == null) return;
         if (turn != null) StopCoroutine(turn);
         turn = null;
+        physicalBook?.Turn(1f);
+    }
+
+    private void Hide()
+    {
+        if (book == null) return;
+        StopTurn();
         book.SetActive(false);
-        Destroy(book);
+        if (physicalBook == null) Destroy(book);
+        else physicalBook.Dispose();
         book = null;
-        if (sound && controller.isActiveAndEnabled) Play(pageOpen, SoundCue.MapPageClick, 0.38f);
+        physicalBook = null;
+        bookAmount = 0f;
+        input.SetGameplayBlocked(this, false);
     }
 
     private void OpenPage(Page destination)
     {
-        if (destination == page) return;
-        page = destination;
-        if (turn != null) StopCoroutine(turn);
+        if (destination == page || turn != null) return;
         Play(pageTurn, SoundCue.MapPageClick, 0.58f);
-        BuildSpread();
-        turn = StartCoroutine(TurnPage());
+        turn = StartCoroutine(TurnPage(destination));
     }
 
-    private IEnumerator TurnPage()
+    private IEnumerator TurnPage(Page destination)
     {
         turnGroup.interactable = false;
-        const float duration = 0.21f;
+        const float duration = 0.29f;
         for (float time = 0f; time < duration; time += Time.unscaledDeltaTime)
         {
-            float t = Mathf.SmoothStep(0f, 1f, time / duration);
-            turnGroup.alpha = Mathf.Lerp(0.35f, 1f, t);
-            turnGroup.transform.localScale = new Vector3(Mathf.Lerp(0.91f, 1f, t), 1f, 1f);
+            float t = time / duration;
+            physicalBook?.Turn(t);
+            if (t >= 0.5f && page != destination)
+            {
+                page = destination;
+                BuildSpread();
+                turnGroup.interactable = false;
+            }
             yield return null;
         }
-        turnGroup.alpha = 1f;
-        turnGroup.transform.localScale = Vector3.one;
+        if (page != destination) { page = destination; BuildSpread(); }
         turnGroup.interactable = true;
+        physicalBook?.Turn(1f);
         turn = null;
     }
 
@@ -225,14 +291,16 @@ public class JournalScreen : MonoBehaviour
             Button button = MenuUi.Button(row, title, () => select(value));
             MenuUi.Height(button.gameObject, 34f);
             var text = button.GetComponentInChildren<Text>();
+            text.font = MenuUi.NotebookFont;
             text.fontSize = 15;
             var fill = (Image)button.targetGraphic;
             refreshMarks.Add(() =>
             {
                 bool active = current() == value;
-                fill.color = active ? (value == 2 && !stacked ? MenuUi.Rust : GreenInk) : new Color(0.83f, 0.75f, 0.61f);
-                text.color = active ? MenuUi.TextColor : MenuUi.Ink;
-                text.text = active ? "✓ " + title : title;
+                fill.color = active ? new Color(0.73f, 0.60f, 0.43f, 0.75f) : new Color(0.85f, 0.75f, 0.58f, 0.24f);
+                text.color = active && value == 2 && !stacked ? MenuUi.Rust : MenuUi.Ink;
+                text.fontStyle = active ? FontStyle.Bold : FontStyle.Normal;
+                text.text = (active ? (value == 2 && !stacked ? "× " : "✓ ") : "· ") + title;
             });
         }
     }
@@ -255,9 +323,11 @@ public class JournalScreen : MonoBehaviour
             if (compatible) remaining++;
             button.interactable = compatible;
             var fill = (Image)button.targetGraphic;
-            fill.color = compatible ? (chosen ? MenuUi.Rust : GreenInk) : new Color(0.65f, 0.58f, 0.47f);
+            fill.color = chosen && compatible ? new Color(0.76f, 0.57f, 0.37f, 0.80f)
+                : new Color(0.81f, 0.72f, 0.57f, compatible ? 0.47f : 0.16f);
             var name = button.GetComponentInChildren<Text>();
-            name.color = compatible ? MenuUi.TextColor : Faded;
+            name.font = MenuUi.NotebookFont;
+            name.color = compatible ? MenuUi.Ink : Faded;
             name.text = (chosen ? "✓ " : compatible ? "" : "× ") + entry.DisplayName;
         }
         matchCount.text = $"Подходят · {remaining} из {candidates.Count}";

@@ -8,7 +8,7 @@ internal sealed class PhasmaGhostModelImport : AssetPostprocessor
     private const string IzlomModel = "Assets/Izlom/Resources/Izlom/Izlom.fbx";
     private const string InvestigatorModel = "Assets/PhasmaInvestigator/Resources/PhasmaInvestigator/Phasma_Investigator.fbx";
 
-    public override uint GetVersion() => 3;
+    public override uint GetVersion() => 4;
 
     private void OnPreprocessModel()
     {
@@ -19,6 +19,7 @@ internal sealed class PhasmaGhostModelImport : AssetPostprocessor
         importer.animationType = ModelImporterAnimationType.Generic;
         importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
         importer.preserveHierarchy = true;
+        if (IsIzlom) importer.optimizeGameObjects = false;
         importer.importAnimation = IsIzlom || IsSkrutkaClip || isInvestigator;
         importer.materialImportMode = isInvestigator ? ModelImporterMaterialImportMode.ImportStandard : ModelImporterMaterialImportMode.None;
         importer.addCollider = false;
@@ -30,7 +31,9 @@ internal sealed class PhasmaGhostModelImport : AssetPostprocessor
     {
         if (!IsSkrutkaClip && !IsIzlom) return;
         var settings = AnimationUtility.GetAnimationClipSettings(clip);
-        settings.loopTime = true;
+        settings.loopTime = !IsIzlom ||
+            !(clip.name.EndsWith("Grab_Lift", StringComparison.Ordinal) ||
+              clip.name.EndsWith("Grab_Impact", StringComparison.Ordinal));
         AnimationUtility.SetAnimationClipSettings(clip, settings);
     }
 

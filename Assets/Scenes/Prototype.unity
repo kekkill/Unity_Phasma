@@ -1066,6 +1066,7 @@ GameObject:
   - component: {fileID: 513613272}
   - component: {fileID: 513613273}
   - component: {fileID: 513613275}
+  - component: {fileID: 75500520}
   m_Layer: 0
   m_Name: Ghost
   m_TagString: Untagged
@@ -1619,6 +1620,7 @@ GameObject:
   - component: {fileID: 1277915030}
   - component: {fileID: 1277915031}
   - component: {fileID: 1277915032}
+  - component: {fileID: 1277915039}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -4282,6 +4284,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1a8d97bb91be44d58ef1453ab10e7efa, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerDeathPresentation
+  attackView: {fileID: 429397481}
+  neckSnap: {fileID: 8300000, guid: 538a9082204d459d8d2091237ede7f48, type: 3}
+  caughtBreath: {fileID: 8300000, guid: c5fe052f8c2b5218b6a0fe2b1d5fd0b1, type: 3}
   controlsToDisable:
   - {fileID: 1277915013}
   - {fileID: 1277915014}
@@ -4499,6 +4504,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fdfac176190b499faceb2c2aaa30f14e, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::JournalScreen
+  viewCamera: {fileID: 330585545}
   pageOpen: {fileID: 8300000, guid: 43a9f46d4bfc4a7597e3cf33fc6f6d84, type: 3}
   pageTurn: {fileID: 8300000, guid: 43a9f46d4bfc4a7597e3cf33fc6f6d84, type: 3}
   pencil: {fileID: 8300000, guid: d19cfc4c276c4f76bb9b243979eab8dd, type: 3}
@@ -4533,36 +4539,6 @@ MonoBehaviour:
   stepsPerContact: 6
   stepDistance: 0.35
   lifetime: 30
---- !u!1660057539 &9223372036854775807
-SceneRoots:
-  m_ObjectHideFlags: 0
-  m_Roots:
-  - {fileID: 410087041}
-  - {fileID: 832575519}
-  - {fileID: 1971981891}
-  - {fileID: 2127530396}
-  - {fileID: 1277915012}
-  - {fileID: 633607404}
-  - {fileID: 390857278}
-  - {fileID: 2017521004}
-  - {fileID: 561898581}
-  - {fileID: 705729582}
-  - {fileID: 1988192543}
-  - {fileID: 1314804769}
-  - {fileID: 2097593007}
-  - {fileID: 513613255}
-  - {fileID: 1723003171}
-  - {fileID: 7090215449957002362}
-  - {fileID: 277929992}
-  - {fileID: 924622242593276110}
-  - {fileID: 1964078701}
-  - {fileID: 1944482483}
-  - {fileID: 2107965716}
-  - {fileID: 331973601}
-  - {fileID: 50010001}
-  - {fileID: 50020001}
-  - {fileID: 60010003}
-  - {fileID: 60010005}
 --- !u!114 &1277915030
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5356,3 +5332,65 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dc6cbc5de51e410c938b28d91c3a4108, type: 3}
   m_Name: ''
   m_EditorClassIdentifier: Assembly-CSharp::ItemAudio
+--- !u!114 &75500520
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 513613253}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4eee8521cb345a5da30b46c449165338, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::GhostModelVisual
+  appearance: 1
+  izlomAppearance: {fileID: 11400000, guid: 27d512ab6851478da7b277cfb91023b4, type: 2}
+  skin: {fileID: 2100000, guid: f4d3ea2cb38753b3b26a3ba13d1229eb, type: 2}
+  clothes: {fileID: 2100000, guid: 3d1138ea4357544a8213adf6008f11cf, type: 2}
+  shoes: {fileID: 2100000, guid: 3c35461732de56be8db9da4065a68537, type: 2}
+  eyes: {fileID: 2100000, guid: b9fe576211c85db49f93e7c0a76a8afb, type: 2}
+  hair: {fileID: 2100000, guid: 957ab04b82df596f9a8e24c5871f4881, type: 2}
+--- !u!114 &1277915039
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1277915010}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a22cbbb7a26476e87601db042503bba, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerBodyVisual
+  viewCamera: {fileID: 330585545}
+--- !u!1660057539 &9223372036854775807
+SceneRoots:
+  m_ObjectHideFlags: 0
+  m_Roots:
+  - {fileID: 410087041}
+  - {fileID: 832575519}
+  - {fileID: 1971981891}
+  - {fileID: 2127530396}
+  - {fileID: 1277915012}
+  - {fileID: 633607404}
+  - {fileID: 390857278}
+  - {fileID: 2017521004}
+  - {fileID: 561898581}
+  - {fileID: 705729582}
+  - {fileID: 1988192543}
+  - {fileID: 1314804769}
+  - {fileID: 2097593007}
+  - {fileID: 513613255}
+  - {fileID: 1723003171}
+  - {fileID: 7090215449957002362}
+  - {fileID: 277929992}
+  - {fileID: 924622242593276110}
+  - {fileID: 1964078701}
+  - {fileID: 1944482483}
+  - {fileID: 2107965716}
+  - {fileID: 331973601}
+  - {fileID: 50010001}
+  - {fileID: 50020001}
+  - {fileID: 60010003}
+  - {fileID: 60010005}

@@ -56,6 +56,8 @@ public sealed class PlayerBodyVisual : MonoBehaviour
     private int headLayer;
     private Transform leftHandle, rightHandle;
     private float handleReach;
+    private Transform journalLeft, journalRight;
+    private float journalReach;
     private bool thresholdStep, stepAnchored;
     private Vector3 supportAnkle, steppingAnkle, thresholdToe;
     private float thresholdStepProgress, thresholdStepBlend;
@@ -65,6 +67,13 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         leftHandle = left;
         rightHandle = right;
         handleReach = Mathf.Clamp01(reach);
+    }
+
+    internal void HoldJournal(Transform left, Transform right, float reach)
+    {
+        journalLeft = left;
+        journalRight = right;
+        journalReach = Mathf.Clamp01(reach);
     }
 
     public void PoseThresholdStep(Vector3 nextFoot, float progress, float blend)
@@ -199,15 +208,17 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         Vector3 armSwing = Vector3.zero;
         if (thresholdStep) AnimateThresholdStep();
         else armSwing = AnimateGait(posture, out gripSway, out gripAngles);
-        if (handleReach > 0f && leftHandle != null && rightHandle != null)
+        bool holdingJournal = journalReach > 0f && journalLeft != null && journalRight != null;
+        if (holdingJournal || (handleReach > 0f && leftHandle != null && rightHandle != null))
         {
+            float reach = holdingJournal ? journalReach : handleReach;
             if (item != null && hiddenItemRenderers == null) HideItemRendering(item);
-            ReachHandle(leftArm, leftPalmBasis, leftWristRest, leftHandle, posture);
-            ReachHandle(rightArm, rightPalmBasis, rightWristRest, rightHandle, posture);
+            ReachHandle(leftArm, leftPalmBasis, leftWristRest, holdingJournal ? journalLeft : leftHandle, posture, reach);
+            ReachHandle(rightArm, rightPalmBasis, rightWristRest, holdingJournal ? journalRight : rightHandle, posture, reach);
             foreach (var (bone, rest) in leftFingers)
-                bone.localRotation = Quaternion.Slerp(bone.localRotation, rest, handleReach * 0.62f);
+                bone.localRotation = Quaternion.Slerp(bone.localRotation, rest, reach * 0.62f);
             foreach (var (bone, rest, _) in fingers)
-                bone.localRotation = Quaternion.Slerp(bone.localRotation, rest, handleReach * 0.62f);
+                bone.localRotation = Quaternion.Slerp(bone.localRotation, rest, reach * 0.62f);
             return;
         }
         RestoreItemRendering();
@@ -428,15 +439,15 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         SetWrist(arm, palmBasis.Value, wristRest, knuckles, outside + transform.up * 0.18f);
     }
 
-    private void ReachHandle(Limb arm, Quaternion? palmBasis, Quaternion wristRest, Transform handle, float posture)
+    private void ReachHandle(Limb arm, Quaternion? palmBasis, Quaternion wristRest, Transform handle, float posture, float reach)
     {
         if (!palmBasis.HasValue) return;
         RelaxArm(arm, palmBasis, wristRest, posture, Vector3.zero);
         Vector3 towardHandle = -handle.forward;
         Vector3 wristTarget = handle.position - towardHandle * 0.055f;
-        MoveLimb(arm, Vector3.Lerp(arm.End.position, wristTarget, handleReach), ElbowDirection(arm));
-        Vector3 wristForward = Vector3.Slerp(arm.End.position - arm.Lower.position, towardHandle, handleReach);
-        Vector3 backOfHand = Vector3.Slerp(transform.up, handle.up, handleReach) + Outward(arm) * 0.22f;
+        MoveLimb(arm, Vector3.Lerp(arm.End.position, wristTarget, reach), ElbowDirection(arm));
+        Vector3 wristForward = Vector3.Slerp(arm.End.position - arm.Lower.position, towardHandle, reach);
+        Vector3 backOfHand = Vector3.Slerp(transform.up, handle.up, reach) + Outward(arm) * 0.22f;
         SetWrist(arm, palmBasis.Value, wristRest, wristForward, backOfHand);
     }
 

@@ -12,6 +12,10 @@ Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phone
 
 ## Current batch
 
+The four playable scenes use the Izlom delivery from intake `0526768`. The current model and material GUIDs resolve to the new rig and textures. The five FBX takes include a two-part grab, timed to the Grip_R socket. The approach aligns the visual rig, while the player camera stays back and the capsule moves vertically under collision. Evidence and behaviour still come from the selected ghost profile.
+
+The journal opens a physical cover in front of the gameplay camera with the existing investigator hand rig. Its interactive spread is a world-space Canvas on the paper, and a separate leaf animates tab changes. Input stays blocked until the book is stowed. A fatal attack or camera handoff closes it immediately. The dispatch board uses the uploaded pushpin mesh and a red crop of the rope atlas. Unity Play Mode remains necessary to verify the view and interactions.
+
 The dispatch board heading clears the top rail. Thread uses a fibre texture and the pins have round metal heads. The rack and cases use a tileable powder-coat material, and the task light is neutral. The hub imports the pendant from the intake's modular house collection, plays the intake music on a dedicated loop, and uses the existing distance-based footsteps. Journal cues use the intake page flip and a trimmed pencil cue with immediate onset.
 
 The mission transition covers async scene activation before releasing the car intro. Both Archive scenes use a modelled car with painted bodywork, trimmed interior, paired dipped headlights and the existing driver rig. Archive fluorescent fixtures use a broad strip cookie and the workroom diffuser is positioned below its housing. Play Mode is needed to verify the reported cyan frame, lighting and audio balance.

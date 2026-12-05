@@ -39,6 +39,13 @@ public sealed class GhostModelVisual : MonoBehaviour
     private AnimationMixerPlayable mixer;
     private AnimationClipPlayable walk;
     private AnimationClipPlayable chase;
+    private AnimationClipPlayable grabLift, grabImpact;
+    private AnimationClip liftClip, impactClip;
+    private Transform gripSocket, headBone;
+    private Animator modelAnimator;
+    private bool authoredAttack;
+    private int liftSlot = -1, impactSlot = -1;
+    private Vector3 stagingOrigin, stagingOffset;
     private float walkClipSpeed;
     private float chaseClipSpeed;
     private float walkRate = 1f;
@@ -95,6 +102,8 @@ public sealed class GhostModelVisual : MonoBehaviour
             if (clip.name.EndsWith("Idle", StringComparison.Ordinal)) idleClip = clip;
             if (clip.name.EndsWith("Walk_InPlace", StringComparison.Ordinal)) walkClip = clip;
             if (clip.name.EndsWith("Chase_InPlace", StringComparison.Ordinal)) chaseClip = clip;
+            if (clip.name.EndsWith("Grab_Lift", StringComparison.Ordinal)) liftClip = clip;
+            if (clip.name.EndsWith("Grab_Impact", StringComparison.Ordinal)) impactClip = clip;
         }
 
         if (idleClip == null || walkClip == null) return false;
@@ -124,20 +133,34 @@ public sealed class GhostModelVisual : MonoBehaviour
         leftUpperArm = FindBone("LeftArm", "UpperArm.L");
         leftForearm = FindBone("LeftForeArm", "Forearm.L");
         leftHand = FindBone("LeftHand", "Hand.L");
+        gripSocket = FindBone("Grip_R", "Grip_R");
+        headBone = FindBone("Head", "Head");
         walkClipSpeed = Mathf.Max(0.01f, authoredWalkSpeed);
         chaseClipSpeed = Mathf.Max(0.01f, authoredChaseSpeed);
 
         if (!instance.TryGetComponent(out Animator animator))
             animator = instance.AddComponent<Animator>();
+        modelAnimator = animator;
         animator.applyRootMotion = false;
         animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
 
         graph = PlayableGraph.Create("Phasma Ghost Locomotion");
         graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
-        mixer = AnimationMixerPlayable.Create(graph, chaseClip != null ? 3 : 2);
+        int locomotionSlots = chaseClip != null ? 3 : 2;
+        bool hasGrab = liftClip != null && impactClip != null && gripSocket != null;
+        mixer = AnimationMixerPlayable.Create(graph, locomotionSlots + (hasGrab ? 2 : 0));
         Mix(idleClip, 0);
         walk = Mix(walkClip, 1);
         if (chaseClip != null) chase = Mix(chaseClip, 2);
+        if (hasGrab)
+        {
+            liftSlot = locomotionSlots;
+            impactSlot = locomotionSlots + 1;
+            grabLift = Mix(liftClip, liftSlot);
+            grabImpact = Mix(impactClip, impactSlot);
+            grabLift.SetSpeed(0);
+            grabImpact.SetSpeed(0);
+        }
         mixer.SetInputWeight(0, 1f);
         var output = AnimationPlayableOutput.Create(graph, "Ghost bones", animator);
         output.SetSourcePlayable(mixer);
@@ -160,7 +183,7 @@ public sealed class GhostModelVisual : MonoBehaviour
 
     private void Update()
     {
-        if (!graph.IsValid()) return;
+        if (!graph.IsValid() || authoredAttack) return;
         Vector3 velocity = agent.enabled && agent.isOnNavMesh ? agent.velocity : Vector3.zero;
         velocity.y = 0f;
         float speed = velocity.magnitude;
@@ -213,7 +236,55 @@ public sealed class GhostModelVisual : MonoBehaviour
     internal void ClearAttackPose()
     {
         attackReach = 0f;
+        if (authoredAttack)
+        {
+            authoredAttack = false;
+            instance.transform.localPosition = stagingOrigin;
+            modelAnimator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+            mixer.SetInputWeight(liftSlot, 0f);
+            mixer.SetInputWeight(impactSlot, 0f);
+            mixer.SetInputWeight(0, 1f);
+        }
         if (instance != null) instance.transform.localRotation = Quaternion.identity;
+    }
+
+    internal bool TryBeginGrab(Vector3 target, float contactTime, out Vector3 gripAtContact)
+    {
+        gripAtContact = default;
+        if (!graph.IsValid() || liftSlot < 0 || !isActiveAndEnabled) return false;
+        Transform visual = instance.transform;
+        Vector3 facing = Vector3.ProjectOnPlane(target - visual.position, Vector3.up);
+        if (facing.sqrMagnitude < 0.0001f) return false;
+
+        authoredAttack = true;
+        stagingOrigin = visual.localPosition;
+        visual.rotation = Quaternion.LookRotation(facing);
+        modelAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        SampleGrab(grabLift, liftSlot, contactTime);
+        gripAtContact = gripSocket.position;
+        // Move only the render rig. Navigation keeps its authoritative position throughout the attack.
+        stagingOffset = Vector3.ClampMagnitude(Vector3.ProjectOnPlane(target - gripAtContact, Vector3.up), 0.67f);
+        gripAtContact += stagingOffset;
+        SampleGrab(grabLift, liftSlot, 0f);
+        return true;
+    }
+
+    internal void PoseGrab(float time, float contactTime, out Vector3 grip, out Vector3 gaze)
+    {
+        instance.transform.position = transform.TransformPoint(stagingOrigin) +
+            stagingOffset * Mathf.SmoothStep(0f, 1f, time / contactTime);
+        if (time < liftClip.length) SampleGrab(grabLift, liftSlot, time);
+        else SampleGrab(grabImpact, impactSlot, Mathf.Min(time - liftClip.length, impactClip.length));
+        grip = gripSocket.position;
+        gaze = headBone != null ? headBone.position : instance.transform.position + Vector3.up * 1.35f;
+    }
+
+    private void SampleGrab(AnimationClipPlayable playable, int activeSlot, float time)
+    {
+        for (int i = 0; i < mixer.GetInputCount(); i++)
+            mixer.SetInputWeight(i, i == activeSlot ? 1f : 0f);
+        playable.SetTime(time);
+        graph.Evaluate(0f);
     }
 
     private void LateUpdate()

@@ -45,7 +45,7 @@ public class PlayerDeathPresentation : MonoBehaviour
 
         playing = true;
         input.SetGameplayBlocked(this, true);
-        if (TryGetComponent(out PlayerJournalController journal)) journal.Close();
+        if (TryGetComponent(out PlayerJournalController journal)) journal.CloseImmediately();
         if (TryGetComponent(out PlayerItemPlacement placement)) placement.Cancel();
         if (TryGetComponent(out movement))
         {
@@ -80,6 +80,13 @@ public class PlayerDeathPresentation : MonoBehaviour
         attackLight.range = 2.2f;
         attackLight.shadows = LightShadows.None;
         Quaternion startFacing = attackView.rotation;
+        if (grab && attackerVisual != null &&
+            attackerVisual.TryBeginGrab(attackView.position - Vector3.up * 0.23f, GrabContact, out Vector3 gripAtContact))
+        {
+            yield return PlayAuthoredGrab(body, startFacing, gripAtContact);
+            if (playing) CompleteAttack();
+            yield break;
+        }
         Vector3 attackPosition = attacker != null ? attacker.position : attackView.position + transform.forward;
         Vector3 startPosition = transform.position;
         Vector3 closing = Vector3.ProjectOnPlane(attackPosition - startPosition, Vector3.up);
@@ -134,6 +141,67 @@ public class PlayerDeathPresentation : MonoBehaviour
             yield return null;
         }
 
+        CompleteAttack();
+    }
+
+    // Clip markers from the delivered 30 fps animation export.
+    private const float GrabContact = 18f / 30f;
+    private const float GrabLiftStart = 24f / 30f;
+    private const float GrabHit = (51f + 9f) / 30f;
+    private const float GrabRelease = (51f + 14f) / 30f;
+    private const float GrabEnd = (51f + 32f) / 30f;
+
+    private IEnumerator PlayAuthoredGrab(CharacterController body, Quaternion startFacing, Vector3 contact)
+    {
+        float eyeOffset = Mathf.Clamp(contact.y + 0.23f - attackView.position.y, -0.36f, 0.30f);
+        float releaseLift = 0f;
+        bool contactPlayed = false, impactPlayed = false;
+        for (float time = 0f; time < GrabEnd; time += Time.unscaledDeltaTime)
+        {
+            if (!life.IsAlive || (life.Session != null && life.Session.HasEnded) || !body.enabled ||
+                attackerVisual == null || !attackerVisual.isActiveAndEnabled)
+            {
+                FinishAttack(restoreView: true);
+                yield break;
+            }
+
+            attackerVisual.PoseGrab(time, GrabContact, out Vector3 grip, out Vector3 face);
+            float turn = Ease(0.06f, GrabContact, time);
+            float fall = Ease(GrabRelease, GrabEnd - 0.10f, time);
+            float jerk = Ease(GrabHit, GrabHit + 0.11f, time);
+            if (time >= GrabLiftStart && time < GrabHit)
+                releaseLift = Mathf.Max(releaseLift, Mathf.Clamp(grip.y - contact.y, 0f, 0.42f));
+            float previousHeight = transform.position.y;
+            body.Move(Vector3.up * (releaseLift * (1f - fall) - raisedBy));
+            raisedBy += transform.position.y - previousHeight;
+
+            // The camera stays on the player side of the contact plane, even while the head lunges.
+            Vector3 away = Vector3.ProjectOnPlane(attackView.parent.TransformPoint(restPosition) - face, Vector3.up).normalized;
+            Vector3 recoil = attackView.parent.InverseTransformVector(away * (0.11f * jerk));
+            attackView.localPosition = restPosition + recoil +
+                Vector3.up * (eyeOffset * turn - 0.31f * fall);
+            Vector3 direction = face - attackView.position;
+            Quaternion lookAt = direction.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(direction) : startFacing;
+            attackView.rotation = Quaternion.Slerp(startFacing, lookAt, turn) * Quaternion.Euler(13f * fall, 0f, -72f * jerk);
+            attackLight.intensity = 0.72f * turn * (1f - fall);
+
+            if (!contactPlayed && time >= GrabContact)
+            {
+                contactPlayed = true;
+                WorldAudio.Play(caughtBreath, attackView.position, 0.52f, spatial: false);
+            }
+            if (!impactPlayed && time >= GrabHit)
+            {
+                impactPlayed = true;
+                if (neckSnap != null) WorldAudio.Play(neckSnap, attackView.position, 0.68f, spatial: false);
+                else WorldAudio.Play(SoundCue.HeavyImpact, attackView.position, 0.63f, spatial: false);
+            }
+            yield return null;
+        }
+    }
+
+    private void CompleteAttack()
+    {
         FinishAttack(restoreView: false);
         life.TryDie();
     }
