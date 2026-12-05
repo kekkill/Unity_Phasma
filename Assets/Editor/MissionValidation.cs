@@ -68,7 +68,7 @@ public static class MissionValidation
         try
         {
             JournalCatalog catalog = AssetDatabase.LoadAssetAtPath<JournalCatalog>("Assets/GhostProfiles/PrototypeJournalCatalog.asset");
-            Check(catalog != null && catalog.TryValidate(out _) && catalog.Entries.Count == 3, "Real three-type catalog must be valid.");
+            Check(catalog != null && catalog.TryValidate(out _) && catalog.Entries.Count == 4, "Real four-type catalog must be valid.");
             MissionDirector[] directors = UnityEngine.Object.FindObjectsByType<MissionDirector>();
             Check(directors.Length == 1, "Run in the mission scene with exactly one director.");
             SafeZone sceneZone = UnityEngine.Object.FindObjectsByType<SafeZone>().Single();
@@ -202,7 +202,7 @@ public static class MissionValidation
                 seen.Add(chosen);
                 sample.SetActive(false);
             }
-            Check(seen.Count == 3, "Seeded repeated fresh missions must exercise all three actual profiles.");
+            Check(seen.Count == catalog.Entries.Count, "Seeded repeated fresh missions must exercise every profile.");
             var manual = Child(root.transform, "Manual profile sample").AddComponent<GhostController>();
             Assign(manual, "ghostProfile", actual);
             Check(manual.TryInitializeProfile(out _) && manual.Profile == actual, "Manual mode must retain its assigned profile.");

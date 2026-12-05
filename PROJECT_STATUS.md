@@ -1,6 +1,6 @@
 # Project state
 
-Updated: 2026-12-04.
+Updated: 2026-12-05.
 
 ## Scope and baseline
 Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phones are intended targets; keep gameplay input action-based so touch controls can share the same gameplay logic. Mobile gameplay controls and device builds/performance are not implemented/verified yet. Main menu/results now use a scalable Canvas with safe-area handling; actual devices remain untested. Keep gameplay state, decisions, navigation and presentation separate. Original baseline commit: 9bbd013. Build entry: Assets/Scenes/InvestigationHub.unity. MainMenu remains available from the launch terminal. Selectable missions: RoomSearchPrototype, ArchiveInvestigation and ArchiveExperiment. Mission preparation scene: InvestigationHub. Earlier Prototype.unity remains available. Work is on feature branches; main/baseline is not automatically merged.
@@ -11,6 +11,8 @@ Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phone
 - `feature/archive-mission` continues from that commit. It adds the existing crouch controller to the hub camera and solid basement ceiling pieces around the stair opening.
 
 ## Current batch
+
+The shared journal catalog now has four profiles with distinct combinations of three clues. The new Гул profile produces freezing temperatures, EMF 5 and book writing. It detects noise from farther away and gains more anger from it. All three selectable missions already reference the same catalog for the ghost draw and the journal. Read the selected entry's evidence flags in the Inspector under `Assets/GhostProfiles`. The updated Journal and Mission validation scenarios cover deduction by three clues and random selection from the full catalog. Unity Play Mode and device builds remain unverified.
 
 ArchiveExperiment uses shadowed spotlights for room lighting with shorter ranges and lower shadow bias. The former unshadowed room fills are inactive. Both stair handrails now fit inside the shafts and use a matte finish with trim along the floor edges. Eight desks and seven shelves use dedicated shadow meshes while retaining the visible models. Static scene, mesh and stair clearance checks passed. Unity Play Mode is needed to verify light leakage, shadow appearance and frame counters. [Lighting and performance](Docs/ARCHIVE_MISSION.md#эксперимент-со-светом)
 

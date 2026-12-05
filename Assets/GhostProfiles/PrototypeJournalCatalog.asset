@@ -25,3 +25,7 @@ MonoBehaviour:
     displayName: Неуязвимый к кресту
     description: Игнорирует исправный крест и соль, не оставляет соляных следов.
     profile: {fileID: 11400000, guid: 21d3e4813dee46218dd413d11d7869b2, type: 2}
+  - id: resonant
+    displayName: Гул
+    description: Слышит дальше и сильнее реагирует на шум. Вне охоты обходит целую соль. Исправный крест отпугивает его.
+    profile: {fileID: 11400000, guid: 4c7faca092c84ebb8d353cf1427a0674, type: 2}

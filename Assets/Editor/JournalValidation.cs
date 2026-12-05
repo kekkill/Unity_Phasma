@@ -146,12 +146,26 @@ public static class JournalValidation
             catalogData.FindProperty("entries").GetArrayElementAtIndex(1).FindPropertyRelative("id").stringValue = "type-1";
             catalogData.ApplyModifiedPropertiesWithoutUndo();
             JournalCatalog realCatalog = AssetDatabase.LoadAssetAtPath<JournalCatalog>("Assets/GhostProfiles/PrototypeJournalCatalog.asset");
-            Check(realCatalog != null && realCatalog.TryValidate(out _) && realCatalog.Entries.Count == 3,
-                "The scene's actual catalog must be valid and contain three types.");
+            Check(realCatalog != null && realCatalog.TryValidate(out _) && realCatalog.Entries.Count == 4,
+                "The scene's actual catalog must be valid and contain four types.");
             notes.BindCatalog(realCatalog);
             notes.SetSalt(SaltObservation.Footprints);
             Check(notes.MatchingEntries().Single().Profile.SaltResponse == GhostSaltResponse.LeaveFootprints,
                 "Real catalog must narrow using actual profile traits.");
+
+            foreach (JournalGhostEntry entry in realCatalog.Entries)
+            {
+                notes.ResetNotes();
+                var evidence = Enumerable.Range(0, JournalState.EvidenceCount)
+                    .Select(index => (EvidenceType)index)
+                    .Where(entry.Profile.HasEvidence)
+                    .ToArray();
+                Check(evidence.Length == 3, entry.Id + " must have three distinct clues.");
+                foreach (EvidenceType type in evidence)
+                    notes.SetMark(type, EvidenceMark.Confirmed);
+                Check(notes.MatchingEntries().SingleOrDefault() == entry,
+                    entry.Id + " must be uniquely identifiable by its three clues.");
+            }
 
             GameObject first = Player(root.transform, catalog), second = Player(root.transform, catalog);
             PlayerJournalController controller = first.GetComponent<PlayerJournalController>();
