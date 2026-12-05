@@ -207,7 +207,7 @@ for kind in range(4):
 assert hub[75001035]['MonoBehaviour']['prompt'] == 'Выйти из игры'
 assert hub[75109002]['MonoBehaviour']['m_EditorClassIdentifier'] == 'Assembly-CSharp::WorldAudio'
 assert hub[75109003]['MonoBehaviour']['defaultHardFloor']
-assert guids[phone['backgroundMusic']['guid']] == assets / 'Audio/ArchiveDecember/DispatchBackground.ogg.meta'
+assert guids[phone['backgroundMusic']['guid']] == assets / 'Audio/ArchiveAmbience/HouseRoomTone.wav.meta'
 
 ring_path = Path(str(guids[phone['ring']['guid']])[:-5])
 with wave.open(str(ring_path), 'rb') as stream:
@@ -502,7 +502,7 @@ assert appearance_ref['fileID'] == 11400000
 assert guids[appearance_ref['guid']] == appearance_path.with_suffix('.asset.meta')
 appearance = yaml.safe_load(appearance_path.read_text().split('\n', 3)[3])['MonoBehaviour']
 assert guids[appearance['m_Script']['guid']] == assets / 'Scripts/Ghost/GhostAppearance.cs.meta'
-assert appearance['modelResource'] == 'Izlom/Izlom' and appearance['walkSpeed'] == 1.1 and appearance['chaseSpeed'] == 1.95
+assert appearance['modelResource'] == 'Izlom/Izlom' and appearance['walkSpeed'] == 0.44 and appearance['chaseSpeed'] == 1.22
 model = izlom_assets / 'Resources' / f"{appearance['modelResource']}.fbx"
 izlom_fbx = model.read_bytes()
 assert izlom_fbx.startswith(b'Kaydara FBX Binary'), model

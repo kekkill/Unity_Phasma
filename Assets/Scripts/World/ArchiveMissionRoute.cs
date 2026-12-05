@@ -27,6 +27,7 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
     private const float ApproachTime = 3f;
     private const float DriveTime = 8.5f;
     private const float DriveDistance = 52f;
+    private static readonly Quaternion PassengerForward = Quaternion.Euler(10f, -17f, 0f);
     private Transform car;
     private ArchiveDriverVisual driver;
     private GameObject arrivalStreet;
@@ -156,7 +157,7 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
             float glance = Mathf.SmoothStep(0f, 1f, elapsed / 0.48f);
             float gesture = Mathf.SmoothStep(0f, 1f, (elapsed - 0.42f) / 0.34f) *
                 (1f - Mathf.SmoothStep(0f, 1f, (elapsed - 1.12f) / 0.42f));
-            view.localRotation = Quaternion.Euler(4f * glance, -80f * glance, 0f);
+            view.localRotation = Quaternion.Slerp(PassengerForward, Quaternion.Euler(8f, -64f, 0f), glance);
             driver?.Pose(0f, glance * (1f - gesture * 0.52f), gesture);
             yield return null;
         }
@@ -176,7 +177,7 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
 
         SetPassengerView(false);
         ClearArrivalStreet();
-        view.SetLocalPositionAndRotation(passengerSeat, Quaternion.identity);
+        view.SetLocalPositionAndRotation(passengerSeat, PassengerForward);
         driver?.Pose(0f, 0f, 0f);
         introPlaying = false;
         player.SetGameplayBlocked(this, false);
@@ -200,12 +201,12 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
                 (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.56f, 0.90f, time)));
             car.position = curb.position - curb.forward * (DriveDistance * (1f - distance));
             view.localPosition = seat + Vector3.up * (0.008f * roll);
-            view.localRotation = Quaternion.Euler(0.6f * roll, 32f * glance, 0.5f * roll);
+            view.localRotation = PassengerForward * Quaternion.Euler(0.6f * roll, 23f * glance, 0.5f * roll);
             driver?.Pose(3f * roll, 0f, 0f);
             yield return null;
         }
         car.position = curb.position;
-        view.SetLocalPositionAndRotation(seat, Quaternion.identity);
+        view.SetLocalPositionAndRotation(seat, PassengerForward);
         driver?.Pose(0f, 0f, 0f);
     }
 
@@ -269,7 +270,7 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
 
         var view = new GameObject("Passenger view").transform;
         view.SetParent(car, false);
-        view.localPosition = new Vector3(0.46f, 1.57f, -0.46f);
+        view.SetLocalPositionAndRotation(new Vector3(0.40f, 1.50f, -0.55f), PassengerForward);
         introCamera = view.gameObject.AddComponent<Camera>();
         introCamera.CopyFrom(playerCamera);
         var playerRender = playerCamera.GetUniversalAdditionalCameraData();
@@ -283,7 +284,7 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
         introCamera.farClipPlane = 90f;
         // The extra street is outside the bounds of the playable scene's occlusion bake.
         introCamera.useOcclusionCulling = false;
-        introCamera.fieldOfView = 65f;
+        introCamera.fieldOfView = 70f;
         playerListener = playerCamera.GetComponent<AudioListener>();
         if (playerListener != null)
         {

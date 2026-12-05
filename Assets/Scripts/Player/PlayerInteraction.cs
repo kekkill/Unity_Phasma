@@ -100,6 +100,7 @@ public class PlayerInteraction : MonoBehaviour
 
         if (crosshair != null)
         {
+            crosshair.enabled = !inputReader.GameplayBlocked;
             crosshair.transform.localScale =
                 canInteract
                     ? Vector3.one * 1.5f

@@ -27,7 +27,7 @@ public sealed class HubPhone : MonoBehaviour
             source.spatialBlend = 0f;
             source.clip = backgroundMusic;
             source.loop = true;
-            source.volume = 0.13f;
+            source.volume = 0.055f;
             source.Play();
         }
         if (MissionFlow.HubIntroCompleted) PlacePlayerInPreparation();

@@ -2868,7 +2868,7 @@ MonoBehaviour:
   ring: {fileID: 8300000, guid: 16a06990b9084a658740452ac9094bba, type: 3}
   menu: {fileID: 1002}
   preparationArrival: {fileID: 75003101}
-  backgroundMusic: {fileID: 8300000, guid: 641d46c6ef624fb98077848f06b225e4, type: 3}
+  backgroundMusic: {fileID: 8300000, guid: 75988220945d42c79e7b1b6d5a95604d, type: 3}
 --- !u!1 &75000000
 GameObject:
   m_ObjectHideFlags: 0

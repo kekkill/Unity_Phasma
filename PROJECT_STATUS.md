@@ -12,6 +12,13 @@ Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phone
 
 ## Current batch
 
+The hub uses a quiet room-tone loop. MissionLoadingScreen shows the PHASMA title card through scene activation and for two additional real-time seconds. ArchiveMissionRoute stages the arrival camera behind the dashboard with a view toward the driver's side of the windscreen. The windscreen material uses neutral glass without the old texture references.
+
+The physical journal centres its world-space canvas and uses it as the exposed paper when open. Folded paper meshes are visible during opening and closing, and the investigator's right hand now follows the turning leaf before returning to the corner. PlayerInteraction hides the crosshair during blocked gameplay. Unity Play Mode is needed to verify the book and cabin framing.
+
+
+Izlom keeps the latest rig and textures and now uses gait motion adapted from the previous character revision. Foot paths are fitted to the new legs and mesh weights blend across neighbouring vertices. Offline FBX checks confirmed continuous walk/chase endpoints and matching grip markers. Some coat edges still deform substantially during the chase. Full assessment remains pending in Play Mode.
+
 The four playable scenes use the Izlom delivery from intake `0526768`. The current model and material GUIDs resolve to the new rig and textures. The five FBX takes include a two-part grab, timed to the Grip_R socket. The approach aligns the visual rig, while the player camera stays back and the capsule moves vertically under collision. Evidence and behaviour still come from the selected ghost profile.
 
 The journal opens a physical cover in front of the gameplay camera with the existing investigator hand rig. Its interactive spread is a world-space Canvas on the paper, and a separate leaf animates tab changes. Input stays blocked until the book is stowed. A fatal attack or camera handoff closes it immediately. The dispatch board uses the uploaded pushpin mesh and a red crop of the rope atlas. Unity Play Mode remains necessary to verify the view and interactions.
