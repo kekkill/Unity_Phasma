@@ -2,32 +2,44 @@ using System;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// Owns the book geometry and the page hinge. The canvas and notes are separate.
+// Owns the book geometry, the moving sheet and the ink printed on it.
 internal sealed class JournalBookVisual : IDisposable
 {
     internal const string ModelResource = "Journal/FieldBinder";
+    internal const float CoverStart = 0.53f;
     private const float ViewDistance = 0.50f;
     private const float BookWidth = 0.603f;
     private const float BookHeightWithTabs = 0.36f;
     private const float PaperWidth = 0.212f;
     private const float LeafWidth = 0.222f;
     private const float MaxScale = 1.12f;
+    private const float ClosedCenter = -0.086f;
+    private static readonly Vector3 OpenHinge = new Vector3(0.04258f, 0f, -0.003f);
 
     private readonly Camera camera;
     private readonly Transform root;
-    private readonly Transform openCover;
-    private readonly Transform closedCover;
+    private readonly Transform closed;
+    private readonly Transform bookBase;
+    private readonly Transform cover;
     private readonly Transform leaf;
+    private readonly Mesh paper;
+    private readonly Material paperMaterial;
+    private readonly Vector3[] flatPaper;
+    private readonly Vector3[] bentPaper;
+    private readonly JournalPageInk ink;
+    private bool parkedOnRight;
+
     public Transform Pages => root;
 
     internal static JournalBookVisual Create(Camera camera)
     {
         if (camera == null) return null;
         GameObject model = Resources.Load<GameObject>(ModelResource);
-        if (model == null || model.transform.Find("BinderOpen") == null ||
-            model.transform.Find("BinderClosed") == null || model.transform.Find("BinderLeaf") == null)
+        Mesh sheet = model == null ? null : model.transform.Find("BinderLeaf")?.GetComponent<MeshFilter>()?.sharedMesh;
+        if (sheet == null || !sheet.isReadable || model.transform.Find("BinderBase") == null ||
+            model.transform.Find("BinderCover") == null || model.transform.Find("BinderClosed") == null)
         {
-            Debug.LogWarning("FieldBinder is missing one or more journal meshes.");
+            Debug.LogWarning("FieldBinder is missing one or more journal meshes, or its leaf is unreadable.");
             return null;
         }
 
@@ -39,10 +51,27 @@ internal sealed class JournalBookVisual : IDisposable
         this.camera = camera;
         root = UnityEngine.Object.Instantiate(model, camera.transform, false).transform;
         root.name = "Полевой журнал";
-        openCover = root.Find("BinderOpen");
-        closedCover = root.Find("BinderClosed");
+        closed = root.Find("BinderClosed");
+        bookBase = root.Find("BinderBase");
+        cover = root.Find("BinderCover");
         leaf = root.Find("BinderLeaf");
-        leaf.localPosition = new Vector3(0.032f, -0.003f, -0.026f);
+        closed.localPosition = Vector3.right * ClosedCenter;
+        cover.localPosition = OpenHinge;
+        paper = leaf.GetComponent<MeshFilter>().mesh;
+        paper.MarkDynamic();
+        flatPaper = paper.vertices;
+        bentPaper = new Vector3[flatPaper.Length];
+        ink = new JournalPageInk(leaf);
+        Shader paperShader = Resources.Load<Shader>("Journal/PagePaper");
+        if (paperShader != null)
+        {
+            var renderer = leaf.GetComponent<MeshRenderer>();
+            Material binding = renderer.sharedMaterial;
+            paperMaterial = new Material(paperShader);
+            paperMaterial.SetTexture("_BaseMap", binding.GetTexture("_BaseMap"));
+            paperMaterial.SetColor("_BaseColor", binding.GetColor("_BaseColor"));
+            renderer.sharedMaterial = paperMaterial;
+        }
 
         foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
         {
@@ -50,7 +79,7 @@ internal sealed class JournalBookVisual : IDisposable
             renderer.receiveShadows = false;
         }
 
-        Turn(1f);
+        SettlePage(false);
         Pose(0f);
     }
 
@@ -65,39 +94,107 @@ internal sealed class JournalBookVisual : IDisposable
 
     public void Pose(float amount)
     {
-        float lift = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.12f, 1f, amount));
-        // Leave room between the camera near plane and the leaf at the highest point of its turn.
-        float distance = Mathf.Max(ViewDistance, camera.nearClipPlane + LeafWidth * MaxScale + 0.04f);
+        float lift = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.46f, amount));
+        float opening = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(CoverStart, 0.96f, amount));
+        float swing = Mathf.Sin(Mathf.PI * opening);
+        // Reserve near-plane clearance for both the swinging cover and the curling sheet.
+        float distance = Mathf.Max(ViewDistance, camera.nearClipPlane + 0.27f * MaxScale + 0.035f);
         float viewHeight = 2f * distance * Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad * 0.5f);
         float fit = Mathf.Min(viewHeight * 0.86f / BookHeightWithTabs,
             viewHeight * camera.aspect * 0.88f / BookWidth);
-        root.localScale = Vector3.one * Mathf.Min(fit, MaxScale);
-        root.localPosition = Vector3.Lerp(new Vector3(0.085f, -0.57f, distance),
-            new Vector3(0f, -0.022f, distance), lift);
-        root.localRotation = Quaternion.Euler(Mathf.Lerp(30f, -2f, lift), Mathf.Lerp(-28f, 0f, lift),
-            Mathf.Lerp(14f, 0f, lift));
+        float scale = Mathf.Min(fit, MaxScale);
+        root.localScale = Vector3.one * scale;
+        root.localPosition = new Vector3(-ClosedCenter * scale * (1f - opening),
+            Mathf.Lerp(-0.57f, -0.022f, lift), distance + 0.045f * swing);
+        root.localRotation = Quaternion.Euler(Mathf.Lerp(32f, -2f, lift), Mathf.Lerp(-22f, 0f, lift),
+            Mathf.Lerp(14f, 0f, lift) + 4f * swing);
 
-        // Swap the original closed and open meshes while the book is still below the view.
-        bool unfolded = amount >= 0.34f;
-        openCover.gameObject.SetActive(unfolded);
-        closedCover.gameObject.SetActive(!unfolded);
+        // Keep the stock closed model in view before starting the hinge motion.
+        bool unfolding = amount > CoverStart;
+        closed.gameObject.SetActive(!unfolding);
+        bookBase.gameObject.SetActive(unfolding);
+        cover.gameObject.SetActive(unfolding);
+        cover.SetLocalPositionAndRotation(Vector3.Lerp(new Vector3(OpenHinge.x, 0f, -0.035f), OpenHinge, opening),
+            Quaternion.Euler(0f, Mathf.Lerp(175f, 0f, opening), 0f));
+
+        if (parkedOnRight)
+        {
+            leaf.gameObject.SetActive(unfolding);
+            // The parked sheet follows the inside of the cover when the journal closes.
+            leaf.SetLocalPositionAndRotation(cover.localPosition + cover.localRotation * (LeafOrigin(1f) - OpenHinge),
+                cover.localRotation);
+        }
+    }
+
+    public void CaptureInk(Transform page, RectTransform viewport)
+    {
+        parkedOnRight = false;
+        leaf.SetLocalPositionAndRotation(LeafOrigin(0f), Quaternion.identity);
+        ink.Capture(page, viewport);
     }
 
     public void Turn(float progress)
     {
-        bool moving = progress > 0f && progress < 1f;
-        leaf.gameObject.SetActive(moving);
-        if (moving)
-        {
-            float angle = Mathf.SmoothStep(0f, -262f, progress);
-            leaf.localRotation = Quaternion.Euler(0f, angle, 0f);
-        }
+        leaf.gameObject.SetActive(true);
+        leaf.localPosition = LeafOrigin(progress);
+        var curl = new PageCurl(progress);
+        for (int i = 0; i < flatPaper.Length; i++)
+            bentPaper[i] = curl.Bend(flatPaper[i]);
+        paper.vertices = bentPaper;
+        paper.RecalculateNormals();
+        paper.RecalculateBounds();
+        ink.Bend(curl);
     }
+
+    public void SettlePage(bool onRight)
+    {
+        ink.Hide();
+        parkedOnRight = onRight;
+        if (onRight)
+        {
+            leaf.localRotation = Quaternion.identity;
+            Turn(1f);
+        }
+        else leaf.gameObject.SetActive(false);
+    }
+
+    private static Vector3 LeafOrigin(float progress) => new Vector3(0.032f, -0.003f,
+        Mathf.Lerp(-0.028f, -0.037f, Mathf.SmoothStep(0f, 1f, progress)));
 
     public void Dispose()
     {
         if (root == null) return;
         root.gameObject.SetActive(false);
+        ink.Dispose();
+        UnityEngine.Object.Destroy(paperMaterial);
+        UnityEngine.Object.Destroy(paper);
         UnityEngine.Object.Destroy(root.gameObject);
+    }
+
+    internal readonly struct PageCurl
+    {
+        private readonly float angle;
+        private readonly float curvature;
+
+        internal PageCurl(float progress)
+        {
+            angle = Mathf.PI * Mathf.SmoothStep(0f, 1f, progress);
+            curvature = Mathf.Min(1.45f * Mathf.Sin(Mathf.PI * progress), (Mathf.PI - angle) * 0.77f);
+        }
+
+        internal Vector3 Bend(Vector3 flat)
+        {
+            // Integrate the sheet's changing tangent from the rings to the free edge.
+            // Paper and glyphs use the same bend, and the arc preserves the sheet's length.
+            float across = Mathf.Clamp01(-flat.x / LeafWidth);
+            float twist = Mathf.Clamp(flat.y / 0.147f, -1f, 1f);
+            float halfBend = curvature * (1f + 0.24f * twist) * across * 0.5f;
+            float radiusFactor = Mathf.Abs(halfBend) > 0.0001f ? Mathf.Sin(halfBend) / halfBend : 1f;
+            float distance = -flat.x * radiusFactor;
+            float middle = angle + halfBend;
+            float tangent = angle + 2f * halfBend;
+            return new Vector3(-distance * Mathf.Cos(middle) - flat.z * Mathf.Sin(tangent), flat.y,
+                -distance * Mathf.Sin(middle) + flat.z * Mathf.Cos(tangent));
+        }
     }
 }

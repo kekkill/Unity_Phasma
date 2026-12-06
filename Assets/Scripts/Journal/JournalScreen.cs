@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 [RequireComponent(typeof(PlayerJournalController), typeof(JournalState))]
@@ -35,6 +36,7 @@ public class JournalScreen : MonoBehaviour
     private RectTransform content;
     private ScrollRect scroll;
     private CanvasGroup turnGroup;
+    private GameObject outgoingPage;
     private Coroutine turn;
     private AudioSource paperAudio;
     private PlayerInputReader input;
@@ -94,7 +96,10 @@ public class JournalScreen : MonoBehaviour
             if (!open) Hide();
             return;
         }
-        bookAmount = Mathf.MoveTowards(bookAmount, open ? 1f : 0f, Time.unscaledDeltaTime / (open ? 0.55f : 0.43f));
+        float previousAmount = bookAmount;
+        bookAmount = Mathf.MoveTowards(bookAmount, open ? 1f : 0f, Time.unscaledDeltaTime / (open ? 0.88f : 0.64f));
+        if (open && previousAmount <= JournalBookVisual.CoverStart && bookAmount > JournalBookVisual.CoverStart)
+            Play(pageOpen, SoundCue.MapPageClick, 0.52f);
         if (!open && bookAmount <= 0f)
         {
             Hide();
@@ -140,20 +145,40 @@ public class JournalScreen : MonoBehaviour
             close.GetComponentInChildren<Text>().fontSize = 18;
         }
         BuildPage();
-        if (physicalBook == null) MenuUi.Select(bookmarks[(int)page]);
-        Play(pageOpen, SoundCue.MapPageClick, 0.52f);
+        if (physicalBook == null)
+        {
+            MenuUi.Select(bookmarks[(int)page]);
+            Play(pageOpen, SoundCue.MapPageClick, 0.52f);
+        }
+        else physicalBook.SettlePage(page != Page.Evidence);
     }
 
     private void StopTurn()
     {
         if (turn != null) StopCoroutine(turn);
         turn = null;
+        FinishTurn();
+    }
+
+    private void FinishTurn()
+    {
+        if (outgoingPage != null)
+        {
+            outgoingPage.SetActive(false);
+            Destroy(outgoingPage);
+            outgoingPage = null;
+        }
         if (turnGroup != null)
         {
             turnGroup.alpha = 1f;
             turnGroup.interactable = turnGroup.blocksRaycasts = true;
         }
-        physicalBook?.Turn(1f);
+        if (scroll != null && !scroll.enabled)
+        {
+            scroll.enabled = true;
+            scroll.verticalScrollbar.interactable = true;
+        }
+        physicalBook?.SettlePage(page != Page.Evidence);
     }
 
     private void Hide()
@@ -179,27 +204,45 @@ public class JournalScreen : MonoBehaviour
 
     private IEnumerator TurnPage(Page destination)
     {
-        turnGroup.interactable = turnGroup.blocksRaycasts = false;
+        if (physicalBook == null)
+        {
+            // The screen-space fallback has no sheet mesh.
+            yield return null;
+            page = destination;
+            BuildPage();
+            turn = null;
+            yield break;
+        }
+
+        scroll.StopMovement();
+        Canvas.ForceUpdateCanvases();
         bool forward = (int)destination > (int)page;
-        const float duration = 0.42f;
+        CanvasGroup older = turnGroup;
+        Vector3 scrollPosition = older.transform.position;
+        outgoingPage = older.gameObject;
+        outgoingPage.AddComponent<LayoutElement>().ignoreLayout = true;
+        older.interactable = older.blocksRaycasts = false;
+
+        page = destination;
+        BuildPage();
+        turnGroup.interactable = turnGroup.blocksRaycasts = false;
+        older.transform.position = scrollPosition;
+        Canvas.ForceUpdateCanvases();
+        physicalBook.CaptureInk(forward ? older.transform : turnGroup.transform, scroll.viewport);
+        if (forward) older.alpha = 0f;
+        else turnGroup.alpha = 0f;
+
+        scroll.verticalScrollbar.interactable = false;
+        scroll.enabled = false;
+        const float duration = 0.64f;
         for (float time = 0f; time < duration; time += Time.unscaledDeltaTime)
         {
-            float t = time / duration;
-            physicalBook?.Turn(forward ? t : 1f - t);
-            if (t >= 0.5f && page != destination)
-            {
-                page = destination;
-                BuildPage();
-                turnGroup.interactable = turnGroup.blocksRaycasts = false;
-            }
-            turnGroup.alpha = t < 0.5f ? 1f - Mathf.SmoothStep(0f, 1f, 2f * t)
-                : Mathf.SmoothStep(0f, 1f, 2f * t - 1f);
+            float progress = time / duration;
+            physicalBook.Turn(forward ? progress : 1f - progress);
             yield return null;
         }
-        if (page != destination) { page = destination; BuildPage(); }
-        turnGroup.alpha = 1f;
-        turnGroup.interactable = turnGroup.blocksRaycasts = true;
-        physicalBook?.Turn(1f);
+
+        FinishTurn();
         turn = null;
     }
 
@@ -207,6 +250,7 @@ public class JournalScreen : MonoBehaviour
     {
         foreach (Transform child in content)
         {
+            if (child.gameObject == outgoingPage) continue;
             child.gameObject.SetActive(false);
             Destroy(child.gameObject);
         }
@@ -247,7 +291,7 @@ public class JournalScreen : MonoBehaviour
         InkLabel(column, "Версия", 24).fontStyle = FontStyle.Bold;
         foreach (JournalGhostEntry entry in journal.Catalog.Entries)
         {
-            Button button = MenuUi.Button(column, entry.DisplayName, () => journal.SelectGhost(entry.Id));
+            Button button = PrintedButton(column, entry.DisplayName, () => journal.SelectGhost(entry.Id));
             Text caption = button.GetComponentInChildren<Text>();
             caption.alignment = TextAnchor.MiddleLeft;
             caption.rectTransform.offsetMin = new Vector2(12f, 4f);
@@ -255,8 +299,8 @@ public class JournalScreen : MonoBehaviour
         }
         conclusion = InkLabel(column, "", 18);
         RectTransform actions = MenuUi.Row(column);
-        MenuUi.Button(actions, "Снять выбор", journal.ClearSelection);
-        MenuUi.Button(actions, "Очистить отметки", journal.ResetNotes);
+        PrintedButton(actions, "Снять выбор", journal.ClearSelection);
+        PrintedButton(actions, "Очистить отметки", journal.ResetNotes);
     }
 
     private void DrawEvidence(Transform column)
@@ -306,17 +350,14 @@ public class JournalScreen : MonoBehaviour
         {
             int value = i;
             string title = titles[i];
-            Button button = MenuUi.Button(row, title, () => select(value));
+            Button button = PrintedButton(row, title, () => select(value));
             MenuUi.Height(button.gameObject, 34f);
-            var text = button.GetComponentInChildren<Text>();
-            text.font = MenuUi.NotebookFont;
+            var text = (Text)button.targetGraphic;
             text.fontSize = 15;
-            var fill = (Image)button.targetGraphic;
             refreshMarks.Add(() =>
             {
                 bool active = current() == value;
-                fill.color = active ? new Color(0.73f, 0.60f, 0.43f, 0.75f) : new Color(0.85f, 0.75f, 0.58f, 0.24f);
-                text.color = active && value == 2 && !stacked ? MenuUi.Rust : MenuUi.Ink;
+                text.color = active && value == 2 && !stacked ? MenuUi.Rust : active ? MenuUi.Ink : GrayInk;
                 text.fontStyle = active ? FontStyle.Bold : FontStyle.Normal;
                 text.text = (active ? (value == 2 && !stacked ? "× " : "✓ ") : "· ") + title;
             });
@@ -340,12 +381,9 @@ public class JournalScreen : MonoBehaviour
             bool compatible = journal.IsCompatible(entry.Profile);
             bool chosen = journal.SelectedGhostId == entry.Id;
             button.interactable = compatible;
-            var fill = (Image)button.targetGraphic;
-            fill.color = chosen && compatible ? new Color(0.76f, 0.57f, 0.37f, 0.80f)
-                : new Color(0.81f, 0.72f, 0.57f, compatible ? 0.47f : 0.16f);
-            var name = button.GetComponentInChildren<Text>();
-            name.font = MenuUi.NotebookFont;
+            var name = (Text)button.targetGraphic;
             name.color = compatible ? MenuUi.Ink : Faded;
+            name.fontStyle = chosen ? FontStyle.Bold : FontStyle.Normal;
             name.text = (chosen ? "✓ " : compatible ? "" : "× ") + entry.DisplayName;
         }
         matchCount.text = $"Подходят · {remaining} из {journal.Catalog.Entries.Count}";
@@ -381,5 +419,21 @@ public class JournalScreen : MonoBehaviour
         label.font = MenuUi.NotebookFont;
         label.color = MenuUi.Ink;
         return label;
+    }
+
+    private static Button PrintedButton(Transform parent, string title, UnityAction action)
+    {
+        Button button = MenuUi.Button(parent, title, action);
+        button.GetComponent<Image>().color = Color.clear;
+        Text caption = button.GetComponentInChildren<Text>();
+        caption.font = MenuUi.NotebookFont;
+        caption.color = MenuUi.Ink;
+        button.targetGraphic = caption;
+        ColorBlock colors = button.colors;
+        colors.normalColor = colors.disabledColor = Color.white;
+        colors.highlightedColor = colors.selectedColor = new Color(1f, 0.68f, 0.45f);
+        colors.pressedColor = new Color(0.76f, 0.46f, 0.36f);
+        button.colors = colors;
+        return button;
     }
 }

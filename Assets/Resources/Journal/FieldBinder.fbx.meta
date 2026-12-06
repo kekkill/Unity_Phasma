@@ -11,6 +11,8 @@ ModelImporter:
     second: {fileID: 2100000, guid: 76991871839d54379c204a5ca9ff8669, type: 2}
   materials:
     materialImportMode: 1
+  animations:
+    isReadable: 1
   meshes:
     globalScale: 1
     useFileScale: 1

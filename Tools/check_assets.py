@@ -55,8 +55,12 @@ def scene_objects(path):
 binder = assets / 'Resources/Journal/FieldBinder.fbx'
 binder_importer = yaml.safe_load(binder.with_suffix('.fbx.meta').read_text())['ModelImporter']
 assert not binder_importer['meshes']['addColliders'] and not binder_importer['importAnimation']
+assert binder_importer['animations']['isReadable']
 binder_data = binder.read_bytes()
-assert all(name + b'\0\1Geometry' in binder_data for name in (b'BinderOpen', b'BinderClosed', b'BinderLeaf'))
+assert all(name + b'\0\1Geometry' in binder_data for name in (b'BinderBase', b'BinderCover', b'BinderClosed', b'BinderLeaf'))
+for name in ('PageInk', 'PagePaper'):
+    assert (binder.parent / f'{name}.shader').is_file()
+    assert (binder.parent / f'{name}.shader.meta').is_file()
 [binder_surface] = binder_importer['externalObjects']
 assert binder_surface['first']['name'] == 'FieldBinderSurface'
 binder_material = guids[binder_surface['second']['guid']]
