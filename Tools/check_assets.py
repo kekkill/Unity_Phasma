@@ -314,17 +314,6 @@ for door in experimental_doors:
 assert sum(row.get('GameObject', {}).get('m_Name') == 'Meeting stile' for row in experiment.values()) == 3
 print('Archive experiment scene, narrower leaves, front chasm states and service pickup passed.')
 
-experiment_switches = experiment[66000102]['MonoBehaviour']['roomLights']
-for ref in experiment_switches:
-    switch = experiment[ref['fileID']]['MonoBehaviour']
-    lamps = [switch['targetLight'], *switch['additionalLights']]
-    assert len(lamps) == len(switch['fixtureGlows'])
-    for light_ref in lamps:
-        light = experiment[light_ref['fileID']]['Light']
-        assert not light['m_Enabled'] and light['m_Type'] == 0
-        assert light['m_Shadows']['m_Type'] in (1, 2) and light['m_Shadows']['m_Strength'] == 1
-assert not experiment[802000150]['GameObject']['m_IsActive']
-
 stair_rails = []
 furniture_shadows = []
 for block in experiment.values():
@@ -480,6 +469,34 @@ for stair in ('A', 'B'):
 print('Street and façades clear of the Archive, basement stair treads, barriers, roof and breaker shell passed.')
 print('Archive experiment indoor shadowing, railing clearance and furniture shadow meshes passed.')
 
+layout_path = assets / 'ArchivePresentation/Experiment/Rooms/ArchiveRoomDressing.prefab'
+layout = scene_objects(layout_path)
+for root_id in (101001, 102001, 103001):
+    children = layout[root_id]['Transform']['m_Children']
+    assert len(children) >= 3
+    for child in children:
+        transform_id = child['fileID']
+        mesh_id = transform_id + 1
+        renderer_id = mesh_id + 1
+        assert guids[layout[mesh_id]['MeshFilter']['m_Mesh']['guid']].exists()
+        assert layout[renderer_id]['MeshRenderer']['m_Enabled']
+for archive_scene in (archive, experiment):
+    prefab_ref = archive_scene[838000040]['PrefabInstance']['m_SourcePrefab']
+    assert guids[prefab_ref['guid']] == layout_path.with_suffix('.prefab.meta')
+    assert {'fileID': 838000040} in archive_scene[9223372036854775807]['SceneRoots']['m_Roots']
+    for scene_id, anchor_id in ((810000301, 104011), (800001416, 104021)):
+        prop = archive_scene[scene_id]['Transform']
+        marker = layout[anchor_id]['Transform']
+        for field in ('m_LocalPosition', 'm_LocalRotation', 'm_LocalScale'):
+            assert prop[field] == marker[field]
+    nav_refs = archive_scene[1971981892]['MonoBehaviour']
+    for field in ('geometry', 'nonWalkableGeometry'):
+        assert {'fileID': 810000304} in nav_refs[field]
+    guard = archive_scene[800001079]['Transform']
+    shelf = archive_scene[800001416]['Transform']
+    assert horizontal_bounds(shelf)[0] - horizontal_bounds(guard)[1] > 1.35
+print('Archive room dressing, navigation divider and stair-side aisle clearance passed.')
+
 props_meta = assets / 'ArchivePresentation/Experiment/Rooms/ArchiveBlockoutProps.fbx.meta'
 props_importer = yaml.safe_load(props_meta.read_text())['ModelImporter']
 prop_meshes = {entry['first'][43]: entry['second'] for entry in props_importer['internalIDToNameTable']}
@@ -589,38 +606,49 @@ for data in archive.values():
         ramps.append(name)
 assert len(clear_span) == 23 and min(clear_span) >= 1.95
 assert len(ramps) == 2
-switched_lights = set()
-switched_glows = set()
-for light_ref in archive_component(66000102)['roomLights']:
-    switch = archive_component(light_ref['fileID'])
-    assert switch['circuit'] == {'fileID': 68000005}
-    lamps = [switch['targetLight'], *switch.get('additionalLights', [])]
-    spots = fills = 0
-    for lamp in lamps:
-        light_id = lamp['fileID']
-        assert light_id not in switched_lights
-        switched_lights.add(light_id)
-        light = archive[light_id]['Light']
-        assert not light['m_Enabled']
-        if light['m_Type'] == 0:
-            assert light['m_Shadows']['m_Type'] == 1
-            spots += 1
-        else:
-            assert light['m_Type'] == 2 and light['m_Shadows']['m_Type'] == 0
-            fills += 1
-    assert spots == fills == len(switch['fixtureGlows'])
-    for glow in switch['fixtureGlows']:
-        glow_id = glow['fileID']
-        assert glow_id not in switched_glows
-        switched_glows.add(glow_id)
-        diffuser = archive[glow_id]['MeshRenderer']
-        assert not diffuser['m_Enabled'] and not diffuser['m_CastShadows']
-        material, = diffuser['m_Materials']
-        assert guids[material['guid']] == assets / 'ArchivePresentation/ArchiveLampDiffuser.mat.meta'
-assert len(archive_component(66000102)['roomLights']) == 11
-assert all(archive[lid]['Light']['m_Enabled'] for lid in (68000022, 802000152, 410087040))
-assert archive[802000152]['Light']['m_Shadows']['m_Type'] == 0
-assert not {68000022, 802000152, 410087040} & switched_lights
+def validate_room_fixture(scene, spot_id, spill_id, glow_id, powered):
+    spot, spill = (scene[fid]['Light'] for fid in (spot_id, spill_id))
+    diffuser = scene[glow_id]['MeshRenderer']
+    assert spot['m_Enabled'] == spill['m_Enabled'] == diffuser['m_Enabled'] == powered
+    assert spot['m_Type'] == 0 and spot['m_Shadows']['m_Type'] == 2
+    assert spill['m_Type'] == 2 and spill['m_Shadows']['m_Type'] == 0
+    assert 0 < spill['m_Intensity'] < 1.6 and spill['m_Range'] <= 2
+    assert scene[spill['m_GameObject']['fileID']]['GameObject']['m_IsActive']
+    assert not diffuser['m_CastShadows']
+    material, = diffuser['m_Materials']
+    assert guids[material['guid']] == assets / 'ArchivePresentation/ArchiveLitDiffuser.mat.meta'
+    if glow_id in (801000323, 801000423):
+        return  # The chandelier uses its bulb mesh.
+    lens = scene[glow_id - 2]['Transform']
+    housing = scene[glow_id - 12]['Transform']
+    lens_top = lens['m_LocalPosition']['y'] + lens['m_LocalScale']['y'] / 2
+    housing_bottom = housing['m_LocalPosition']['y'] - housing['m_LocalScale']['y'] / 2
+    assert 0 < lens_top - housing_bottom < 0.008
+    assert scene[glow_id - 1]['MeshFilter']['m_Mesh']['fileID'] == 10202
+    spill_position = scene[spill_id - 1]['Transform']['m_LocalPosition']
+    assert 0 < lens['m_LocalPosition']['y'] - spill_position['y'] < .20
+
+for archive_scene in (archive, experiment):
+    switches = archive_scene[66000102]['MonoBehaviour']['roomLights']
+    assert len(switches) == 11
+    used_lights, used_glows = set(), set()
+    for light_ref in switches:
+        switch = archive_scene[light_ref['fileID']]['MonoBehaviour']
+        assert switch['circuit'] == {'fileID': 68000005}
+        lights = [lamp['fileID'] for lamp in (switch['targetLight'], *switch['additionalLights'])]
+        spots = [fid for fid in lights if archive_scene[fid]['Light']['m_Type'] == 0]
+        spills = [fid for fid in lights if archive_scene[fid]['Light']['m_Type'] == 2]
+        glows = [glow['fileID'] for glow in switch['fixtureGlows']]
+        assert len(spots) == len(spills) == len(glows) and len(lights) == len(spots) + len(spills)
+        assert used_lights.isdisjoint(lights) and used_glows.isdisjoint(glows)
+        used_lights.update(lights)
+        used_glows.update(glows)
+        for spot, spill, glow in zip(spots, spills, glows):
+            validate_room_fixture(archive_scene, spot, spill, glow, False)
+    validate_room_fixture(archive_scene, 68000022, 802000152, 801001523, True)
+    assert archive_scene[410087040]['Light']['m_Enabled']
+    assert {68000022, 802000152, 410087040}.isdisjoint(used_lights)
+print('Archive light switches, visible diffusers, soft spots and ceiling spill passed.')
 monitor = archive_component(75500120)
 assert monitor['viewpoints'] == [{'fileID': 75500101}, {'fileID': 75500111}]
 infrared = archive[monitor['infraredLight']['fileID']]['Light']
@@ -980,7 +1008,7 @@ for reference, dimensions in textures:
     assert reference['fileID'] == 2800000
     texture = Path(str(guids[reference['guid']])[:-5]).read_bytes()
     assert texture[:8] == b'\x89PNG\r\n\x1a\n' and struct.unpack('>II', texture[16:24]) == dimensions
-assert archive[75200202]['Light']['m_Shadows']['m_Type'] == 1
+assert archive[75200202]['Light']['m_Shadows']['m_Type'] == 2
 assert archive[75200202]['Light']['m_Type'] == 0
 assert archive_component(75200201)['m_AdditionalLightsShadowResolutionTier'] == 0
 print('Workroom map floors, reserve locations, difficulty limits, PNG assets, breath and basement spotlight passed.')
