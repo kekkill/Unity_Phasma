@@ -1,0 +1,25 @@
+fileFormatVersion: 2
+guid: 6233a96e864d5e0abb8275bb76155b73
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FieldBinderSurface
+    second: {fileID: 2100000, guid: 76991871839d54379c204a5ca9ff8669, type: 2}
+  materials:
+    materialImportMode: 1
+  meshes:
+    globalScale: 1
+    useFileScale: 1
+    useFileUnits: 1
+    addColliders: 0
+    fileIdsGeneration: 1
+    preserveHierarchy: 1
+    bakeAxisConversion: 1
+  tangentSpace:
+    normalImportMode: 0
+    tangentImportMode: 3
+  importAnimation: 0

@@ -50,12 +50,18 @@ public static class MenuUi
         frame.anchorMin = pageCamera == null ? new Vector2(margin, 0.04f) : Vector2.zero;
         frame.anchorMax = pageCamera == null ? new Vector2(1f - margin, 0.96f) : Vector2.one;
         frame.offsetMin = frame.offsetMax = Vector2.zero;
-        var caseImage = Image(frame, notebook ? "Переплёт" : "Корпус", notebook ? new Color(0.22f, 0.11f, 0.075f) : Brass);
-        Stretch(caseImage.rectTransform);
-        var liner = Image(frame, "Подложка", notebook ? new Color(0.60f, 0.46f, 0.32f) : Dark);
-        Stretch(liner.rectTransform, 2f);
-        PutTexture(liner.transform, notebook ? Paper : Cover, notebook ? new Color(0.72f, 0.61f, 0.49f) : Color.white);
-        toolbar = Row(liner.transform, 7f);
+        RectTransform liner = frame;
+        if (pageCamera == null)
+        {
+            var caseImage = Image(frame, notebook ? "Переплёт" : "Корпус",
+                notebook ? new Color(0.22f, 0.11f, 0.075f) : Brass);
+            Stretch(caseImage.rectTransform);
+            var backing = Image(frame, "Подложка", notebook ? new Color(0.60f, 0.46f, 0.32f) : Dark);
+            liner = backing.rectTransform;
+            Stretch(liner, 2f);
+            PutTexture(liner, notebook ? Paper : Cover, notebook ? new Color(0.72f, 0.61f, 0.49f) : Color.white);
+        }
+        toolbar = Row(liner, 7f);
         toolbar.anchorMin = new Vector2(0, 1); toolbar.anchorMax = Vector2.one;
         toolbar.pivot = new Vector2(0.5f, 1); toolbar.anchoredPosition = new Vector2(0f, -8f);
         toolbar.sizeDelta = new Vector2(-26f, notebook ? 74f : 54f);
@@ -70,20 +76,21 @@ public static class MenuUi
             titleLayout.minHeight = 43;
             titleLayout.flexibleWidth = 1;
         }
-        RectTransform scrollFrame = Rect(liner.transform, "Страница");
+        RectTransform scrollFrame = Rect(liner, "Страница");
         Stretch(scrollFrame, 10f);
-        scrollFrame.offsetMax = new Vector2(-10f, notebook ? -86f : -66f);
-        var viewportImage = Image(scrollFrame, "Viewport", notebook ? new Color(0.96f, 0.88f, 0.73f) : Dark);
+        scrollFrame.offsetMax = new Vector2(-10f, pageCamera != null ? -3f : notebook ? -86f : -66f);
+        Color pageColor = notebook ? new Color(0.96f, 0.88f, 0.73f) : Dark;
+        var viewportImage = Image(scrollFrame, "Viewport", pageCamera == null ? pageColor : Color.clear);
         Stretch(viewportImage.rectTransform);
         viewportImage.rectTransform.offsetMax = new Vector2(-12, 0);
-        PutTexture(viewportImage.transform, notebook ? Paper : Cover, Color.white);
+        if (pageCamera == null) PutTexture(viewportImage.transform, notebook ? Paper : Cover, Color.white);
         viewportImage.gameObject.AddComponent<RectMask2D>();
         content = Rect(viewportImage.transform, "Content");
         content.anchorMin = new Vector2(0, 1); content.anchorMax = Vector2.one;
         content.pivot = new Vector2(0.5f, 1);
         content.anchoredPosition = Vector2.zero; content.sizeDelta = Vector2.zero;
         var layout = content.gameObject.AddComponent<VerticalLayoutGroup>();
-        layout.padding = new RectOffset(20, 20, 12, 16);
+        layout.padding = pageCamera != null ? new RectOffset(6, 8, 8, 14) : new RectOffset(20, 20, 12, 16);
         layout.spacing = 9; layout.childControlWidth = true; layout.childControlHeight = true;
         layout.childForceExpandWidth = true; layout.childForceExpandHeight = false;
         var fitter = content.gameObject.AddComponent<ContentSizeFitter>();

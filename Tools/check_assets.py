@@ -52,6 +52,18 @@ def scene_objects(path):
                 assert data['m_GameObject']['fileID'] == fid, f'Component owner mismatch: {path}/{fid}'
     return objects
 
+binder = assets / 'Resources/Journal/FieldBinder.fbx'
+binder_importer = yaml.safe_load(binder.with_suffix('.fbx.meta').read_text())['ModelImporter']
+assert not binder_importer['meshes']['addColliders'] and not binder_importer['importAnimation']
+binder_data = binder.read_bytes()
+assert all(name + b'\0\1Geometry' in binder_data for name in (b'BinderOpen', b'BinderClosed', b'BinderLeaf'))
+[binder_surface] = binder_importer['externalObjects']
+assert binder_surface['first']['name'] == 'FieldBinderSurface'
+binder_material = guids[binder_surface['second']['guid']]
+assert binder_material == binder.parent / 'FieldBinderSurface.mat.meta'
+binder_texture = re.search(r'_BaseMap:\n\s+m_Texture: \{fileID: 2800000, guid: (\w+)', binder_material.with_suffix('').read_text())
+assert binder_texture and guids[binder_texture[1]] == binder.parent / 'FieldBinderColor.jpg.meta'
+
 for scene in ['Prototype', 'RoomSearchPrototype', 'ArchiveInvestigation', 'ArchiveExperiment']:
     objects = scene_objects(assets / f'Scenes/{scene}.unity')
     def mono(fid): return objects[fid]['MonoBehaviour']

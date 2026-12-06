@@ -92,8 +92,7 @@ public sealed class PlayerBodyVisual : MonoBehaviour
     private int headLayer;
     private Transform leftHandle, rightHandle;
     private float handleReach;
-    private Transform journalLeft, journalRight;
-    private float journalReach;
+    private bool journalVisible;
     private bool thresholdStep, stepAnchored;
     private Vector3 supportAnkle, steppingAnkle, thresholdToe;
     private float thresholdStepProgress, thresholdStepBlend;
@@ -105,12 +104,7 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         handleReach = Mathf.Clamp01(reach);
     }
 
-    internal void HoldJournal(Transform left, Transform right, float reach)
-    {
-        journalLeft = left;
-        journalRight = right;
-        journalReach = Mathf.Clamp01(reach);
-    }
+    internal void SetJournalVisible(bool visible) => journalVisible = visible;
 
     public void PoseThresholdStep(Vector3 nextFoot, float progress, float blend)
     {
@@ -228,7 +222,7 @@ public sealed class PlayerBodyVisual : MonoBehaviour
     private void LateUpdate()
     {
         if (!graph.IsValid()) return;
-        bool visible = viewCamera.isActiveAndEnabled && (life == null || life.IsAlive);
+        bool visible = viewCamera.isActiveAndEnabled && (life == null || life.IsAlive) && !journalVisible;
         if (instance.activeSelf != visible) instance.SetActive(visible);
 
         PickupItem item = holder != null ? holder.CurrentItem : null;
@@ -254,24 +248,21 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         Vector3 armSwing = Vector3.zero;
         if (thresholdStep) AnimateThresholdStep();
         else armSwing = AnimateGait(posture, out gripSway, out gripAngles);
-        bool holdingJournal = journalReach > 0f && journalLeft != null && journalRight != null;
-        if (holdingJournal || (handleReach > 0f && leftHandle != null && rightHandle != null))
+        if (handleReach > 0f && leftHandle != null && rightHandle != null)
         {
-            float reach = holdingJournal ? journalReach : handleReach;
             if (item != null && hiddenItemRenderers == null) HideItemRendering(item);
-            ReachHandle(leftArm, leftPalmBasis, leftWristRest, holdingJournal ? journalLeft : leftHandle, posture, reach);
-            ReachHandle(rightArm, rightPalmBasis, rightWristRest, holdingJournal ? journalRight : rightHandle, posture, reach);
-            float leftCurl = (holdingJournal ? 16f : 33f) * reach;
-            float rightCurl = (holdingJournal ? 12f : 33f) * reach;
+            ReachHandle(leftArm, leftPalmBasis, leftWristRest, leftHandle, posture, handleReach);
+            ReachHandle(rightArm, rightPalmBasis, rightWristRest, rightHandle, posture, handleReach);
+            float curl = 33f * handleReach;
             if (leftPalmBasis.HasValue)
             {
                 Vector3 palm = -(leftArm.End.rotation * leftPalmBasis.Value * Vector3.up);
-                foreach (var (bone, rest) in leftFingers) CurlContactFinger(bone, rest, palm, leftCurl, reach);
+                foreach (var (bone, rest) in leftFingers) CurlContactFinger(bone, rest, palm, curl, handleReach);
             }
             if (rightPalmBasis.HasValue)
             {
                 Vector3 palm = -(rightArm.End.rotation * rightPalmBasis.Value * Vector3.up);
-                foreach (var (bone, rest, _) in fingers) CurlContactFinger(bone, rest, palm, rightCurl, reach);
+                foreach (var (bone, rest, _) in fingers) CurlContactFinger(bone, rest, palm, curl, handleReach);
             }
             return;
         }
