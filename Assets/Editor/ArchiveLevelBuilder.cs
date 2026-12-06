@@ -25,13 +25,14 @@ public static class ArchiveLevelBuilder
         var layout = AssetDatabase.LoadAssetAtPath<GameObject>(LayoutPath);
         GameObject archive = Array.Find(roots, root => root.name == "Archive House - Blockout");
         Transform floor = archive != null ? archive.transform.Find("01 Ground Floor") : null;
-        Transform divider = floor != null ? floor.Find("Reading room bookcase divider") : null;
+        Transform bookcase = floor != null ? floor.Find("Reading room bookcase") : null;
         Transform shelf = floor != null ? floor.Find("Fixtures/Archive shelf A") : null;
-        if (layout == null || divider == null || shelf == null ||
-            layout.transform.Find("Furniture anchors/" + divider.name) == null ||
-            layout.transform.Find("Furniture anchors/" + shelf.name) == null)
+        Transform anchors = layout != null ? layout.transform.Find("Furniture anchors") : null;
+        Transform bookcaseAnchor = anchors != null ? anchors.Find("Reading room bookcase") : null;
+        Transform shelfAnchor = anchors != null ? anchors.Find("Archive shelf A") : null;
+        if (bookcase == null || shelf == null || bookcaseAnchor == null || shelfAnchor == null)
         {
-            Debug.LogError("Archive layout needs its prefab, the reading divider and archive shelf A.");
+            Debug.LogError("Archive layout needs its prefab, the reading bookcase and archive shelf A.");
             return;
         }
 
@@ -51,8 +52,8 @@ public static class ArchiveLevelBuilder
             PrefabUtility.RecordPrefabInstancePropertyModifications(dressing.transform);
         }
 
-        Place(divider, layout.transform.Find("Furniture anchors/" + divider.name));
-        Place(shelf, layout.transform.Find("Furniture anchors/" + shelf.name));
+        Place(bookcase, bookcaseAnchor);
+        Place(shelf, shelfAnchor);
         Undo.CollapseUndoOperations(group);
         EditorSceneManager.MarkSceneDirty(scene);
         Selection.activeGameObject = dressing;

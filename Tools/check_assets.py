@@ -70,7 +70,7 @@ for scene in ['Prototype', 'RoomSearchPrototype', 'ArchiveInvestigation', 'Archi
     assert journal_screen['viewCamera'] == {'fileID': 330585545}
     [scene_visual] = [data for data in components if
         data.get('m_EditorClassIdentifier') == 'Assembly-CSharp::GhostModelVisual']
-    assert scene_visual['appearance'] == 1
+    assert scene_visual['appearance'] == (0 if scene.startswith('Archive') else 1)
     for field, name in [('pageOpen', 'JournalPageImmediate'), ('pageTurn', 'JournalPageImmediate'), ('pencil', 'JournalPencilImmediate')]:
         cue = journal_screen[field]
         assert cue['fileID'] == 8300000 and guids[cue['guid']] == assets / f'Audio/ArchiveDecember/{name}.wav.meta'
@@ -491,11 +491,26 @@ for archive_scene in (archive, experiment):
             assert prop[field] == marker[field]
     nav_refs = archive_scene[1971981892]['MonoBehaviour']
     for field in ('geometry', 'nonWalkableGeometry'):
-        assert {'fileID': 810000304} in nav_refs[field]
+        assert {810000304, 839000004, 839000014, 839000024} <= {ref['fileID'] for ref in nav_refs[field]}
     guard = archive_scene[800001079]['Transform']
     shelf = archive_scene[800001416]['Transform']
     assert horizontal_bounds(shelf)[0] - horizontal_bounds(guard)[1] > 1.35
-print('Archive room dressing, navigation divider and stair-side aisle clearance passed.')
+    assert archive_scene[839000034]['BoxCollider']['m_Enabled']
+    for fid in (839000000, 839000010, 839000020, 839000030):
+        mesh_ref = archive_scene[fid + 2]['MeshFilter']['m_Mesh']
+        renderer = archive_scene[fid + 3]['MeshRenderer']
+        assert guids[mesh_ref['guid']].name == 'ArchiveReadingPartition.fbx.meta'
+        assert renderer['m_Enabled'] and archive_scene[fid + 4]['BoxCollider']['m_Enabled']
+        assert guids[renderer['m_Materials'][0]['guid']].name == 'ArchivePublicPlaster.mat.meta'
+    left = horizontal_bounds(archive_scene[839000001]['Transform'])
+    right = horizontal_bounds(archive_scene[839000011]['Transform'])
+    assert abs(right[0] - left[1] - 2.16) < 1e-5
+    area = 0
+    for fid in (1314804768, 839000062, 839000072):
+        size = archive_scene[fid]['BoxCollider']['m_Size']
+        area += size['x'] * size['z']
+    assert abs(area - 67.92) < 1e-5
+print('Archive reading room partition, portal, room area and stair-side aisle clearance passed.')
 
 props_meta = assets / 'ArchivePresentation/Experiment/Rooms/ArchiveBlockoutProps.fbx.meta'
 props_importer = yaml.safe_load(props_meta.read_text())['ModelImporter']
@@ -604,7 +619,7 @@ for data in archive.values():
         assert collider in nav_floors and dimensions['x'] >= 2.1
         assert 31 < transform['m_LocalEulerAnglesHint']['x'] < 36
         ramps.append(name)
-assert len(clear_span) == 23 and min(clear_span) >= 1.95
+assert len(clear_span) == 24 and min(clear_span) >= 1.95
 assert len(ramps) == 2
 def validate_room_fixture(scene, spot_id, spill_id, glow_id, powered):
     spot, spill = (scene[fid]['Light'] for fid in (spot_id, spill_id))
@@ -693,7 +708,7 @@ for path in ghost_fbx:
     assert path.with_suffix('.fbx.meta').exists()
 print('Archive ghost attachment, five imported materials and six FBX assets passed.')
 
-assert ghost_visual['appearance'] == 1, 'ArchiveInvestigation retains the Izlom appearance.'
+assert ghost_visual['appearance'] == 0, 'ArchiveInvestigation uses the original Skrutka rig and clips.'
 [experiment_ghost] = [obj['MonoBehaviour'] for obj in experiment.values() if
     obj.get('MonoBehaviour', {}).get('m_EditorClassIdentifier') == 'Assembly-CSharp::GhostModelVisual']
 assert experiment_ghost['izlomAppearance'] == ghost_visual['izlomAppearance']
@@ -829,6 +844,8 @@ surface_owners = {obj['m_GameObject']['fileID'] for obj in surface_filters}
 for group_id, expected_count in ((800000016, 112), (800000026, 31)):
     walls = {archive[ref['fileID']]['Transform']['m_GameObject']['fileID']
              for ref in archive[group_id]['Transform']['m_Children']}
+    if group_id == 800000016:
+        walls -= {839000000, 839000010, 839000020, 839000030}
     assert len(walls) == expected_count and walls <= surface_owners, 'Every wall and header needs a finish.'
     for wall in walls:
         colliders = [archive[ref['component']['fileID']]['BoxCollider'] for ref in archive[wall]['GameObject']['m_Component']
@@ -869,7 +886,7 @@ for material_meta in surface_materials:
         assert next(m['_MetallicGlossMap']['m_Texture'] for m in maps if '_MetallicGlossMap' in m) == {'fileID': 0}
 assert used_packs == {f'Archive{family}' for family in (
     'WallFinishes', 'Concrete', 'Stone', 'Floorboards', 'UtilityTile', 'Plaster')}
-print('All Archive walls and headers share the room finish atlas.')
+print('Original Archive walls and headers share the room finish atlas.')
 
 joinery = assets / 'ArchivePresentation/Joinery'
 joinery_meta = joinery / 'ArchiveJoinery.fbx.meta'
@@ -890,7 +907,8 @@ detail_filters = [row['MeshFilter'] for row in archive.values()
 assert {mesh['m_Mesh']['fileID'] for mesh in detail_filters} == detail_names.keys()
 assert all(name.encode() + b'\0\1Geometry' in detail_fbx for name in detail_names.values())
 casings = [mesh for mesh in detail_filters if detail_names[mesh['m_Mesh']['fileID']] in {'Jamb', 'RoundedJamb'}]
-assert len(casings) == len(clear_span) and sum(detail_names[r['m_Mesh']['fileID']] == 'RoundedJamb' for r in casings) == 4
+assert len(casings) == len(clear_span)
+assert sum(detail_names[r['m_Mesh']['fileID']] == 'RoundedJamb' for r in casings) == 5
 lintels = {row['GameObject']['m_Name'].removesuffix(': lintel'): row['GameObject']
            for row in archive.values() if 'GameObject' in row and row['GameObject']['m_Name'].endswith(': lintel')}
 for mesh in casings:

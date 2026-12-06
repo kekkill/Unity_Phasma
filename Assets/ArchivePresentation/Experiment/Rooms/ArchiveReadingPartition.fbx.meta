@@ -1,0 +1,31 @@
+fileFormatVersion: 2
+guid: 6d84dab270e54b42827734d88d044457
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable:
+  - first:
+      43: 4300000
+    second: ReadingPartitionWest
+  - first:
+      43: 4300002
+    second: ReadingPartitionEast
+  - first:
+      43: 4300004
+    second: ReadingPartitionReturn
+  - first:
+      43: 4300006
+    second: ReadingPortalHeader
+  externalObjects: {}
+  materials:
+    materialImportMode: 0
+  meshes:
+    globalScale: 1
+    useFileScale: 1
+    useFileUnits: 1
+    addColliders: 0
+    fileIdsGeneration: 1
+    bakeAxisConversion: 1
+  tangentSpace:
+    normalImportMode: 0
+    tangentImportMode: 3
+  importAnimation: 0

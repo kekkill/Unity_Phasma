@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.UI;
 
 public sealed class HubPhone : MonoBehaviour
 {
@@ -17,7 +18,8 @@ public sealed class HubPhone : MonoBehaviour
     private string prompt;
     private bool busy;
     private float blackout;
-    private GUIStyle promptStyle;
+    private RectTransform promptPlate;
+    private Text promptText;
 
     private void Start()
     {
@@ -117,7 +119,54 @@ public sealed class HubPhone : MonoBehaviour
         busy = false;
         blackout = 0f;
         prompt = null;
+        if (promptPlate != null) promptPlate.gameObject.SetActive(false);
         if (playerInput != null) playerInput.SetGameplayBlocked(this, false);
+    }
+
+    private void LateUpdate()
+    {
+        bool show = !busy && Cursor.lockState == CursorLockMode.Locked && !string.IsNullOrEmpty(prompt);
+        if (show && promptPlate == null) CreatePrompt();
+        if (promptPlate == null) return;
+        promptPlate.gameObject.SetActive(show);
+        if (!show) return;
+
+        string label = "E  ·  " + prompt;
+        if (promptText.text == label) return;
+        promptText.text = label;
+        promptPlate.sizeDelta = new Vector2(Mathf.Ceil(promptText.preferredWidth) + 32f, 34f);
+    }
+
+    private void CreatePrompt()
+    {
+        var root = new GameObject("Hub interaction prompt", typeof(RectTransform), typeof(Canvas));
+        root.transform.SetParent(transform, false);
+        var canvas = root.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 180;
+
+        var plate = MenuUi.Image(root.transform, "Prompt background", new Color(0.055f, 0.065f, 0.052f, 0.94f));
+        plate.raycastTarget = false;
+        promptPlate = plate.rectTransform;
+        promptPlate.anchorMin = promptPlate.anchorMax = new Vector2(0.5f, 0.5f);
+        promptPlate.pivot = new Vector2(0.5f, 1f);
+        promptPlate.anchoredPosition = new Vector2(0f, -30f);
+
+        var rule = MenuUi.Image(promptPlate, "Brass rule", MenuUi.Brass);
+        rule.raycastTarget = false;
+        RectTransform edge = rule.rectTransform;
+        edge.anchorMin = new Vector2(0f, 1f);
+        edge.anchorMax = Vector2.one;
+        edge.pivot = new Vector2(0.5f, 1f);
+        edge.anchoredPosition = Vector2.zero;
+        edge.sizeDelta = new Vector2(0f, 2f);
+
+        promptText = MenuUi.Label(promptPlate, "", 17);
+        promptText.color = Color.white;
+        promptText.alignment = TextAnchor.MiddleCenter;
+        promptText.fontStyle = FontStyle.Bold;
+        promptText.horizontalOverflow = HorizontalWrapMode.Overflow;
+        MenuUi.Stretch(promptText.rectTransform);
     }
 
     private void OnGUI()
@@ -134,37 +183,6 @@ public sealed class HubPhone : MonoBehaviour
         Color tint = GUI.color;
         GUI.color = MenuUi.TextColor;
         GUI.DrawTexture(new Rect(Screen.width / 2f - 1f, Screen.height / 2f - 1f, 3f, 3f), Texture2D.whiteTexture);
-        if (!string.IsNullOrEmpty(prompt))
-        {
-            if (promptStyle == null)
-            {
-                promptStyle = new GUIStyle(GUI.skin.label)
-                {
-                    alignment = TextAnchor.MiddleCenter,
-                    fontSize = 17,
-                    fontStyle = FontStyle.Bold
-                };
-                promptStyle.normal.textColor = Color.white;
-                promptStyle.hover.textColor = Color.white;
-                promptStyle.focused.textColor = Color.white;
-                promptStyle.active.textColor = Color.white;
-            }
-            string label = "E  ·  " + prompt;
-            float width = promptStyle.CalcSize(new GUIContent(label)).x + 32f;
-            var plate = new Rect((Screen.width - width) / 2f, Screen.height / 2f + 30f, width, 34f);
-            GUI.color = new Color(0.055f, 0.065f, 0.052f, 0.94f);
-            GUI.DrawTexture(plate, Texture2D.whiteTexture);
-            GUI.color = MenuUi.Brass;
-            GUI.DrawTexture(new Rect(plate.x, plate.y, plate.width, 2f), Texture2D.whiteTexture);
-            Color content = GUI.contentColor;
-            bool enabled = GUI.enabled;
-            GUI.color = Color.white;
-            GUI.contentColor = Color.white;
-            GUI.enabled = true;
-            GUI.Label(plate, label, promptStyle);
-            GUI.enabled = enabled;
-            GUI.contentColor = content;
-        }
         GUI.color = tint;
     }
 }
