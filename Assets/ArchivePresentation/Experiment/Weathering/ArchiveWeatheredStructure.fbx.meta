@@ -19,9 +19,6 @@ ModelImporter:
       43: 4300008
     second: StoreLowerCeiling
   - first:
-      43: 4300010
-    second: ReadingLoungeCeiling
-  - first:
       43: 4300012
     second: VestibuleHangingCloth
   - first:

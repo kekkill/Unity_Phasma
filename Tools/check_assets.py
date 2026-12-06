@@ -281,7 +281,7 @@ for slot, max_seconds in (('impact', 2.5), ('caughtBreath', 1.0)):
 
 experimental_doors = [r['MonoBehaviour'] for r in experiment.values() if 'MonoBehaviour' in r
                       and r['MonoBehaviour'].get('m_EditorClassIdentifier') == 'Assembly-CSharp::Door'
-                      and r['MonoBehaviour']['m_GameObject']['fileID'] not in (65000100, 72000100)]
+                      and r['MonoBehaviour']['m_GameObject']['fileID'] not in (65000100, 72000100, 842000100)]
 assert len(experimental_doors) == 15
 safe_room_door = experiment[experiment[66000102]['MonoBehaviour']['safeRoomDoor']['fileID']]['MonoBehaviour']
 assert safe_room_door in experimental_doors and not safe_room_door['allowGhostInteraction']
@@ -518,8 +518,6 @@ prop_meshes = {entry['first'][43]: entry['second'] for entry in props_importer['
 case_materials = ('DispatchWood', 'DispatchBrass', 'DispatchBlack', 'Windshield', 'ArchiveDetails')
 for archive_scene in (archive, experiment):
     props = {
-        65000112: ('PaneledHidingDoor', ('DispatchWood', 'DispatchBrass')),
-        72000112: ('PaneledHidingDoor', ('DispatchWood', 'DispatchBrass')),
         75000032: ('DispatchDeskPhone', ('ArchiveDeskPhone',)),
         800001437: ('RestorationTrolley', ('ArchiveDetails', 'DispatchSteel', 'DispatchRubber')),
         800001462: ('TallExhibitionCase', case_materials),
@@ -548,7 +546,7 @@ for archive_scene in (archive, experiment):
         assert archive_scene[fid]['MeshFilter']['m_Mesh'] == experiment[fid]['MeshFilter']['m_Mesh']
 assert not archive[800001533]['MeshRenderer']['m_Enabled'] and archive[800001534]['BoxCollider']['m_Enabled']
 assert archive[812000783]['MeshRenderer']['m_Enabled'] and not archive[800001523]['MeshRenderer']['m_Enabled']
-print('Archive props, display materials, hiding doors, dispatch phone and collision-only crate blocks passed.')
+print('Archive props, display materials, dispatch phone and collision-only crate blocks passed.')
 
 assert archive[route['entryThreshold']['fileID']]['BoxCollider']['m_IsTrigger']
 assert archive[1277915012]['Transform']['m_LocalPosition']['z'] < -3
@@ -596,7 +594,7 @@ nav_floors = {ref['fileID'] for ref in nav['additionalSaltFloors']}
 nav_obstructions = {ref['fileID'] for ref in nav['nonWalkableGeometry']}
 assert nav_floors | nav_obstructions == nav_geometry and nav_floors.isdisjoint(nav_obstructions)
 assert {75300034, 75300044, 66000014}.isdisjoint(nav_geometry)
-assert {65000114, 72000114}.issubset({ref['fileID'] for ref in nav['movingObstacles']})
+assert {65000114, 72000114, 842000114}.issubset({ref['fileID'] for ref in nav['movingObstacles']})
 assert archive_component(72000003)['door'] == {'fileID': 72000102}
 
 ramps = []
@@ -645,6 +643,7 @@ def validate_room_fixture(scene, spot_id, spill_id, glow_id, powered):
     spill_position = scene[spill_id - 1]['Transform']['m_LocalPosition']
     assert 0 < lens['m_LocalPosition']['y'] - spill_position['y'] < .20
 
+beam_renderers = set(range(842001003, 842001044, 10))
 for archive_scene in (archive, experiment):
     switches = archive_scene[66000102]['MonoBehaviour']['roomLights']
     assert len(switches) == 11
@@ -655,7 +654,7 @@ for archive_scene in (archive, experiment):
         lights = [lamp['fileID'] for lamp in (switch['targetLight'], *switch['additionalLights'])]
         spots = [fid for fid in lights if archive_scene[fid]['Light']['m_Type'] == 0]
         spills = [fid for fid in lights if archive_scene[fid]['Light']['m_Type'] == 2]
-        glows = [glow['fileID'] for glow in switch['fixtureGlows']]
+        glows = [glow['fileID'] for glow in switch['fixtureGlows'] if glow['fileID'] not in beam_renderers]
         assert len(spots) == len(spills) == len(glows) and len(lights) == len(spots) + len(spills)
         assert used_lights.isdisjoint(lights) and used_glows.isdisjoint(glows)
         used_lights.update(lights)
@@ -894,7 +893,7 @@ weathering = assets / 'ArchivePresentation/Experiment/Weathering'
 wear_prefab = weathering / 'ArchiveWeathering.prefab'
 wear_objects = scene_objects(wear_prefab)
 wear_meshes = {}
-for filename in ('ArchiveWeatheredProps.fbx', 'ArchiveWeatheredStructure.fbx'):
+for filename in ('ArchiveWeatheredProps.fbx', 'ArchiveWeatheredStructure.fbx', 'ArchiveFittings.fbx'):
     model = weathering / filename
     meta = model.with_suffix('.fbx.meta')
     importer = yaml.safe_load(meta.read_text())['ModelImporter']
@@ -903,10 +902,17 @@ for filename in ('ArchiveWeatheredProps.fbx', 'ArchiveWeatheredStructure.fbx'):
     assert all(name.encode() + b'\0\1Geometry' in contents for name in names.values())
     wear_meshes[meta] = names.keys()
 
-for fid in (101144, 102154):
-    ceiling = wear_objects[fid]['BoxCollider']
-    assert ceiling['m_Enabled'] and not ceiling['m_IsTrigger']
-    assert abs(ceiling['m_Center']['y'] - ceiling['m_Size']['y'] / 2 - 2.69) < 1e-5
+ceiling = wear_objects[101144]['BoxCollider']
+assert ceiling['m_Enabled'] and not ceiling['m_IsTrigger']
+assert abs(ceiling['m_Center']['y'] - ceiling['m_Size']['y'] / 2 - 2.69) < 1e-5
+assert 102150 not in wear_objects
+assert wear_objects[101111]['Transform']['m_LocalPosition']['z'] < -3.2
+assert 102080 not in wear_objects and 104040 not in wear_objects
+for window in (105000, 105020, 105040):
+    frame = wear_objects[window + 2]['MeshFilter']['m_Mesh']
+    glass = wear_objects[window + 12]['MeshFilter']['m_Mesh']
+    assert frame['fileID'] == 4300000 and glass['fileID'] == 4300002
+    assert guids[frame['guid']] == guids[glass['guid']] == weathering / 'ArchiveFittings.fbx.meta'
 
 projectors = [item['MonoBehaviour'] for item in wear_objects.values() if 'MonoBehaviour' in item]
 assert len(projectors) == 13
@@ -926,8 +932,31 @@ for archive_scene in (archive, experiment):
                if 'MeshFilter' in item]
     for model_meta, model_meshes in wear_meshes.items():
         assert {mesh['fileID'] for mesh in filters if guids.get(mesh.get('guid')) == model_meta} == model_meshes
-    obstacles = {ref['fileID'] for ref in archive_scene[1971981892]['MonoBehaviour']['nonWalkableGeometry']}
-    assert {840000004, 840000014} | set(range(841000104, 841000205, 10)) <= obstacles
+    navigation = archive_scene[1971981892]['MonoBehaviour']
+    obstacles = {ref['fileID'] for ref in navigation['nonWalkableGeometry']}
+    swing_leaves = {ref['fileID'] for ref in navigation['movingObstacles']}
+    assert {840000004, 840000014} | set(range(841000114, 841000205, 10)) <= obstacles
+    assert 841000104 not in obstacles
+    for wall in (800000393, 800000398, 800000828, 800000658, 800000663, 800000868):
+        assert archive_scene[wall + 3]['MeshRenderer']['m_Enabled']
+        assert archive_scene[wall + 4]['BoxCollider']['m_Enabled']
+    for locker in (65000000, 72000000, 842000000):
+        trigger = archive_scene[locker + 2]['BoxCollider']
+        zone = archive_scene[locker + 3]['MonoBehaviour']
+        assert trigger['m_Enabled'] and trigger['m_IsTrigger']
+        assert 1.1 < trigger['m_Size']['x'] < 1.4 and trigger['m_Size']['y'] > 2
+        assert zone['door'] == {'fileID': locker + 102} and zone['approachPoint'] == {'fileID': locker + 51}
+        assert archive_scene[locker + 102]['MonoBehaviour']['openAngle'] < -90
+        assert archive_scene[locker + 111]['Transform']['m_Father'] == {'fileID': locker + 101}
+        assert {locker + i for i in (14, 24, 34, 44)} <= obstacles and locker + 114 in swing_leaves
+    switched_beams = {ref['fileID'] for light in archive_scene[66000102]['MonoBehaviour']['roomLights']
+                      for ref in archive_scene[light['fileID']]['MonoBehaviour']['fixtureGlows']
+                      if ref['fileID'] in beam_renderers}
+    assert switched_beams == beam_renderers - {842001003}
+    for beam in beam_renderers:
+        renderer = archive_scene[beam]['MeshRenderer']
+        assert renderer['m_Enabled'] == (beam == 842001003) and not renderer['m_CastShadows']
+        assert guids[renderer['m_Materials'][0]['guid']] == weathering / 'ArchiveDustBeam.mat.meta'
     assert archive_scene[800001631]['BoxCollider']['m_Size'] == {'x': 3.63, 'y': 2.69, 'z': 4.06}
     assert not archive_scene[800000161]['MeshRenderer']['m_Enabled']
     assert archive_scene[800000162]['BoxCollider']['m_Enabled']
@@ -940,7 +969,9 @@ for renderer_name in ('PC_Renderer', 'Mobile_Renderer'):
                  if renderer[fid]['MonoBehaviour']['m_Script']['guid'] == 'a1614fc811f8f184697d9bee70ab9fe5']
     assert feature['m_Active'] and feature['m_Settings']['technique'] == 2
     assert struct.pack('<' + 'q' * len(feature_refs), *feature_refs).hex() == settings['m_RendererFeatureMap']
-print('Archive supply closet, imported room props, floor collider and URP decal references passed.')
+for pipeline_name in ('PC_RPAsset', 'Mobile_RPAsset'):
+    assert asset_data(assets / f'Settings/{pipeline_name}.asset')['m_RequireDepthTexture']
+print('Archive partitions, windows, dust volumes, steel hiding lockers and URP decals passed.')
 
 joinery = assets / 'ArchivePresentation/Joinery'
 joinery_meta = joinery / 'ArchiveJoinery.fbx.meta'
@@ -981,7 +1012,7 @@ assert sum(detail_names[m['m_Mesh']['fileID']] == 'WallSwitchPlate' for m in det
 moving_obstacles = {ref['fileID'] for ref in nav['movingObstacles']}
 hinged_passages = [obj['MonoBehaviour'] for obj in archive.values() if 'MonoBehaviour' in obj
                    and obj['MonoBehaviour'].get('m_EditorClassIdentifier') == 'Assembly-CSharp::Door'
-                   and obj['MonoBehaviour']['m_GameObject']['fileID'] not in {65000100, 72000100}]
+                   and obj['MonoBehaviour']['m_GameObject']['fileID'] not in {65000100, 72000100, 842000100}]
 assert len(hinged_passages) == 13
 assert {door['m_GameObject']['fileID'] for door in hinged_passages if 'pairedLeafPivot' in door} == {66000000, 800001250, 800001265}
 for door in hinged_passages:

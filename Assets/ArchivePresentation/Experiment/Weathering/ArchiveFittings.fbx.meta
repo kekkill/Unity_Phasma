@@ -1,0 +1,31 @@
+fileFormatVersion: 2
+guid: 4762cb50fceb51f79ad5450b6f750aa8
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable:
+  - first:
+      43: 4300000
+    second: WindowFrame
+  - first:
+      43: 4300002
+    second: WindowGlazing
+  - first:
+      43: 4300004
+    second: SteelLockerBody
+  - first:
+      43: 4300006
+    second: SteelLockerLeaf
+  externalObjects: {}
+  materials:
+    materialImportMode: 0
+  meshes:
+    globalScale: 1
+    useFileScale: 1
+    useFileUnits: 1
+    addColliders: 0
+    fileIdsGeneration: 1
+    bakeAxisConversion: 1
+  tangentSpace:
+    normalImportMode: 0
+    tangentImportMode: 3
+  importAnimation: 0
