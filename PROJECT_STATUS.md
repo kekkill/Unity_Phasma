@@ -1,6 +1,6 @@
 # Project state
 
-Updated: 2026-12-05.
+Updated: 2026-12-06.
 
 ## Scope and baseline
 Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phones are intended targets; keep gameplay input action-based so touch controls can share the same gameplay logic. Mobile gameplay controls and device builds/performance are not implemented/verified yet. Main menu/results now use a scalable Canvas with safe-area handling; actual devices remain untested. Keep gameplay state, decisions, navigation and presentation separate. Original baseline commit: 9bbd013. Build entry: Assets/Scenes/InvestigationHub.unity. MainMenu remains available from the launch terminal. Selectable missions: RoomSearchPrototype, ArchiveInvestigation and ArchiveExperiment. Mission preparation scene: InvestigationHub. Earlier Prototype.unity remains available. Work is on feature branches; main/baseline is not automatically merged.
@@ -11,6 +11,8 @@ Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phone
 - `feature/archive-mission` continues from that commit. It adds the existing crouch controller to the hub camera and solid basement ceiling pieces around the stair opening.
 
 ## Current batch
+
+В обеих версиях Архива посадка камеры назначается после копирования настроек, правая дверь открывается во время высадки, водитель кивает. Дорога с фасадами сохраняется, коллайдеры дорожных границ скрыты от камеры, на здании есть скатная крыша. В эксперименте кухня перенесена в выставочный зал, рубка восстановлена. Хват фонаря и термометра использует подгонку подушечек; `PickupItem` поддерживает ручные точки ладони и большого пальца. [Локальная проверка](Docs/ARCHIVE_MISSION.md#приезд-к-дому)
 
 Приборы используют отдельные точки контакта с ладонью и большой палец на корпусе. У обеих архивных сцен есть новые корпуса соли и датчика движения. В `ArchiveExperiment` кухня собрана из модулей `assets/intake`, а видимые коробки в подвале заменены стеллажами, ящиками и коллектором. Статические ссылки и реимпорт геометрии в Blender проверены. Игровые позы, коллизии и освещение требуют проверки в Unity. [Инструкция для локального прогона](Docs/ARCHIVE_MISSION.md#экспериментальная-миссия)
 

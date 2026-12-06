@@ -92,16 +92,15 @@ internal sealed class ArchiveDriverVisual
         Pose(0f, 0f, 0f);
     }
 
-    public void Pose(float turn, float look, float gesture)
+    public void Pose(float turn, float look, float nod)
     {
         wheel.localRotation = Quaternion.Euler(28f, 0f, turn);
         head.localRotation = Quaternion.Inverse(head.parent.rotation) *
-            Quaternion.AngleAxis(30f * look, car.up) * head.parent.rotation * headRest;
+            Quaternion.AngleAxis(36f * look, car.up) *
+            Quaternion.AngleAxis(9f * nod, car.right) * head.parent.rotation * headRest;
         left.Reach(wheel.TransformPoint(new Vector3(-0.145f, 0.09f, -0.035f)),
             -car.up - car.right * 0.45f, wheel.up + wheel.right, car);
-        Vector3 rightGrip = wheel.TransformPoint(new Vector3(0.145f, 0.09f, -0.035f));
-        Vector3 pointing = car.TransformPoint(new Vector3(0.035f, 1.43f, 0.12f));
-        right.Reach(Vector3.Lerp(rightGrip, pointing, gesture), -car.up + car.right * 0.4f,
-            Vector3.Lerp(wheel.up - wheel.right, car.right + car.forward * 0.55f, gesture), car);
+        right.Reach(wheel.TransformPoint(new Vector3(0.145f, 0.09f, -0.035f)),
+            -car.up + car.right * 0.4f, wheel.up - wheel.right, car);
     }
 }

@@ -344,12 +344,13 @@ for block in experiment.values():
         assert any(mesh and mesh['m_Enabled'] and not mesh['m_CastShadows'] for mesh in renderers)
         furniture_shadows.append(name)
 assert stair_rails.count('Stair A sloping handrail') == stair_rails.count('Stair B sloping handrail') == 2
-assert len(furniture_shadows) == 14
+assert len(furniture_shadows) == 15
 kitchen_filter = experiment[827000002]['MeshFilter']
 assert guids[kitchen_filter['m_Mesh']['guid']].name == 'FittedArchiveKitchen.fbx.meta'
+assert experiment[827000001]['Transform']['m_Father'] == {'fileID': 800000022}
 assert experiment[827000003]['MeshRenderer']['m_CastShadows'] == 1
-assert all(not experiment[fid]['MeshRenderer']['m_Enabled'] for fid in
-           (800001528, 800001533, 800001563, 812000623, 812000633, 812000663))
+assert all(not experiment[fid]['MeshRenderer']['m_Enabled'] for fid in (800001528, 800001533, 826001468))
+assert all(experiment[fid]['MeshRenderer']['m_Enabled'] for fid in (800001563, 812000623, 812000633, 812000663))
 kitchen_bounds = experiment[800001561]['Transform']
 kitchen_reserves = experiment[50010005]['MonoBehaviour']['reservePositions'][:3]
 for reserve in kitchen_reserves:
@@ -357,7 +358,24 @@ for reserve in kitchen_reserves:
         offset = reserve[axis] - kitchen_bounds['m_LocalPosition'][axis]
         assert abs(offset) < kitchen_bounds['m_LocalScale'][axis] / 2
     assert reserve['y'] > 0.8
-print('Fitted kitchen mesh, reserve positions and hidden blockout renderers passed.')
+print('Fitted hall kitchen and restored workroom equipment reserves passed.')
+
+for archive_scene in (archive, experiment):
+    roof_mesh = archive_scene[828000002]['MeshFilter']['m_Mesh']
+    assert guids[roof_mesh['guid']].name == 'ArchivePitchedRoof.fbx.meta'
+    for renderer in (75300073, 75300083, 75300093):
+        assert not archive_scene[renderer]['MeshRenderer']['m_Enabled']
+        assert archive_scene[renderer+1]['BoxCollider']['m_Enabled']
+street = scene_objects(assets / 'ArchivePresentation/ArchiveArrivalStreet.prefab')
+for fid, sign in ((100011, -1), (100211, 1)):
+    road = street[fid]['Transform']
+    distance = sign * road['m_LocalPosition']['z']
+    half_length = road['m_LocalScale']['x'] / 2
+    assert distance - half_length <= 21 and distance + half_length >= 200
+car = scene_objects(assets / 'ArchivePresentation/CompanyCar/ArchiveCompanyCar.prefab')
+assert car[75112001]['Transform']['m_Children'] == [{'fileID': 75112011}, {'fileID': 75112021}]
+assert {car[i]['MeshFilter']['m_Mesh']['fileID'] for i in (75112012, 75112022)} == {4300002, 4300004}
+print('Extended street, invisible road barriers, pitched roofs and separate car doors passed.')
 print('Archive experiment indoor shadowing, railing clearance and furniture shadow meshes passed.')
 
 assert archive[route['entryThreshold']['fileID']]['BoxCollider']['m_IsTrigger']

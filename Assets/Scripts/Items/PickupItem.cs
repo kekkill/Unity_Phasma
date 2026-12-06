@@ -12,6 +12,12 @@ public class PickupItem : MonoBehaviour, IInteractable
 {
     [SerializeField] private PickupItemState state;
     [SerializeField, Range(0f, 1f)] private float throwNoise = 0.65f;
+    [Header("First-person grip")]
+    [SerializeField] private Transform heldPalmContact;
+    [SerializeField] private Transform heldThumbContact;
+
+    internal Transform HeldPalmContact => heldPalmContact;
+    internal Transform HeldThumbContact => heldThumbContact;
     public PickupItemState State => state;
     public PlayerInventory InventoryOwner { get; internal set; }
     public event Action<PickupItemState> StateChanged;

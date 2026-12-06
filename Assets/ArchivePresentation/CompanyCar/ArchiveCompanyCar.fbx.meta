@@ -6,6 +6,12 @@ ModelImporter:
   - first:
       43: 4300000
     second: ArchiveCompanyCar
+  - first:
+      43: 4300002
+    second: ArchiveDoorA
+  - first:
+      43: 4300004
+    second: ArchiveDoorB
   externalObjects: {}
   materials:
     materialImportMode: 0
