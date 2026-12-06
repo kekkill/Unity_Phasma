@@ -501,7 +501,8 @@ for archive_scene in (archive, experiment):
         renderer = archive_scene[fid + 3]['MeshRenderer']
         assert guids[mesh_ref['guid']].name == 'ArchiveReadingPartition.fbx.meta'
         assert renderer['m_Enabled'] and archive_scene[fid + 4]['BoxCollider']['m_Enabled']
-        assert guids[renderer['m_Materials'][0]['guid']].name == 'ArchivePublicPlaster.mat.meta'
+        finish = 'ArchiveWallFinish.mat.meta' if archive_scene is experiment else 'ArchiveWallFinishes.mat.meta'
+        assert guids[renderer['m_Materials'][0]['guid']].name == finish
     left = horizontal_bounds(archive_scene[839000001]['Transform'])
     right = horizontal_bounds(archive_scene[839000011]['Transform'])
     assert abs(right[0] - left[1] - 2.16) < 1e-5
@@ -643,7 +644,9 @@ def validate_room_fixture(scene, spot_id, spill_id, glow_id, powered):
     spill_position = scene[spill_id - 1]['Transform']['m_LocalPosition']
     assert 0 < lens['m_LocalPosition']['y'] - spill_position['y'] < .20
 
-beam_renderers = set(range(842001003, 842001044, 10))
+beam_renderers = set(range(842001003, 842001184, 10))
+mote_renderers = set(range(842002003, 842002184, 10))
+dust_renderers = beam_renderers | mote_renderers
 for archive_scene in (archive, experiment):
     switches = archive_scene[66000102]['MonoBehaviour']['roomLights']
     assert len(switches) == 11
@@ -654,8 +657,10 @@ for archive_scene in (archive, experiment):
         lights = [lamp['fileID'] for lamp in (switch['targetLight'], *switch['additionalLights'])]
         spots = [fid for fid in lights if archive_scene[fid]['Light']['m_Type'] == 0]
         spills = [fid for fid in lights if archive_scene[fid]['Light']['m_Type'] == 2]
-        glows = [glow['fileID'] for glow in switch['fixtureGlows'] if glow['fileID'] not in beam_renderers]
+        renderers = {glow['fileID'] for glow in switch['fixtureGlows']}
+        glows = [glow['fileID'] for glow in switch['fixtureGlows'] if glow['fileID'] not in dust_renderers]
         assert len(spots) == len(spills) == len(glows) and len(lights) == len(spots) + len(spills)
+        assert len(renderers & beam_renderers) == len(renderers & mote_renderers) == len(spots)
         assert used_lights.isdisjoint(lights) and used_glows.isdisjoint(glows)
         used_lights.update(lights)
         used_glows.update(glows)
@@ -840,14 +845,17 @@ surface_import = yaml.safe_load(surface_meta.read_text())['ModelImporter']
 submeshes = {row['first'][43]: row['second'] for row in surface_import['internalIDToNameTable']}
 surface_filters = [obj['MeshFilter'] for obj in archive.values() if 'MeshFilter' in obj
                    and obj['MeshFilter']['m_Mesh'].get('guid') == surface_guid]
-assert len(surface_filters) == 255 and len(submeshes) == 268
+assert len(surface_filters) == 254 and len(submeshes) == 268
 surface_owners = {obj['m_GameObject']['fileID'] for obj in surface_filters}
 for group_id, expected_count in ((800000016, 112), (800000026, 31)):
     walls = {archive[ref['fileID']]['Transform']['m_GameObject']['fileID']
              for ref in archive[group_id]['Transform']['m_Children']}
     if group_id == 800000016:
         walls -= {839000000, 839000010, 839000020, 839000030, 840000000, 840000010, 840000020}
-    assert len(walls) == expected_count and walls <= surface_owners, 'Every wall and header needs a finish.'
+        assert 800000573 in walls and walls - {800000573} <= surface_owners
+    else:
+        assert walls <= surface_owners
+    assert len(walls) == expected_count, 'Every wall and header needs a finish.'
     for wall in walls:
         colliders = [archive[ref['component']['fileID']]['BoxCollider'] for ref in archive[wall]['GameObject']['m_Component']
                      if 'BoxCollider' in archive[ref['component']['fileID']]]
@@ -960,14 +968,27 @@ for archive_scene in (archive, experiment):
     assert prompt['m_Script']['guid'] == '5f7201a12d95ffc409449d95f23cf332'
     assert guids[prompt['m_FontData']['m_Font']['guid']] == assets / 'TextMesh Pro/Fonts/LiberationSans.ttf.meta'
     assert prompt['m_FontData']['m_BestFit'] and not prompt['m_RaycastTarget']
-    switched_beams = {ref['fileID'] for light in archive_scene[66000102]['MonoBehaviour']['roomLights']
-                      for ref in archive_scene[light['fileID']]['MonoBehaviour']['fixtureGlows']
-                      if ref['fileID'] in beam_renderers}
-    assert switched_beams == beam_renderers - {842001003}
+    switched_dust = {ref['fileID'] for light in archive_scene[66000102]['MonoBehaviour']['roomLights']
+                     for ref in archive_scene[light['fileID']]['MonoBehaviour']['fixtureGlows']
+                     if ref['fileID'] in dust_renderers}
+    assert switched_dust == dust_renderers - {842001003, 842002003}
     for beam in beam_renderers:
         renderer = archive_scene[beam]['MeshRenderer']
         assert renderer['m_Enabled'] == (beam == 842001003) and not renderer['m_CastShadows']
         assert guids[renderer['m_Materials'][0]['guid']] == weathering / 'ArchiveDustBeam.mat.meta'
+        emitter, = archive_scene[beam - 2]['Transform']['m_Children']
+        motes = archive_scene[emitter['fileID'] + 2]['MeshRenderer']
+        assert motes['m_Enabled'] == renderer['m_Enabled'] and not motes['m_CastShadows']
+        assert guids[motes['m_Materials'][0]['guid']] == weathering / 'ArchiveDustMotes.mat.meta'
+    assert archive_scene[800000576]['MeshRenderer']['m_Enabled']
+    assert archive_scene[800000577]['BoxCollider']['m_Enabled'], 'The fixed glass must block a walk through the wall.'
+    window_wall = archive_scene[800000575]['MeshFilter']['m_Mesh']
+    assert guids[window_wall['guid']] == weathering / 'ArchiveEntranceWindowWall.fbx.meta'
+    assert window_wall['fileID'] == (4300000 if archive_scene is experiment else 4300002)
+    if archive_scene is experiment:
+        assert all(not archive_scene[fid]['MeshRenderer']['m_Enabled'] for fid in (814000623, 814000633))
+    window_glass = archive_scene[843000013]['MeshRenderer']['m_Materials'][0]
+    assert guids[window_glass['guid']] == assets / 'ArchivePresentation/CompanyCar/Windshield.mat.meta'
     assert archive_scene[800001631]['BoxCollider']['m_Size'] == {'x': 3.63, 'y': 2.69, 'z': 4.06}
     assert not archive_scene[800000161]['MeshRenderer']['m_Enabled']
     assert archive_scene[800000162]['BoxCollider']['m_Enabled']

@@ -15,6 +15,18 @@ ModelImporter:
   - first:
       43: 4300006
     second: ReadingPortalHeader
+  - first:
+      43: 4300008
+    second: ReadingPartitionWestInvestigation
+  - first:
+      43: 4300010
+    second: ReadingPartitionEastInvestigation
+  - first:
+      43: 4300012
+    second: ReadingPartitionReturnInvestigation
+  - first:
+      43: 4300014
+    second: ReadingPortalHeaderInvestigation
   externalObjects: {}
   materials:
     materialImportMode: 0

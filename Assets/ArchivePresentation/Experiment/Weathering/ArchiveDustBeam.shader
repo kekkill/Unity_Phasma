@@ -40,6 +40,10 @@ Shader "PHASMA/Archive Dust Beam"
                 Varyings output;
                 output.positionWS = TransformObjectToWorld(positionOS);
                 output.positionCS = TransformWorldToHClip(output.positionWS);
+                // Collapse distant volumes before rasterizing their depth samples.
+                float3 toBeam = TransformObjectToWorld(0) - GetCameraPositionWS();
+                if (dot(toBeam, toBeam) > 144)
+                    output.positionCS = float4(0, 0, 0, 1);
                 return output;
             }
 
@@ -79,10 +83,11 @@ Shader "PHASMA/Archive Dust Beam"
                     float radius = length(p.xy / float2(width, depth));
                     float edge = 1 - smoothstep(0.18, 1, radius);
                     float falloff = smoothstep(0, 0.06, height) * (1 - smoothstep(0.50, 1, height));
-                    float dust = 0.90 + 0.10 * sin(p.x * 26 + p.y * 19 + height * 13 + _Time.y * 0.27);
+                    float dust = 0.87 + 0.13 * sin(p.x * 14 + p.y * 12 + height * 11 - _Time.y * 0.62);
                     scattering += edge * falloff * dust;
                 }
-                return half4(_BeamColor.rgb * (scattering * stepLength * _Density), 0);
+                float distanceFade = 1 - smoothstep(7, 12, length(TransformObjectToWorld(0) - cameraPosition));
+                return half4(_BeamColor.rgb * (scattering * stepLength * _Density * distanceFade), 0);
             }
             ENDHLSL
         }
