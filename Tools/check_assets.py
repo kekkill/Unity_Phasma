@@ -940,15 +940,26 @@ for archive_scene in (archive, experiment):
     for wall in (800000393, 800000398, 800000828, 800000658, 800000663, 800000868):
         assert archive_scene[wall + 3]['MeshRenderer']['m_Enabled']
         assert archive_scene[wall + 4]['BoxCollider']['m_Enabled']
+    player_diameter = archive_scene[1277915011]['CharacterController']['m_Radius'] * 2
+    crouching_height = archive_scene[1277915019]['MonoBehaviour']['crouchingHeight']
     for locker in (65000000, 72000000, 842000000):
         trigger = archive_scene[locker + 2]['BoxCollider']
         zone = archive_scene[locker + 3]['MonoBehaviour']
         assert trigger['m_Enabled'] and trigger['m_IsTrigger']
-        assert 1.1 < trigger['m_Size']['x'] < 1.4 and trigger['m_Size']['y'] > 2
+        assert zone['requiresCrouch']
+        assert player_diameter < trigger['m_Size']['x'] < player_diameter + .10
+        assert crouching_height < trigger['m_Size']['y'] < 1.86
         assert zone['door'] == {'fileID': locker + 102} and zone['approachPoint'] == {'fileID': locker + 51}
-        assert archive_scene[locker + 102]['MonoBehaviour']['openAngle'] < -90
+        door = archive_scene[locker + 102]['MonoBehaviour']
+        assert door['displayName'] == 'шкаф' and door['openAngle'] < -90
         assert archive_scene[locker + 111]['Transform']['m_Father'] == {'fileID': locker + 101}
         assert {locker + i for i in (14, 24, 34, 44)} <= obstacles and locker + 114 in swing_leaves
+    interaction, = [item['MonoBehaviour'] for item in archive_scene.values() if 'MonoBehaviour' in item
+                    and item['MonoBehaviour'].get('m_EditorClassIdentifier') == 'Assembly-CSharp::PlayerInteraction']
+    prompt = archive_scene[interaction['interactionLabel']['fileID']]['MonoBehaviour']
+    assert prompt['m_Script']['guid'] == '5f7201a12d95ffc409449d95f23cf332'
+    assert guids[prompt['m_FontData']['m_Font']['guid']] == assets / 'TextMesh Pro/Fonts/LiberationSans.ttf.meta'
+    assert prompt['m_FontData']['m_BestFit'] and not prompt['m_RaycastTarget']
     switched_beams = {ref['fileID'] for light in archive_scene[66000102]['MonoBehaviour']['roomLights']
                       for ref in archive_scene[light['fileID']]['MonoBehaviour']['fixtureGlows']
                       if ref['fileID'] in beam_renderers}

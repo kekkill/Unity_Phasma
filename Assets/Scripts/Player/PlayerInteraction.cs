@@ -11,6 +11,7 @@ public class PlayerInteraction : MonoBehaviour
 
     [Header("UI")]
     [SerializeField] private TMP_Text interactionText;
+    [SerializeField] private Text interactionLabel;
     [SerializeField] private Image crosshair;
 
     private PlayerInputReader inputReader;
@@ -85,16 +86,20 @@ public class PlayerInteraction : MonoBehaviour
 
     private void SetInteractionUI(bool canInteract)
     {
-        if (interactionText != null)
+        MaskableGraphic label = interactionLabel != null ? interactionLabel : interactionText;
+        if (label != null)
         {
-            interactionText.gameObject.SetActive(canInteract);
+            label.gameObject.SetActive(canInteract);
 
             if (canInteract)
             {
-                interactionText.text =
-                    currentInteractable is PickupItem && itemHolder != null && itemHolder.Inventory.IsFull
-                        ? "Инвентарь заполнен (3/3). G — выбросить предмет"
-                        : currentInteractable.InteractionPrompt;
+                string prompt = currentInteractable is PickupItem && itemHolder != null && itemHolder.Inventory.IsFull
+                    ? "Инвентарь заполнен (3/3). G — выбросить предмет"
+                    : currentInteractable.InteractionPrompt;
+                if (interactionLabel != null)
+                    interactionLabel.text = prompt;
+                else
+                    interactionText.text = prompt;
             }
         }
 

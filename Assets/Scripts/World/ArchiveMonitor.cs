@@ -59,7 +59,8 @@ public sealed class ArchiveMonitor : MonoBehaviour, IInteractable
             feed.allowHDR = true;
             feed.allowMSAA = false;
             UniversalAdditionalCameraData feedSettings = feed.GetUniversalAdditionalCameraData();
-            feedSettings.requiresColorOption = CameraOverrideOption.Off;
+            // URP's screen-space decal pass reads the intermediate camera color target.
+            feedSettings.requiresColorOption = CameraOverrideOption.On;
             feedSettings.requiresDepthOption = CameraOverrideOption.Off;
             capture = new UniversalRenderPipeline.SingleCameraRequest { destination = picture };
         }

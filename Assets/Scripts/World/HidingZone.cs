@@ -12,8 +12,10 @@ public class HidingZone : MonoBehaviour
     public static event Action Changed;
     [SerializeField] private Door door;
     [SerializeField] private Transform approachPoint;
+    [SerializeField] private bool requiresCrouch;
     private BoxCollider volume;
     public Door Door => door;
+    public bool RequiresCrouch => requiresCrouch;
     public Vector3 ApproachPosition => approachPoint != null ? approachPoint.position : transform.position;
     public Vector3 InvestigationPosition => transform.TransformPoint(Volume.center - Vector3.up * (Volume.size.y * 0.5f - 0.6f));
     public BoxCollider Volume => volume != null ? volume : volume = GetComponent<BoxCollider>();
