@@ -1,0 +1,40 @@
+fileFormatVersion: 2
+guid: 01d333f423624d6a957a00de30f84faf
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable:
+  - first:
+      43: 4300000
+    second: PaneledHidingDoor
+  - first:
+      43: 4300002
+    second: RestorationTrolley
+  - first:
+      43: 4300004
+    second: LongExhibitionCase
+  - first:
+      43: 4300006
+    second: TallExhibitionCase
+  - first:
+      43: 4300008
+    second: ExhibitionIslandPlinth
+  - first:
+      43: 4300010
+    second: ShowerDrainTray
+  - first:
+      43: 4300012
+    second: DispatchDeskPhone
+  externalObjects: {}
+  materials:
+    materialImportMode: 0
+  meshes:
+    globalScale: 1
+    useFileScale: 1
+    useFileUnits: 1
+    addColliders: 0
+    fileIdsGeneration: 1
+    bakeAxisConversion: 1
+  tangentSpace:
+    normalImportMode: 0
+    tangentImportMode: 3
+  importAnimation: 0

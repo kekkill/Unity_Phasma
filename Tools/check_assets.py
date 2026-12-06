@@ -480,6 +480,44 @@ for stair in ('A', 'B'):
 print('Street and façades clear of the Archive, basement stair treads, barriers, roof and breaker shell passed.')
 print('Archive experiment indoor shadowing, railing clearance and furniture shadow meshes passed.')
 
+props_meta = assets / 'ArchivePresentation/Experiment/Rooms/ArchiveBlockoutProps.fbx.meta'
+props_importer = yaml.safe_load(props_meta.read_text())['ModelImporter']
+prop_meshes = {entry['first'][43]: entry['second'] for entry in props_importer['internalIDToNameTable']}
+case_materials = ('DispatchWood', 'DispatchBrass', 'DispatchBlack', 'Windshield', 'ArchiveDetails')
+for archive_scene in (archive, experiment):
+    props = {
+        65000112: ('PaneledHidingDoor', ('DispatchWood', 'DispatchBrass')),
+        72000112: ('PaneledHidingDoor', ('DispatchWood', 'DispatchBrass')),
+        75000032: ('DispatchDeskPhone', ('ArchiveDeskPhone',)),
+        800001437: ('RestorationTrolley', ('ArchiveDetails', 'DispatchSteel', 'DispatchRubber')),
+        800001462: ('TallExhibitionCase', case_materials),
+        800001467: ('LongExhibitionCase', case_materials),
+    }
+    if archive_scene is experiment:
+        props[826001467] = ('ExhibitionIslandPlinth', ('DispatchWood', 'DispatchBrass'))
+    else:
+        props[800001517] = ('ShowerDrainTray', ('DispatchBlack', 'DispatchSteel', 'ArchiveUtilityTile'))
+    for fid, (name, materials) in props.items():
+        mesh_ref = archive_scene[fid]['MeshFilter']['m_Mesh']
+        renderer = archive_scene[fid + 1]['MeshRenderer']
+        assert guids[mesh_ref['guid']] == props_meta and prop_meshes[mesh_ref['fileID']] == name
+        assert renderer['m_Enabled']
+        assert tuple(guids[mat['guid']].name for mat in renderer['m_Materials']) == tuple(
+            name + '.mat.meta' for name in materials)
+    assert archive_scene[75000031]['Transform']['m_Father']['fileID'] == 50030051
+    assert archive_scene[75000034]['BoxCollider']['m_Enabled']
+    assert archive_scene[50030055]['MonoBehaviour']['m_EditorClassIdentifier'] == 'Assembly-CSharp::ArchiveRouteInteraction'
+    assert not archive_scene[800001453]['MeshRenderer']['m_Enabled']
+    assert archive_scene[800001454]['BoxCollider']['m_Enabled']
+    for fid in (837000002, 837000012, 837000022):
+        crate = archive_scene[fid]['MeshFilter']['m_Mesh']
+        assert guids[crate['guid']].name == 'ArchiveWoodenCrate.fbx.meta'
+    for fid in (1731972681, 1803711666, 2097593006, 800001547):
+        assert archive_scene[fid]['MeshFilter']['m_Mesh'] == experiment[fid]['MeshFilter']['m_Mesh']
+assert not archive[800001533]['MeshRenderer']['m_Enabled'] and archive[800001534]['BoxCollider']['m_Enabled']
+assert archive[812000783]['MeshRenderer']['m_Enabled'] and not archive[800001523]['MeshRenderer']['m_Enabled']
+print('Archive props, display materials, hiding doors, dispatch phone and collision-only crate blocks passed.')
+
 assert archive[route['entryThreshold']['fileID']]['BoxCollider']['m_IsTrigger']
 assert archive[1277915012]['Transform']['m_LocalPosition']['z'] < -3
 assert archive[route['curb']['fileID']]['Transform']['m_LocalPosition']['z'] < -3
