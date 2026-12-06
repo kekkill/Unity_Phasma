@@ -7,6 +7,7 @@ import re
 import struct
 import wave
 from array import array
+from itertools import combinations
 import yaml
 from tree_sitter import Language, Parser
 import tree_sitter_c_sharp
@@ -69,7 +70,7 @@ for scene in ['Prototype', 'RoomSearchPrototype', 'ArchiveInvestigation', 'Archi
     assert journal_screen['viewCamera'] == {'fileID': 330585545}
     [scene_visual] = [data for data in components if
         data.get('m_EditorClassIdentifier') == 'Assembly-CSharp::GhostModelVisual']
-    assert scene_visual['appearance'] == (3 if scene == 'ArchiveExperiment' else 1)
+    assert scene_visual['appearance'] == 1
     for field, name in [('pageOpen', 'JournalPageImmediate'), ('pageTurn', 'JournalPageImmediate'), ('pencil', 'JournalPencilImmediate')]:
         cue = journal_screen[field]
         assert cue['fileID'] == 8300000 and guids[cue['guid']] == assets / f'Audio/ArchiveDecember/{name}.wav.meta'
@@ -356,6 +357,14 @@ dressing = experiment[836000002]['MonoBehaviour']
 assert dressing['m_EditorClassIdentifier'] == 'Assembly-CSharp::ArchiveFurnishings'
 assert guids[dressing['roomMeshes']['guid']].name == 'ArchiveDecemberFurniture.bytes.meta'
 assert guids[dressing['furnitureAtlas']['guid']].name == 'ArchiveDecemberFurniture.mat.meta'
+# The mesh vertices and furniture colliders are authored in Archive coordinates.
+dressing_parent = 836000001
+while dressing_parent:
+    transform = experiment[dressing_parent]['Transform']
+    assert transform['m_LocalPosition'] == {'x': 0, 'y': 0, 'z': 0}, dressing_parent
+    assert transform['m_LocalRotation'] == {'x': 0, 'y': 0, 'z': 0, 'w': 1}, dressing_parent
+    assert transform['m_LocalScale'] == {'x': 1, 'y': 1, 'z': 1}, dressing_parent
+    dressing_parent = transform['m_Father']['fileID']
 assert all(not experiment[fid]['MeshRenderer']['m_Enabled'] for fid in (800001528, 800001533, 800001488))
 assert all(experiment[fid]['MeshRenderer']['m_Enabled'] for fid in (800001563, 812000623, 812000633, 812000663, 826001468))
 assert 827000002 not in experiment
@@ -363,9 +372,12 @@ mesh_path = Path(str(guids[dressing['roomMeshes']['guid']])[:-5])
 with mesh_path.open('rb') as mesh_file:
     version, group_count = struct.unpack('<ii', mesh_file.read(8))
     assert version == 1 and group_count == 5
+    room_names = set()
     for _ in range(group_count):
         name_length = mesh_file.read(1)[0]
         name = mesh_file.read(name_length).decode()
+        assert name not in room_names
+        room_names.add(name)
         vertex_count, index_count = struct.unpack('<ii', mesh_file.read(8))
         assert vertex_count > 0 and index_count % 3 == 0
         data = mesh_file.read(vertex_count * 32)
@@ -375,6 +387,10 @@ with mesh_path.open('rb') as mesh_file:
             for x, y, z, nx, ny, nz, u, v in struct.iter_unpack('<8f', data):
                 assert -10.68 < x < 1.32 and 3.6 < z < 9.6 and 0 <= y < 3.05
                 assert 0 < u < 1 and 0 < v < 1
+        if name == 'Basement storage and rest':
+            for x, y, z, *_ in struct.iter_unpack('<8f', data):
+                assert -10.59 < x < 20.43 and 4.89 < z < 19.11 and -3.2 < y < -0.22
+    assert {'Reading kitchen', 'Basement storage and rest'}.issubset(room_names)
     assert not mesh_file.read(1)
 kitchen_bounds = experiment[800001561]['Transform']
 kitchen_reserves = experiment[50010005]['MonoBehaviour']['reservePositions'][:3]
@@ -397,12 +413,71 @@ for fid, sign in ((100011, -1), (100211, 1)):
     distance = sign * road['m_LocalPosition']['z']
     half_length = road['m_LocalScale']['z'] / 2
     assert distance - half_length <= 21 and distance + half_length >= 200
-assert street[100502]['MeshFilter']['m_Mesh']['fileID'] == 10202
-assert street[100501]['Transform']['m_LocalScale']['x'] >= 600
+
+def horizontal_bounds(transform):
+    p, s, q = (transform[field] for field in ('m_LocalPosition', 'm_LocalScale', 'm_LocalRotation'))
+    assert q['x'] == q['z'] == 0
+    cosine, sine = abs(1 - 2 * q['y'] ** 2), abs(2 * q['y'] * q['w'])
+    half_x = (cosine * s['x'] + sine * s['z']) / 2
+    half_z = (sine * s['x'] + cosine * s['z']) / 2
+    return p['x'] - half_x, p['x'] + half_x, p['z'] - half_z, p['z'] + half_z
+
+def overlaps(a, b):
+    return min(a[1], b[1]) - max(a[0], b[0]) > 1e-5 and min(a[3], b[3]) - max(a[2], b[2]) > 1e-5
+
+def archive_footprint(scene, slab_root, curb):
+    slabs = [horizontal_bounds(scene[child['fileID']]['Transform'])
+             for child in scene[slab_root]['Transform']['m_Children']]
+    # Curb yaw -90° puts street-local +X north and +Z west in the scene.
+    return (min(s[2] for s in slabs) - curb['z'], max(s[3] for s in slabs) - curb['z'],
+            curb['x'] - max(s[1] for s in slabs), curb['x'] - min(s[0] for s in slabs))
+
+street_meshes = []
+for ref in street[100001]['Transform']['m_Children']:
+    transform = street[ref['fileID']]['Transform']
+    obj = street[transform['m_GameObject']['fileID']]['GameObject']
+    components = [street[entry['component']['fileID']] for entry in obj['m_Component']]
+    if any(c.get('MeshRenderer', {}).get('m_Enabled') for c in components):
+        mesh, = [c['MeshFilter']['m_Mesh'] for c in components if 'MeshFilter' in c]
+        street_meshes.append((obj['m_Name'], mesh['fileID'], horizontal_bounds(transform)))
+
+# The surroundings may overlap the ground floor slab perimeter, but may
+# never intersect the basement and the shafts beneath it.
 for archive_scene in (archive, experiment):
+    curb = archive_scene[75400021]['Transform']
+    assert abs(curb['m_LocalRotation']['y'] + 0.7071068) < 1e-6
+    assert curb['m_LocalEulerAnglesHint']['y'] == -90
+    ground_floor = archive_footprint(archive_scene, 800000014, curb['m_LocalPosition'])
+    basement = archive_footprint(archive_scene, 800000024, curb['m_LocalPosition'])
+    for name, mesh_id, bounds in street_meshes:
+        interior = basement if mesh_id == 10202 else ground_floor
+        assert not overlaps(bounds, interior), f'{name} intersects the Archive'
     for fid in (835000002, 835000012, 835000022, 835000032, 835000042):
         assert archive_scene[fid]['MeshFilter']['m_Mesh']['fileID'] == 10202
-print('Continuous ground, invisible road barriers, pitched roofs and closed breaker shell passed.')
+
+foundations = [bounds for name, mesh_id, bounds in street_meshes
+               if name.startswith('Village ground ') and mesh_id == 10202]
+assert len(foundations) == 4
+assert not any(overlaps(a, b) for a, b in combinations(foundations, 2))
+for x in (-309.99, -25, 0, 17.34, 31.96, 309.99):
+    assert any(x0 < x < x1 and z0 <= -310 and z1 >= 310 for x0, x1, z0, z1 in foundations)
+for z in (-309.99, -20.63, 10.79, 309.99):
+    assert any(x0 <= 17.35 and x1 >= 31.95 and z0 < z < z1 for x0, x1, z0, z1 in foundations)
+
+for stair in ('A', 'B'):
+    treads = {}
+    for data in experiment.values():
+        obj = data.get('GameObject', {})
+        match = re.fullmatch(rf'Stair {stair} tread (\d\d)', obj.get('m_Name', ''))
+        if match:
+            components = [experiment[c['component']['fileID']] for c in obj['m_Component']]
+            transform, = [c['Transform'] for c in components if 'Transform' in c]
+            assert any(c.get('MeshRenderer', {}).get('m_Enabled') for c in components)
+            treads[int(match[1])] = transform['m_LocalPosition']
+    assert treads.keys() == set(range(1, 15))
+    for first, second in zip(range(1, 14), range(2, 15)):
+        assert treads[first]['z'] < treads[second]['z'] and treads[first]['y'] > treads[second]['y']
+print('Street and façades clear of the Archive, basement stair treads, barriers, roof and breaker shell passed.')
 print('Archive experiment indoor shadowing, railing clearance and furniture shadow meshes passed.')
 
 assert archive[route['entryThreshold']['fileID']]['BoxCollider']['m_IsTrigger']
@@ -555,7 +630,7 @@ print('Archive ghost attachment, five imported materials and six FBX assets pass
 assert ghost_visual['appearance'] == 1, 'ArchiveInvestigation retains the Izlom appearance.'
 [experiment_ghost] = [obj['MonoBehaviour'] for obj in experiment.values() if
     obj.get('MonoBehaviour', {}).get('m_EditorClassIdentifier') == 'Assembly-CSharp::GhostModelVisual']
-assert experiment_ghost['appearance'] == 3
+assert experiment_ghost['izlomAppearance'] == ghost_visual['izlomAppearance']
 assert guids[experiment_ghost['archiveMonsterAppearance']['guid']].name == 'ArchiveMonsterAppearance.asset.meta'
 monster = assets / 'ArchivePresentation/Experiment/Monster/Resources/ArchiveMonster/ArchiveMonster.fbx'
 for take in (b'Idle', b'Walk_InPlace', b'Chase_InPlace'):

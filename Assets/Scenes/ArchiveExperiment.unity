@@ -11203,7 +11203,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4eee8521cb345a5da30b46c449165338, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::GhostModelVisual
-  appearance: 3
+  appearance: 1
   izlomAppearance: {fileID: 11400000, guid: 27d512ab6851478da7b277cfb91023b4, type: 2}
   archiveMonsterAppearance: {fileID: 11400000, guid: 546d6b3cd2b84477a35fa661ec423a07, type: 2}
   skin: {fileID: 2100000, guid: f4d3ea2cb38753b3b26a3ba13d1229eb, type: 2}
@@ -83993,13 +83993,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 812000860}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: -0.707106781, z: 0, w: 0.707106781}
-  m_LocalPosition: {x: 6.35, y: -2.54, z: 18.48}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 6.35, y: -2.54, z: 17.92}
   m_LocalScale: {x: 1.02, y: 1.12, z: 2.13}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 812000411}
-  m_LocalEulerAnglesHint: {x: 0, y: -90, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &812000862
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -110786,13 +110786,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 836000000}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 800000022}
-  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &836000002
 MonoBehaviour:
   m_ObjectHideFlags: 0
