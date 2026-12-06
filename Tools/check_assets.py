@@ -600,7 +600,7 @@ assert {65000114, 72000114}.issubset({ref['fileID'] for ref in nav['movingObstac
 assert archive_component(72000003)['door'] == {'fileID': 72000102}
 
 ramps = []
-clear_span = []
+clear_span = {}
 for data in archive.values():
     if 'GameObject' not in data:
         continue
@@ -614,12 +614,13 @@ for data in archive.values():
     dimensions = transform['m_LocalScale']
     if name.endswith(': lintel'):
         assert collider not in nav_geometry
-        clear_span.append(max(dimensions['x'], dimensions['z']))
+        clear_span[name] = max(dimensions['x'], dimensions['z'])
     else:
         assert collider in nav_floors and dimensions['x'] >= 2.1
         assert 31 < transform['m_LocalEulerAnglesHint']['x'] < 36
         ramps.append(name)
-assert len(clear_span) == 24 and min(clear_span) >= 1.95
+assert clear_span.pop('Supply closet: lintel') == 1.66
+assert len(clear_span) == 24 and min(clear_span.values()) >= 1.95
 assert len(ramps) == 2
 def validate_room_fixture(scene, spot_id, spill_id, glow_id, powered):
     spot, spill = (scene[fid]['Light'] for fid in (spot_id, spill_id))
@@ -639,7 +640,8 @@ def validate_room_fixture(scene, spot_id, spill_id, glow_id, powered):
     lens_top = lens['m_LocalPosition']['y'] + lens['m_LocalScale']['y'] / 2
     housing_bottom = housing['m_LocalPosition']['y'] - housing['m_LocalScale']['y'] / 2
     assert 0 < lens_top - housing_bottom < 0.008
-    assert scene[glow_id - 1]['MeshFilter']['m_Mesh']['fileID'] == 10202
+    expected_mesh = 10207 if glow_id == 839000123 else 10202
+    assert scene[glow_id - 1]['MeshFilter']['m_Mesh']['fileID'] == expected_mesh
     spill_position = scene[spill_id - 1]['Transform']['m_LocalPosition']
     assert 0 < lens['m_LocalPosition']['y'] - spill_position['y'] < .20
 
@@ -845,7 +847,7 @@ for group_id, expected_count in ((800000016, 112), (800000026, 31)):
     walls = {archive[ref['fileID']]['Transform']['m_GameObject']['fileID']
              for ref in archive[group_id]['Transform']['m_Children']}
     if group_id == 800000016:
-        walls -= {839000000, 839000010, 839000020, 839000030}
+        walls -= {839000000, 839000010, 839000020, 839000030, 840000000, 840000010, 840000020}
     assert len(walls) == expected_count and walls <= surface_owners, 'Every wall and header needs a finish.'
     for wall in walls:
         colliders = [archive[ref['component']['fileID']]['BoxCollider'] for ref in archive[wall]['GameObject']['m_Component']
@@ -888,6 +890,58 @@ assert used_packs == {f'Archive{family}' for family in (
     'WallFinishes', 'Concrete', 'Stone', 'Floorboards', 'UtilityTile', 'Plaster')}
 print('Original Archive walls and headers share the room finish atlas.')
 
+weathering = assets / 'ArchivePresentation/Experiment/Weathering'
+wear_prefab = weathering / 'ArchiveWeathering.prefab'
+wear_objects = scene_objects(wear_prefab)
+wear_meshes = {}
+for filename in ('ArchiveWeatheredProps.fbx', 'ArchiveWeatheredStructure.fbx'):
+    model = weathering / filename
+    meta = model.with_suffix('.fbx.meta')
+    importer = yaml.safe_load(meta.read_text())['ModelImporter']
+    names = {row['first'][43]: row['second'] for row in importer['internalIDToNameTable']}
+    contents = model.read_bytes()
+    assert all(name.encode() + b'\0\1Geometry' in contents for name in names.values())
+    wear_meshes[meta] = names.keys()
+
+for fid in (101144, 102154):
+    ceiling = wear_objects[fid]['BoxCollider']
+    assert ceiling['m_Enabled'] and not ceiling['m_IsTrigger']
+    assert abs(ceiling['m_Center']['y'] - ceiling['m_Size']['y'] / 2 - 2.69) < 1e-5
+
+projectors = [item['MonoBehaviour'] for item in wear_objects.values() if 'MonoBehaviour' in item]
+assert len(projectors) == 13
+for projector in projectors:
+    assert projector['m_Script']['guid'] == '0777d029ed3dffa4692f417d4aba19ca'
+    assert guids[projector['m_Material']['guid']] == weathering / 'ArchiveWearDecals.mat.meta'
+    assert 0 < projector['m_Size']['z'] <= .24 and 0 < projector['m_FadeFactor'] <= 1
+    assert all(0 <= projector['m_UVBias'][axis] < projector['m_UVBias'][axis] + projector['m_UVScale'][axis] <= 1
+               for axis in ('x', 'y'))
+decal_atlas = yaml.safe_load((weathering / 'ArchiveWearDecals.png.meta').read_text())['TextureImporter']
+assert decal_atlas['alphaUsage'] == 1
+
+for archive_scene in (archive, experiment):
+    source = archive_scene[840000060]['PrefabInstance']['m_SourcePrefab']
+    assert guids[source['guid']] == wear_prefab.with_suffix('.prefab.meta')
+    filters = [item['MeshFilter']['m_Mesh'] for item in (*archive_scene.values(), *wear_objects.values())
+               if 'MeshFilter' in item]
+    for model_meta, model_meshes in wear_meshes.items():
+        assert {mesh['fileID'] for mesh in filters if guids.get(mesh.get('guid')) == model_meta} == model_meshes
+    obstacles = {ref['fileID'] for ref in archive_scene[1971981892]['MonoBehaviour']['nonWalkableGeometry']}
+    assert {840000004, 840000014} | set(range(841000104, 841000205, 10)) <= obstacles
+    assert archive_scene[800001631]['BoxCollider']['m_Size'] == {'x': 3.63, 'y': 2.69, 'z': 4.06}
+    assert not archive_scene[800000161]['MeshRenderer']['m_Enabled']
+    assert archive_scene[800000162]['BoxCollider']['m_Enabled']
+
+for renderer_name in ('PC_Renderer', 'Mobile_Renderer'):
+    renderer = scene_objects(assets / f'Settings/{renderer_name}.asset')
+    settings = renderer[11400000]['MonoBehaviour']
+    feature_refs = [ref['fileID'] for ref in settings['m_RendererFeatures']]
+    [feature] = [renderer[fid]['MonoBehaviour'] for fid in feature_refs
+                 if renderer[fid]['MonoBehaviour']['m_Script']['guid'] == 'a1614fc811f8f184697d9bee70ab9fe5']
+    assert feature['m_Active'] and feature['m_Settings']['technique'] == 2
+    assert struct.pack('<' + 'q' * len(feature_refs), *feature_refs).hex() == settings['m_RendererFeatureMap']
+print('Archive supply closet, imported room props, floor collider and URP decal references passed.')
+
 joinery = assets / 'ArchivePresentation/Joinery'
 joinery_meta = joinery / 'ArchiveJoinery.fbx.meta'
 joinery_import = yaml.safe_load(joinery_meta.read_text())['ModelImporter']
@@ -907,8 +961,10 @@ detail_filters = [row['MeshFilter'] for row in archive.values()
 assert {mesh['m_Mesh']['fileID'] for mesh in detail_filters} == detail_names.keys()
 assert all(name.encode() + b'\0\1Geometry' in detail_fbx for name in detail_names.values())
 casings = [mesh for mesh in detail_filters if detail_names[mesh['m_Mesh']['fileID']] in {'Jamb', 'RoundedJamb'}]
-assert len(casings) == len(clear_span)
-assert sum(detail_names[r['m_Mesh']['fileID']] == 'RoundedJamb' for r in casings) == 5
+assert len(casings) == len(clear_span) + 1
+rounded_names = {archive[mesh['m_GameObject']['fileID']]['GameObject']['m_Name'] for mesh in casings
+                 if detail_names[mesh['m_Mesh']['fileID']] == 'RoundedJamb'}
+assert len(rounded_names) == 6 and 'Supply closet casing' in rounded_names
 lintels = {row['GameObject']['m_Name'].removesuffix(': lintel'): row['GameObject']
            for row in archive.values() if 'GameObject' in row and row['GameObject']['m_Name'].endswith(': lintel')}
 for mesh in casings:
@@ -985,10 +1041,14 @@ for obj in archive.values():
     material_ref, = renderer['m_Materials']
     assert guids[material_ref['guid']].parent == model.parent
     furnished_models[model.parent].add(model)
+superseded = {
+    furnishings: {'PowerCabinet.fbx.meta'},
+    set_dressing: {'ArchiveCastRadiator.fbx.meta', 'ArchiveLoveseat.fbx.meta'},
+}
 for folder, models in furnished_models.items():
-    assert models == set(folder.glob('*.fbx.meta')) - {furnishings / 'PowerCabinet.fbx.meta'}
+    assert models == {path for path in folder.glob('*.fbx.meta') if path.name not in superseded[folder]}
 assert len(furnished_models[furnishings]) == 24
-assert len(furnished_models[set_dressing]) == 18
+assert len(furnished_models[set_dressing]) == 16
 for objects in (main, archive, hub):
     movement = objects[1277915013]['MonoBehaviour']
     assert 1.5 <= movement['moveSpeed'] <= 1.9

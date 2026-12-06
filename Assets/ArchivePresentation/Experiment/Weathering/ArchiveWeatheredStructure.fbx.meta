@@ -1,0 +1,52 @@
+fileFormatVersion: 2
+guid: 12690d3205bb50ba84c2dad08492c132
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable:
+  - first:
+      43: 4300000
+    second: ReadingJoinery
+  - first:
+      43: 4300002
+    second: VestibuleJoinery
+  - first:
+      43: 4300004
+    second: StoreJoinery
+  - first:
+      43: 4300006
+    second: KeeperJoinery
+  - first:
+      43: 4300008
+    second: StoreLowerCeiling
+  - first:
+      43: 4300010
+    second: ReadingLoungeCeiling
+  - first:
+      43: 4300012
+    second: VestibuleHangingCloth
+  - first:
+      43: 4300014
+    second: DarkroomHangingCloth
+  - first:
+      43: 4300016
+    second: FanChainWest
+  - first:
+      43: 4300018
+    second: FanChainEast
+  - first:
+      43: 4300020
+    second: WarpedVestibuleFloor
+  externalObjects: {}
+  materials:
+    materialImportMode: 0
+  meshes:
+    globalScale: 1
+    useFileScale: 1
+    useFileUnits: 1
+    addColliders: 0
+    fileIdsGeneration: 1
+    bakeAxisConversion: 1
+  tangentSpace:
+    normalImportMode: 0
+    tangentImportMode: 3
+  importAnimation: 0
