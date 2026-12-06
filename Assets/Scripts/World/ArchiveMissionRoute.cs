@@ -23,6 +23,14 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
     [SerializeField] private GameObject companyCarVisual;
     [SerializeField] private Material cabinTrim;
 
+    [Header("Built-up vehicle")]
+    [SerializeField] private Material carPaint;
+    [SerializeField] private Material carRubber;
+    [SerializeField] private Material carGlass;
+    [SerializeField] private Material carChrome;
+    [SerializeField] private Material carTailLamp;
+    [SerializeField] private Material carHeadLamp;
+
     private const float PickupDelay = 60f;
     private const float ApproachTime = 3f;
     private const float DriveTime = 8.5f;
@@ -327,7 +335,7 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
         }
         carBody = car.gameObject.AddComponent<BoxCollider>();
         carBody.center = new Vector3(0f, 0.92f, 0f);
-        carBody.size = companyCarVisual != null ? new Vector3(2.2f, 1.84f, 4.52f) : new Vector3(1.9f, 1.84f, 4.38f);
+        carBody.size = companyCarVisual != null ? new Vector3(2.2f, 1.84f, 4.52f) : new Vector3(2.16f, 1.93f, 4.49f);
         carBody.enabled = false;
         car.gameObject.AddComponent<ArchiveRouteInteraction>().BindCar(this);
     }
@@ -359,25 +367,84 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
 
     private Material BuildFallbackCar()
     {
-        Color body = new Color(0.13f, 0.21f, 0.26f);
-        Color seat = new Color(0.15f, 0.16f, 0.17f);
-        AddBox("Chassis", car, new Vector3(0, 0.48f, 0), new Vector3(1.85f, 0.55f, 4.1f), body);
-        AddBox("Bonnet", car, new Vector3(0, 0.81f, 1.15f), new Vector3(1.85f, 0.34f, 1.7f), body);
-        AddBox("Roof", car, new Vector3(0, 1.92f, -0.37f), new Vector3(1.85f, 0.12f, 2.0f), body);
-        AddBox("Left cabin post", car, new Vector3(-0.85f, 1.36f, 0.62f), new Vector3(0.12f, 1.04f, 0.12f), body);
-        AddBox("Right cabin post", car, new Vector3(0.85f, 1.36f, 0.62f), new Vector3(0.12f, 1.04f, 0.12f), body);
-        AddBox("Seat backs", car, new Vector3(0, 1.17f, -0.82f), new Vector3(1.53f, 0.78f, 0.25f), seat);
-        var dashboard = RuntimeVisuals.Primitive(PrimitiveType.Cube, car,
-            new Vector3(0f, 0.98f, 0.49f), new Vector3(1.63f, 0.19f, 0.32f), seat);
-        dashboard.name = "Dashboard";
-        for (int side = -1; side <= 1; side += 2)
-        for (int axle = -1; axle <= 1; axle += 2)
+        Material paint = carPaint != null ? carPaint : cabinTrim;
+        Material rubber = carRubber != null ? carRubber : cabinTrim;
+        Material trim = cabinTrim != null ? cabinTrim : paint;
+        Material chrome = carChrome != null ? carChrome : paint;
+        Part("Floor pan", car, new Vector3(0f, .43f, 0f), new Vector3(1.62f, .22f, 4.02f), rubber);
+        Part("Bonnet", car, new Vector3(0f, .78f, 1.35f), new Vector3(1.86f, .38f, 1.58f), paint);
+        Part("Rear deck", car, new Vector3(0f, .69f, -1.50f), new Vector3(1.86f, .38f, 1.26f), paint);
+        Part("Front bumper", car, new Vector3(0f, .47f, 2.15f), new Vector3(1.94f, .12f, .19f), chrome);
+        Part("Rear bumper", car, new Vector3(0f, .46f, -2.15f), new Vector3(1.94f, .12f, .19f), chrome);
+        Part("Grille", car, new Vector3(0f, .72f, 2.145f), new Vector3(1.10f, .25f, .042f), rubber);
+        for (int i = -4; i <= 4; i++)
+            Part("Grille bar", car, new Vector3(.115f * i, .72f, 2.17f), new Vector3(.018f, .21f, .018f), chrome);
+        Part("Roof", car, new Vector3(0f, 1.88f, -.34f), new Vector3(1.62f, .10f, 1.47f), paint);
+        Part("Dashboard", car, new Vector3(0f, 1.06f, .49f), new Vector3(1.67f, .16f, .40f), trim,
+            Quaternion.Euler(-6f, 0f, 0f));
+        Part("Centre console", car, new Vector3(0f, .68f, -.18f), new Vector3(.17f, .25f, .94f), trim);
+        if (carGlass != null)
         {
-            var wheel = RuntimeVisuals.Primitive(PrimitiveType.Cylinder, car,
-                new Vector3(side * 0.93f, 0.35f, axle * 1.3f), new Vector3(0.65f, 0.14f, 0.65f), seat);
-            wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            Part("Windscreen", car, new Vector3(0f, 1.48f, .55f), new Vector3(1.56f, .75f, .025f), carGlass,
+                Quaternion.Euler(-26f, 0f, 0f));
+            Part("Rear window", car, new Vector3(0f, 1.46f, -1.16f), new Vector3(1.56f, .74f, .025f), carGlass,
+                Quaternion.Euler(23f, 0f, 0f));
         }
-        return dashboard.GetComponent<Renderer>().sharedMaterial;
+
+        for (int side = -1; side <= 1; side += 2)
+        {
+            float x = side * .86f;
+            Part("Sill", car, new Vector3(x, .53f, -.05f), new Vector3(.15f, .19f, 2.05f), paint);
+            Part("Front fender", car, new Vector3(x, .86f, 1.36f), new Vector3(.21f, .19f, 1.59f), paint);
+            Part("Rear fender", car, new Vector3(x, .82f, -1.40f), new Vector3(.21f, .18f, 1.42f), paint);
+            Part("Windscreen post", car, new Vector3(side * .8f, 1.47f, .55f), new Vector3(.09f, .83f, .08f),
+                paint, Quaternion.Euler(-26f, 0f, 0f));
+            Part("Rear post", car, new Vector3(side * .8f, 1.42f, -1.16f), new Vector3(.12f, .88f, .15f),
+                paint, Quaternion.Euler(23f, 0f, 0f));
+            Part("Cabin centre post", car, new Vector3(side * .83f, 1.44f, -.82f), new Vector3(.085f, .88f, .10f), paint);
+            Part("Rear side panel", car, new Vector3(x, .91f, -1.10f), new Vector3(.12f, .51f, .61f), paint);
+            Part("Headlamp", car, new Vector3(side * .65f, .77f, 2.15f), new Vector3(.27f, .19f, .055f), carHeadLamp);
+            Part("Rear lamp", car, new Vector3(side * .72f, .78f, -2.15f), new Vector3(.23f, .14f, .045f), carTailLamp);
+
+            Part("Seat cushion", car, new Vector3(side * .45f, .63f, -.47f), new Vector3(.56f, .19f, .62f), trim);
+            Part("Seat back", car, new Vector3(side * .45f, .99f, -.77f), new Vector3(.55f, .60f, .16f), trim,
+                Quaternion.Euler(-12f, 0f, 0f));
+            Part("Headrest", car, new Vector3(side * .45f, 1.36f, -.83f), new Vector3(.27f, .18f, .14f), trim);
+
+            var hinge = new GameObject(side > 0 ? "Passenger door hinge" : "Driver door hinge").transform;
+            hinge.SetParent(car, false);
+            hinge.localPosition = new Vector3(x, .77f, .64f);
+            if (side > 0) passengerDoor = hinge;
+            Part("Door skin", hinge, new Vector3(0f, .13f, -.70f), new Vector3(.13f, .56f, 1.37f), paint);
+            Part("Inner door trim", hinge, new Vector3(-side * .085f, .19f, -.68f), new Vector3(.045f, .38f, 1.24f), trim);
+            Part("Door handle", hinge, new Vector3(side * .074f, .36f, -1.07f), new Vector3(.034f, .035f, .16f), chrome);
+            Part("Mirror", hinge, new Vector3(side * .16f, .46f, -.07f), new Vector3(.21f, .11f, .095f), paint);
+
+            for (int axle = -1; axle <= 1; axle += 2)
+            {
+                float z = axle * 1.35f;
+                Quaternion axleRotation = Quaternion.Euler(0f, 0f, 90f);
+                Part("Tyre", car, new Vector3(side * .93f, .35f, z), new Vector3(.70f, .13f, .70f),
+                    rubber, axleRotation, PrimitiveType.Cylinder);
+                Part("Hubcap", car, new Vector3(side * 1.066f, .35f, z), new Vector3(.39f, .012f, .39f),
+                    chrome, axleRotation, PrimitiveType.Cylinder);
+            }
+        }
+        return trim;
+    }
+
+    private static void Part(string name, Transform parent, Vector3 position, Vector3 size, Material material,
+        Quaternion? rotation = null, PrimitiveType shape = PrimitiveType.Cube)
+    {
+        GameObject part = GameObject.CreatePrimitive(shape);
+        part.name = name;
+        part.transform.SetParent(parent, false);
+        part.transform.SetLocalPositionAndRotation(position, rotation ?? Quaternion.identity);
+        part.transform.localScale = size;
+        Collider collider = part.GetComponent<Collider>();
+        collider.enabled = false;
+        Destroy(collider);
+        if (material != null) part.GetComponent<Renderer>().sharedMaterial = material;
     }
 
     private Light CreateHeadlight(float side)
@@ -414,11 +481,6 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
         carAudio.Stop();
         carAudio.clip = clip;
         carAudio.Play();
-    }
-
-    private static void AddBox(string name, Transform root, Vector3 at, Vector3 size, Color color)
-    {
-        RuntimeVisuals.Primitive(PrimitiveType.Cube, root, at, size, color).name = name;
     }
 
     private void Notify(string text, float duration = 4f)

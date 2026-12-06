@@ -144,7 +144,10 @@ public sealed class HubPhone : MonoBehaviour
                     fontSize = 17,
                     fontStyle = FontStyle.Bold
                 };
-                promptStyle.normal.textColor = MenuUi.TextColor;
+                promptStyle.normal.textColor = Color.white;
+                promptStyle.hover.textColor = Color.white;
+                promptStyle.focused.textColor = Color.white;
+                promptStyle.active.textColor = Color.white;
             }
             string label = "E  ·  " + prompt;
             float width = promptStyle.CalcSize(new GUIContent(label)).x + 32f;
@@ -153,8 +156,14 @@ public sealed class HubPhone : MonoBehaviour
             GUI.DrawTexture(plate, Texture2D.whiteTexture);
             GUI.color = MenuUi.Brass;
             GUI.DrawTexture(new Rect(plate.x, plate.y, plate.width, 2f), Texture2D.whiteTexture);
+            Color content = GUI.contentColor;
+            bool enabled = GUI.enabled;
             GUI.color = Color.white;
+            GUI.contentColor = Color.white;
+            GUI.enabled = true;
             GUI.Label(plate, label, promptStyle);
+            GUI.enabled = enabled;
+            GUI.contentColor = content;
         }
         GUI.color = tint;
     }

@@ -8,11 +8,12 @@ using UnityEngine.Playables;
 [RequireComponent(typeof(GhostNavigation), typeof(GhostHuntController), typeof(GhostDebugVisual))]
 public sealed class GhostModelVisual : MonoBehaviour
 {
-    private enum Appearance { Skrutka = 0, Izlom = 1, Random = 2 }
+    private enum Appearance { Skrutka = 0, Izlom = 1, Random = 2, ArchiveMonster = 3 }
 
     [SerializeField, Tooltip("Select a visual for the next run, independent of the ghost type in the journal.")]
     private Appearance appearance;
     [SerializeField] private GhostAppearance izlomAppearance;
+    [SerializeField] private GhostAppearance archiveMonsterAppearance;
     [SerializeField] private Material skin;
     [SerializeField] private Material clothes;
     [SerializeField] private Material shoes;
@@ -63,11 +64,17 @@ public sealed class GhostModelVisual : MonoBehaviour
         fallback = GetComponent<GhostDebugVisual>();
         fallbackWasEnabled = fallback.enabled;
 
-        bool useIzlom = appearance == Appearance.Izlom ||
+        if (appearance == Appearance.ArchiveMonster)
+        {
+            if (TryShowAppearance(archiveMonsterAppearance, "Archive Monster")) return;
+            Debug.LogWarning("GhostModelVisual: Archive Monster is missing its model or clips. Using Izlom.", this);
+        }
+
+        bool useIzlom = appearance is Appearance.Izlom or Appearance.ArchiveMonster ||
             (appearance == Appearance.Random && AppearanceRandom.Next(2) == 0);
         if (useIzlom)
         {
-            if (TryShowIzlom()) return;
+            if (TryShowAppearance(izlomAppearance, "Izlom")) return;
             Debug.LogWarning("GhostModelVisual: Izlom asset or its locomotion clips are missing. Using Skrutka.", this);
         }
 
@@ -84,18 +91,19 @@ public sealed class GhostModelVisual : MonoBehaviour
         ShowAppearance(model, "Phasma Ghost", idleClip, walkClip, SkrutkaWalkClipSpeed, chaseClip, SkrutkaChaseClipSpeed);
     }
 
-    private bool TryShowIzlom()
+    private bool TryShowAppearance(GhostAppearance settings, string instanceName)
     {
-        if (izlomAppearance == null || izlomAppearance.Material == null ||
-            string.IsNullOrEmpty(izlomAppearance.ModelResource)) return false;
+        if (settings == null || settings.Material == null ||
+            string.IsNullOrEmpty(settings.ModelResource)) return false;
 
-        string path = izlomAppearance.ModelResource;
+        string path = settings.ModelResource;
         var model = Resources.Load<GameObject>(path);
         if (model == null) return false;
 
         AnimationClip idleClip = null;
         AnimationClip walkClip = null;
         AnimationClip chaseClip = null;
+        liftClip = impactClip = null;
         foreach (var clip in Resources.LoadAll<AnimationClip>(path))
         {
             if (clip.name.StartsWith("__preview__", StringComparison.Ordinal)) continue;
@@ -107,8 +115,8 @@ public sealed class GhostModelVisual : MonoBehaviour
         }
 
         if (idleClip == null || walkClip == null) return false;
-        ShowAppearance(model, "Izlom", idleClip, walkClip, izlomAppearance.WalkSpeed,
-            chaseClip, izlomAppearance.ChaseSpeed, izlomAppearance.Material);
+        ShowAppearance(model, instanceName, idleClip, walkClip, settings.WalkSpeed,
+            chaseClip, settings.ChaseSpeed, settings.Material);
         return true;
     }
 

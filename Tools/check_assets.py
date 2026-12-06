@@ -69,7 +69,7 @@ for scene in ['Prototype', 'RoomSearchPrototype', 'ArchiveInvestigation', 'Archi
     assert journal_screen['viewCamera'] == {'fileID': 330585545}
     [scene_visual] = [data for data in components if
         data.get('m_EditorClassIdentifier') == 'Assembly-CSharp::GhostModelVisual']
-    assert scene_visual['appearance'] == 1
+    assert scene_visual['appearance'] == (3 if scene == 'ArchiveExperiment' else 1)
     for field, name in [('pageOpen', 'JournalPageImmediate'), ('pageTurn', 'JournalPageImmediate'), ('pencil', 'JournalPencilImmediate')]:
         cue = journal_screen[field]
         assert cue['fileID'] == 8300000 and guids[cue['guid']] == assets / f'Audio/ArchiveDecember/{name}.wav.meta'
@@ -247,7 +247,11 @@ assert archive_component(66000102)['exitBarrier'] == {'fileID': 0}
 
 experiment_route = experiment[75500001]['MonoBehaviour']
 assert experiment_route['companyCarVisual'] == route['companyCarVisual']
-assert guids[route['companyCarVisual']['guid']] == assets / 'ArchivePresentation/CompanyCar/ArchiveCompanyCar.prefab.meta'
+assert route['companyCarVisual'] == {'fileID': 0}
+for field, filename in [('carPaint', 'Body'), ('carRubber', 'Tyres'), ('carGlass', 'Windshield'),
+                        ('carChrome', 'Chrome'), ('carTailLamp', 'RearLamp'), ('carHeadLamp', 'LampGlass')]:
+    assert route[field] == experiment_route[field]
+    assert guids[route[field]['guid']].name == f'{filename}.mat.meta'
 assert guids[archive[68000022]['Light']['m_Cookie']['guid']] == assets / 'ArchivePresentation/Dispatch/FluorescentDistribution.png.meta'
 assert 'frontExit' not in route and 'departureCurb' not in route
 scare = experiment[experiment_route['frontExit']['fileID']]['MonoBehaviour']
@@ -336,6 +340,9 @@ for block in experiment.values():
         assert abs(transform['m_LocalPosition']['x']) + transform['m_LocalScale']['x'] / 2 < shaft_half_width
         stair_rails.append(name)
     else:
+        if not renderer['m_Enabled']:
+            assert transform['m_Father']['fileID'] == 800001486
+            continue
         assert renderer['m_CastShadows'] == 3 and not renderer['m_ReceiveShadows']
         assert guids[filter_['m_Mesh']['guid']].name == 'ArchiveFurnitureShadows.fbx.meta'
         parent = experiment[transform['m_Father']['fileID']]['Transform']
@@ -344,13 +351,31 @@ for block in experiment.values():
         assert any(mesh and mesh['m_Enabled'] and not mesh['m_CastShadows'] for mesh in renderers)
         furniture_shadows.append(name)
 assert stair_rails.count('Stair A sloping handrail') == stair_rails.count('Stair B sloping handrail') == 2
-assert len(furniture_shadows) == 15
-kitchen_filter = experiment[827000002]['MeshFilter']
-assert guids[kitchen_filter['m_Mesh']['guid']].name == 'FittedArchiveKitchen.fbx.meta'
-assert experiment[827000001]['Transform']['m_Father'] == {'fileID': 800000022}
-assert experiment[827000003]['MeshRenderer']['m_CastShadows'] == 1
-assert all(not experiment[fid]['MeshRenderer']['m_Enabled'] for fid in (800001528, 800001533, 826001468))
-assert all(experiment[fid]['MeshRenderer']['m_Enabled'] for fid in (800001563, 812000623, 812000633, 812000663))
+assert len(furniture_shadows) == 14
+dressing = experiment[836000002]['MonoBehaviour']
+assert dressing['m_EditorClassIdentifier'] == 'Assembly-CSharp::ArchiveFurnishings'
+assert guids[dressing['roomMeshes']['guid']].name == 'ArchiveDecemberFurniture.bytes.meta'
+assert guids[dressing['furnitureAtlas']['guid']].name == 'ArchiveDecemberFurniture.mat.meta'
+assert all(not experiment[fid]['MeshRenderer']['m_Enabled'] for fid in (800001528, 800001533, 800001488))
+assert all(experiment[fid]['MeshRenderer']['m_Enabled'] for fid in (800001563, 812000623, 812000633, 812000663, 826001468))
+assert 827000002 not in experiment
+mesh_path = Path(str(guids[dressing['roomMeshes']['guid']])[:-5])
+with mesh_path.open('rb') as mesh_file:
+    version, group_count = struct.unpack('<ii', mesh_file.read(8))
+    assert version == 1 and group_count == 5
+    for _ in range(group_count):
+        name_length = mesh_file.read(1)[0]
+        name = mesh_file.read(name_length).decode()
+        vertex_count, index_count = struct.unpack('<ii', mesh_file.read(8))
+        assert vertex_count > 0 and index_count % 3 == 0
+        data = mesh_file.read(vertex_count * 32)
+        indices = struct.unpack(f'<{index_count}i', mesh_file.read(index_count * 4))
+        assert min(indices) >= 0 and max(indices) < vertex_count
+        if name == 'Reading kitchen':
+            for x, y, z, nx, ny, nz, u, v in struct.iter_unpack('<8f', data):
+                assert -10.68 < x < 1.32 and 3.6 < z < 9.6 and 0 <= y < 3.05
+                assert 0 < u < 1 and 0 < v < 1
+    assert not mesh_file.read(1)
 kitchen_bounds = experiment[800001561]['Transform']
 kitchen_reserves = experiment[50010005]['MonoBehaviour']['reservePositions'][:3]
 for reserve in kitchen_reserves:
@@ -358,7 +383,7 @@ for reserve in kitchen_reserves:
         offset = reserve[axis] - kitchen_bounds['m_LocalPosition'][axis]
         assert abs(offset) < kitchen_bounds['m_LocalScale'][axis] / 2
     assert reserve['y'] > 0.8
-print('Fitted hall kitchen and restored workroom equipment reserves passed.')
+print('Reading kitchen mesh, December furnishings and workroom equipment reserves passed.')
 
 for archive_scene in (archive, experiment):
     roof_mesh = archive_scene[828000002]['MeshFilter']['m_Mesh']
@@ -370,12 +395,14 @@ street = scene_objects(assets / 'ArchivePresentation/ArchiveArrivalStreet.prefab
 for fid, sign in ((100011, -1), (100211, 1)):
     road = street[fid]['Transform']
     distance = sign * road['m_LocalPosition']['z']
-    half_length = road['m_LocalScale']['x'] / 2
+    half_length = road['m_LocalScale']['z'] / 2
     assert distance - half_length <= 21 and distance + half_length >= 200
-car = scene_objects(assets / 'ArchivePresentation/CompanyCar/ArchiveCompanyCar.prefab')
-assert car[75112001]['Transform']['m_Children'] == [{'fileID': 75112011}, {'fileID': 75112021}]
-assert {car[i]['MeshFilter']['m_Mesh']['fileID'] for i in (75112012, 75112022)} == {4300002, 4300004}
-print('Extended street, invisible road barriers, pitched roofs and separate car doors passed.')
+assert street[100502]['MeshFilter']['m_Mesh']['fileID'] == 10202
+assert street[100501]['Transform']['m_LocalScale']['x'] >= 600
+for archive_scene in (archive, experiment):
+    for fid in (835000002, 835000012, 835000022, 835000032, 835000042):
+        assert archive_scene[fid]['MeshFilter']['m_Mesh']['fileID'] == 10202
+print('Continuous ground, invisible road barriers, pitched roofs and closed breaker shell passed.')
 print('Archive experiment indoor shadowing, railing clearance and furniture shadow meshes passed.')
 
 assert archive[route['entryThreshold']['fileID']]['BoxCollider']['m_IsTrigger']
@@ -525,7 +552,14 @@ for path in ghost_fbx:
     assert path.with_suffix('.fbx.meta').exists()
 print('Archive ghost attachment, five imported materials and six FBX assets passed.')
 
-assert ghost_visual['appearance'] == 1, 'All missions should use the current Izlom model.'
+assert ghost_visual['appearance'] == 1, 'ArchiveInvestigation retains the Izlom appearance.'
+[experiment_ghost] = [obj['MonoBehaviour'] for obj in experiment.values() if
+    obj.get('MonoBehaviour', {}).get('m_EditorClassIdentifier') == 'Assembly-CSharp::GhostModelVisual']
+assert experiment_ghost['appearance'] == 3
+assert guids[experiment_ghost['archiveMonsterAppearance']['guid']].name == 'ArchiveMonsterAppearance.asset.meta'
+monster = assets / 'ArchivePresentation/Experiment/Monster/Resources/ArchiveMonster/ArchiveMonster.fbx'
+for take in (b'Idle', b'Walk_InPlace', b'Chase_InPlace'):
+    assert take in monster.read_bytes(), take
 izlom_assets = assets / 'Izlom'
 appearance_ref = ghost_visual['izlomAppearance']
 appearance_path = izlom_assets / 'IzlomAppearance.asset'
