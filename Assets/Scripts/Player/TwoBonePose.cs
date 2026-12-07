@@ -2,6 +2,16 @@ using UnityEngine;
 
 internal static class TwoBonePose
 {
+    public static Vector3 ReachableTarget(Transform upper, Transform lower, Transform end, Vector3 target)
+    {
+        Vector3 delta = target - upper.position;
+        float distance = delta.magnitude;
+        if (distance < 0.01f) return target;
+        float a = Vector3.Distance(upper.position, lower.position);
+        float b = Vector3.Distance(lower.position, end.position);
+        return upper.position + delta * (ClampDistance(distance, a, b, 0.98f) / distance);
+    }
+
     public static void Reach(Transform upper, Transform lower, Transform end, Vector3 target,
         Vector3 bendDirection, Transform basis, float extension = 0.98f)
     {
@@ -13,8 +23,7 @@ internal static class TwoBonePose
         if (upperLength < 0.01f || lowerLength < 0.01f || toTarget.sqrMagnitude < 0.0001f) return;
 
         Vector3 direction = toTarget.normalized;
-        float distance = Mathf.Clamp(toTarget.magnitude, Mathf.Abs(upperLength - lowerLength) + 0.005f,
-            (upperLength + lowerLength) * extension);
+        float distance = ClampDistance(toTarget.magnitude, upperLength, lowerLength, extension);
         Vector3 bend = Vector3.ProjectOnPlane(bendDirection, direction);
         if (bend.sqrMagnitude < 0.0001f) bend = Vector3.Cross(direction, basis.up);
         if (bend.sqrMagnitude < 0.0001f) bend = basis.right;
@@ -24,4 +33,7 @@ internal static class TwoBonePose
         upper.rotation = Quaternion.FromToRotation(joint - start, jointGoal - start) * upper.rotation;
         lower.rotation = Quaternion.FromToRotation(end.position - lower.position, endGoal - lower.position) * lower.rotation;
     }
+
+    private static float ClampDistance(float distance, float a, float b, float extension) =>
+        Mathf.Clamp(distance, Mathf.Abs(a - b) + 0.005f, (a + b) * extension);
 }

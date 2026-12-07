@@ -52,13 +52,15 @@ internal sealed class ArchiveDriverVisual
             Vector3 axis = wheel.forward;
             Vector3 tangent = Vector3.Cross(axis, radial);
             Vector3 dorsal = radial - axis * 0.24f;
-            Vector3 knuckles = Vector3.ProjectOnPlane(axis, dorsal);
+            // The plane of the wheel points down. The driver's forearms approach it from below.
+            Vector3 knuckles = Vector3.ProjectOnPlane(car.forward + car.up * 0.28f, dorsal);
             Quaternion wrist = Quaternion.LookRotation(knuckles, dorsal) * Quaternion.Inverse(palmBasis);
             float halfRim = RimThickness * 0.5f;
             Vector3 rim = wheel.position + radial * RimRadius;
             Vector3 palm = rim + radial * (halfRim + 0.006f) - axis * 0.012f;
             TwoBonePose.Reach(upper, forearm, hand, palm - wrist * palmOffset,
-                -car.up + car.right * (side * 0.42f), car);
+                -car.up + car.right * (side * 0.36f), car);
+            HandRigPose.RollSleeves(upper, forearm, hand, side * 12f, -side * 32f);
             hand.rotation = wrist;
 
             // The four pads curl around the far side of the rim, with the thumb towards the driver.
