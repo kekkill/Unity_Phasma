@@ -1324,7 +1324,7 @@ MonoBehaviour:
   maxIdleTime: 5
   interactionDuration: 1
   interactionChance: 0.3
-  interactionRadius: 2.5
+  interactionRadius: 4
   currentState: 0
 --- !u!135 &513613257
 SphereCollider:
@@ -4914,7 +4914,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 67e299e27fa649988823567ab6277bc9, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::GhostDebugVisual
-  visible: 1
+  visible: 0
 --- !u!114 &513613266
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10484,7 +10484,9 @@ MonoBehaviour:
   entryThreshold: {fileID: 75400012}
   workroom: {fileID: 50030063}
   curb: {fileID: 75400021}
-  dispatchReply: {fileID: 8300000, guid: a017334212e8427785bacb3f0da9a054, type: 3}
+  dispatchReply: {fileID: 8300000, guid: 4850cd5b6c594417a16edb26b0960428, type: 3}
+  arrivalReply: {fileID: 8300000, guid: 1520c92730e242ff94a86fd8c71d0342, type: 3}
+  alternateExitReply: {fileID: 8300000, guid: 9bb55363be504c328e4c8096946497cb, type: 3}
   arrivalStreetPrefab: {fileID: 100000, guid: 6b868926a32f44a1b855f1116b6870e2, type: 3}
   arrivalRoadEnd: {fileID: 75300093}
   cabinDrive: {fileID: 8300000, guid: 86951e45fe004b9b8cbff5bca749c1cc, type: 3}
@@ -11271,7 +11273,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4eee8521cb345a5da30b46c449165338, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::GhostModelVisual
-  appearance: 0
+  appearance: 1
+  flickerDuringHunt: 1
   izlomAppearance: {fileID: 11400000, guid: 27d512ab6851478da7b277cfb91023b4, type: 2}
   archiveMonsterAppearance: {fileID: 11400000, guid: 546d6b3cd2b84477a35fa661ec423a07, type: 2}
   skin: {fileID: 2100000, guid: f4d3ea2cb38753b3b26a3ba13d1229eb, type: 2}

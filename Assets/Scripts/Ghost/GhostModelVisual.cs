@@ -14,6 +14,7 @@ public sealed class GhostModelVisual : MonoBehaviour
     private Appearance appearance;
     [SerializeField] private GhostAppearance izlomAppearance;
     [SerializeField] private GhostAppearance archiveMonsterAppearance;
+    [SerializeField] private bool flickerDuringHunt;
     [SerializeField] private Material skin;
     [SerializeField] private Material clothes;
     [SerializeField] private Material shoes;
@@ -27,6 +28,11 @@ public sealed class GhostModelVisual : MonoBehaviour
     private static readonly System.Random AppearanceRandom = new System.Random();
 
     private GameObject instance;
+    private Renderer[] bodyRenderers;
+    private bool? bodyVisible;
+    private bool wasInActiveHunt, flickerVisible;
+    private float nextFlicker;
+    private readonly System.Random flickerRandom = new System.Random();
     private GameObject modelPrefab;
     private Material modelMaterial;
     internal AnimationClip IdleClip { get; private set; }
@@ -130,6 +136,7 @@ public sealed class GhostModelVisual : MonoBehaviour
         RunClip = chaseClip != null ? chaseClip : walkClip;
         RunClipSpeed = Mathf.Max(0.01f, chaseClip != null ? authoredChaseSpeed : authoredWalkSpeed);
         instance = CreateVisualBody(transform);
+        bodyRenderers = instance.GetComponentsInChildren<Renderer>(true);
         instance.name = instanceName;
         instance.transform.localPosition = Vector3.down * GetComponent<GhostNavigation>().StandingOffset;
         Transform[] bones = instance.GetComponentsInChildren<Transform>(true);
@@ -150,7 +157,7 @@ public sealed class GhostModelVisual : MonoBehaviour
             animator = instance.AddComponent<Animator>();
         modelAnimator = animator;
         animator.applyRootMotion = false;
-        animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+        animator.cullingMode = flickerDuringHunt ? AnimatorCullingMode.AlwaysAnimate : AnimatorCullingMode.CullUpdateTransforms;
 
         graph = PlayableGraph.Create("Phasma Ghost Locomotion");
         graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
@@ -191,7 +198,9 @@ public sealed class GhostModelVisual : MonoBehaviour
 
     private void Update()
     {
-        if (!graph.IsValid() || authoredAttack) return;
+        if (!graph.IsValid()) return;
+        UpdateBodyVisibility();
+        if (authoredAttack) return;
         Vector3 velocity = agent.enabled && agent.isOnNavMesh ? agent.velocity : Vector3.zero;
         velocity.y = 0f;
         float speed = velocity.magnitude;
@@ -248,7 +257,7 @@ public sealed class GhostModelVisual : MonoBehaviour
         {
             authoredAttack = false;
             instance.transform.localPosition = stagingOrigin;
-            modelAnimator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+            modelAnimator.cullingMode = flickerDuringHunt ? AnimatorCullingMode.AlwaysAnimate : AnimatorCullingMode.CullUpdateTransforms;
             mixer.SetInputWeight(liftSlot, 0f);
             mixer.SetInputWeight(impactSlot, 0f);
             mixer.SetInputWeight(0, 1f);
@@ -265,6 +274,7 @@ public sealed class GhostModelVisual : MonoBehaviour
         if (facing.sqrMagnitude < 0.0001f) return false;
 
         authoredAttack = true;
+        if (flickerDuringHunt) SetBodyVisible(true);
         stagingOrigin = visual.localPosition;
         visual.rotation = Quaternion.LookRotation(facing);
         modelAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
@@ -316,7 +326,32 @@ public sealed class GhostModelVisual : MonoBehaviour
     {
         fallback.enabled = false;
         instance.SetActive(true);
+        UpdateBodyVisibility();
         graph.Play();
+    }
+
+    private void UpdateBodyVisibility()
+    {
+        if (!flickerDuringHunt) return;
+        bool activeHunt = hunt.Phase == HuntPhase.Active;
+        if (activeHunt && (!wasInActiveHunt || Time.time >= nextFlicker))
+        {
+            flickerVisible = !wasInActiveHunt || !flickerVisible;
+            float interval = flickerVisible
+                ? Mathf.Lerp(0.13f, 0.39f, (float)flickerRandom.NextDouble())
+                : Mathf.Lerp(0.17f, 0.69f, (float)flickerRandom.NextDouble());
+            nextFlicker = Time.time + interval;
+        }
+        wasInActiveHunt = activeHunt;
+        SetBodyVisible(authoredAttack || attackReach > 0f || (activeHunt && flickerVisible));
+    }
+
+    private void SetBodyVisible(bool visible)
+    {
+        if (bodyVisible == visible) return;
+        bodyVisible = visible;
+        foreach (Renderer renderer in bodyRenderers)
+            if (renderer != null) renderer.forceRenderingOff = !visible;
     }
 
     private void OnEnable()
@@ -327,6 +362,7 @@ public sealed class GhostModelVisual : MonoBehaviour
     private void OnDisable()
     {
         if (!graph.IsValid()) return;
+        wasInActiveHunt = false;
         graph.Stop();
         instance.SetActive(false);
         if (fallback != null) fallback.enabled = fallbackWasEnabled;

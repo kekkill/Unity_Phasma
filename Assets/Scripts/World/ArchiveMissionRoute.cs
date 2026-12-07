@@ -16,7 +16,9 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
     [SerializeField] private ArchiveThresholdScare frontExit;
     [SerializeField, Range(0f, 1f)] private float frontScareChance = 0.35f;
     [SerializeField] private AudioClip dispatchReply;
+    [SerializeField] private AudioClip alternateExitReply;
     [Header("Arrival")]
+    [SerializeField] private AudioClip arrivalReply;
     [SerializeField] private GameObject arrivalStreetPrefab;
     [SerializeField] private Renderer arrivalRoadEnd;
     [SerializeField] private AudioClip cabinDrive;
@@ -46,6 +48,10 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
     private Light leftHeadlight, rightHeadlight;
     private BoxCollider carBody;
     private AudioSource carAudio;
+    private AudioSource dialogueAudio;
+    private string subtitle;
+    private float subtitleUntil;
+    private GUIStyle subtitleStyle;
     private bool introPlaying;
     private bool entranceSealed;
     private bool called;
@@ -58,6 +64,11 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
     private Transform PickupCurb => departureCurb != null ? departureCurb : curb;
 
     public string PhonePrompt => called ? "Машина уже вызвана" : "[E] Позвонить диспетчеру";
+
+    private void OnEnable()
+    {
+        if (frontExit != null) frontExit.AlternateExitNoticed += OnAlternateExitNoticed;
+    }
 
     private void Start()
     {
@@ -107,8 +118,7 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
         if (frontExit != null) frontExit.OnDispatchConfirmed(playScare);
         pickupAt = Time.time + PickupDelay;
         entrance.SetLocked(this, false);
-        Notify("We'll be there in one minute.", 5f);
-        if (dispatchReply != null) AudioSource.PlayClipAtPoint(dispatchReply, life.transform.position, 0.8f);
+        PlayDialogue(dispatchReply, "Диспетчер: Машина будет через минуту.");
     }
 
     public void BoardCar(PlayerLifeState life)
@@ -158,7 +168,8 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
         else yield return MoveCar(curb.position - curb.forward * 8f, curb.position, 2.1f);
 
         Transform view = introCamera.transform;
-        const float acknowledgementTime = 1.60f;
+        PlayDialogue(arrivalReply, "Водитель: Ну вот и приехали.");
+        float acknowledgementTime = arrivalReply != null ? Mathf.Max(1.60f, arrivalReply.length + 0.12f) : 1.60f;
         for (float elapsed = 0f; elapsed < acknowledgementTime; elapsed += Time.deltaTime)
         {
             float glance = Mathf.SmoothStep(0f, 1f, elapsed / 0.42f);
@@ -489,10 +500,33 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
         messageUntil = Time.time + duration;
     }
 
+    private void OnAlternateExitNoticed() =>
+        PlayDialogue(alternateExitReply, "Следователь: Должен быть другой выход.");
+
+    private void PlayDialogue(AudioClip clip, string caption)
+    {
+        if (clip == null) return;
+        if (dialogueAudio == null)
+        {
+            dialogueAudio = gameObject.AddComponent<AudioSource>();
+            dialogueAudio.playOnAwake = false;
+            dialogueAudio.spatialBlend = 0f;
+        }
+        dialogueAudio.Stop();
+        dialogueAudio.clip = clip;
+        dialogueAudio.volume = (WorldAudio.Instance?.Profile?.MasterVolume ?? 1f) * 0.85f;
+        dialogueAudio.Play();
+        subtitle = caption;
+        subtitleUntil = Time.unscaledTime + Mathf.Max(2f, clip.length + 0.2f);
+    }
+
     private void OnDisable()
     {
+        if (frontExit != null) frontExit.AlternateExitNoticed -= OnAlternateExitNoticed;
         StopAllCoroutines();
         if (carAudio != null) carAudio.Stop();
+        if (dialogueAudio != null) dialogueAudio.Stop();
+        subtitleUntil = 0f;
         if (player != null) player.SetGameplayBlocked(this, false);
         SetDoorAngle(0f);
         if (introPlaying && introCamera != null && playerCamera != null) SetPassengerView(false);
@@ -501,7 +535,23 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
 
     private void OnGUI()
     {
-        if (introPlaying || session.HasEnded || (frontExit != null && frontExit.IsPlaying)) return;
+        if (session.HasEnded) return;
+        if (Time.unscaledTime < subtitleUntil)
+        {
+            subtitleStyle ??= new GUIStyle(GUI.skin.box)
+            {
+                font = MenuUi.NotebookFont,
+                alignment = TextAnchor.MiddleCenter,
+                wordWrap = true,
+                padding = new RectOffset(14, 14, 8, 8)
+            };
+            subtitleStyle.fontSize = Mathf.Clamp(Screen.height / 46, 16, 24);
+            float width = Mathf.Min(Screen.width - 24f, 600f);
+            float height = subtitleStyle.CalcHeight(new GUIContent(subtitle), width);
+            GUI.Box(new Rect((Screen.width - width) * 0.5f, Screen.height * 0.78f - height, width, height),
+                subtitle, subtitleStyle);
+        }
+        if (introPlaying || (frontExit != null && frontExit.IsPlaying)) return;
         string objective;
         if (frontExit != null && frontExit.NeedsFrontExitCheck)
             objective = "Диспетчер принял вызов. Проверьте парадную дверь.";

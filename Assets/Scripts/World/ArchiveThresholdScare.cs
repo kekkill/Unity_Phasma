@@ -31,6 +31,7 @@ public sealed class ArchiveThresholdScare : MonoBehaviour
     public bool Revealed { get; private set; }
     public bool IsPlaying { get; private set; }
     public bool NeedsFrontExitCheck => armed && !Revealed;
+    internal event System.Action AlternateExitNoticed;
 
     private void OnEnable()
     {
@@ -128,6 +129,7 @@ public sealed class ArchiveThresholdScare : MonoBehaviour
                 yield return null;
             if (!CanContinue) yield break;
 
+            AlternateExitNoticed?.Invoke();
             Vector3 retreat = edge + threshold.forward * 1.17f;
             yield return MoveView(retreat, towardDoor, 9f, 0.48f, recoil: true);
         }

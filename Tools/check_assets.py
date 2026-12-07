@@ -123,7 +123,7 @@ for scene in ['Prototype', 'RoomSearchPrototype', 'ArchiveInvestigation', 'Archi
     assert journal_screen['viewCamera'] == {'fileID': 330585545}
     [scene_visual] = [data for data in components if
         data.get('m_EditorClassIdentifier') == 'Assembly-CSharp::GhostModelVisual']
-    assert scene_visual['appearance'] == (0 if scene.startswith('Archive') else 1)
+    assert scene_visual['appearance'] == (0 if scene == 'ArchiveInvestigation' else 1)
     if scene.startswith('Archive'):
         dressing = objects[841000000]['PrefabInstance']
         assert dressing['m_SourcePrefab']['guid'] == shelf_guid
@@ -310,6 +310,14 @@ assert archive_component(66000102)['entrance'] == route['entrance']
 assert archive_component(66000102)['exitBarrier'] == {'fileID': 0}
 
 experiment_route = experiment[75500001]['MonoBehaviour']
+for field, filename in [('arrivalReply', 'ArchiveArrivalVoice'), ('dispatchReply', 'ArchiveDispatchVoice'),
+                        ('alternateExitReply', 'ArchiveAlternateExitVoice')]:
+    reference = experiment_route[field]
+    voice = assets / f'Audio/ArchiveDecember/{filename}.wav'
+    assert reference['fileID'] == 8300000 and guids[reference['guid']] == voice.with_suffix('.wav.meta')
+    with wave.open(str(voice)) as clip:
+        assert (clip.getnchannels(), clip.getsampwidth(), clip.getframerate()) == (1, 2, 24000)
+        assert 1.0 <= clip.getnframes() / clip.getframerate() <= 3.0
 assert experiment_route['companyCarVisual'] == route['companyCarVisual']
 assert route['companyCarVisual'] == {'fileID': 0}
 for field, filename in [('carPaint', 'Body'), ('carRubber', 'Tyres'), ('carGlass', 'Windshield'),
@@ -790,6 +798,9 @@ assert ghost_visual['appearance'] == 0, 'ArchiveInvestigation uses the original 
 [experiment_ghost] = [obj['MonoBehaviour'] for obj in experiment.values() if
     obj.get('MonoBehaviour', {}).get('m_EditorClassIdentifier') == 'Assembly-CSharp::GhostModelVisual']
 assert experiment_ghost['izlomAppearance'] == ghost_visual['izlomAppearance']
+assert experiment_ghost['flickerDuringHunt'] and not experiment[513613265]['MonoBehaviour']['visible']
+assert experiment[513613256]['MonoBehaviour']['interactionRadius'] == 4
+assert archive_component(513613256)['interactionRadius'] == 2.5
 assert guids[experiment_ghost['archiveMonsterAppearance']['guid']].name == 'ArchiveMonsterAppearance.asset.meta'
 monster = assets / 'ArchivePresentation/Experiment/Monster/Resources/ArchiveMonster/ArchiveMonster.fbx'
 for take in (b'Idle', b'Walk_InPlace', b'Chase_InPlace'):

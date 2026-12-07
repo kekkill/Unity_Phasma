@@ -9,6 +9,7 @@ public class GhostDebugVisual : MonoBehaviour
         body = RuntimeVisuals.Primitive(PrimitiveType.Capsule, transform,
             new Vector3(0f, 0.3f, 0f), new Vector3(0.5f, 0.9f, 0.5f), Color.cyan);
         body.name = "Debug ghost body";
+        body.SetActive(visible && isActiveAndEnabled);
     }
     private void Update() { if (body != null) body.SetActive(visible); }
     private void OnDisable() { if (body != null) body.SetActive(false); }
