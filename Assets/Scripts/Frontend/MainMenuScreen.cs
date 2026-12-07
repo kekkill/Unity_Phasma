@@ -90,10 +90,19 @@ public class MainMenuScreen : MonoBehaviour
         if (group != null) group.interactable = true;
     }
 
-    private void BeginPage(string title)
+    private void BeginPage(string title, int sectionIcon = -1)
     {
         if (page != null) { page.SetActive(false); Destroy(page); }
         page = MenuUi.Create(transform, title, out content, out controls, out toolbar, isHub, false);
+        if (sectionIcon < 0) return;
+        Texture2D atlas = Resources.Load<Texture2D>("DispatchUI/SectionIcons");
+        if (atlas == null) return;
+        RectTransform badge = MenuUi.Rect(toolbar, "Значок раздела");
+        badge.SetAsFirstSibling();
+        MenuUi.Width(badge.gameObject, 44);
+        MenuUi.Height(badge.gameObject, 44);
+        const float cellWidth = 1f / 5f;
+        MenuUi.PutTexture(badge, atlas, Color.white).uvRect = new Rect(sectionIcon * cellWidth, 0f, cellWidth, 1f);
     }
 
     private Button AddClose()
@@ -106,7 +115,7 @@ public class MainMenuScreen : MonoBehaviour
     private void ShowHome()
     {
         BeginPage("PHASMA");
-        Texture2D photo = catalog?.Maps.FirstOrDefault(option => option.SceneName == "ArchiveInvestigation")?.Preview;
+        Texture2D photo = catalog?.Maps.FirstOrDefault()?.Preview;
         if (photo != null)
         {
             RectTransform artwork = MenuUi.Rect(content, "Фотография архивного дома");
@@ -122,7 +131,7 @@ public class MainMenuScreen : MonoBehaviour
     }
     private void ShowMapBoard()
     {
-        BeginPage("Объекты расследования");
+        BeginPage("Объекты расследования", 0);
         AddClose();
         bool wide = Screen.width >= Screen.height * 1.15f;
         Transform mapCards = wide ? MenuUi.Row(content, 10f) : content;
@@ -165,7 +174,7 @@ public class MainMenuScreen : MonoBehaviour
 
     private void ShowEquipmentRack()
     {
-        BeginPage("Шкаф снаряжения");
+        BeginPage("Шкаф снаряжения", 1);
         var close = AddClose();
         Text count = MenuUi.Label(content, LoadoutMessage(), 19);
         var cards = new List<(MissionEquipmentOption option, Button button)>();
@@ -201,7 +210,7 @@ public class MainMenuScreen : MonoBehaviour
 
     private void ShowLaunchTerminal()
     {
-        BeginPage("Терминал выезда");
+        BeginPage("Терминал выезда", 2);
         AddClose();
         MenuUi.Label(content, $"Карта: {map?.DisplayName ?? "—"}");
         MenuUi.Label(content, $"Сложность: {difficulty?.DisplayName ?? "—"}");
@@ -222,7 +231,7 @@ public class MainMenuScreen : MonoBehaviour
 
     private void ShowExit()
     {
-        BeginPage("Выход");
+        BeginPage("Выход", 3);
         AddClose();
         MenuUi.Label(content, Application.isMobilePlatform ? "Вернуться в главное меню?" : "Завершить игру?");
         MenuUi.Select(MenuUi.Button(content, "Остаться в диспетчерской", CloseToHub));
@@ -267,7 +276,7 @@ public class MainMenuScreen : MonoBehaviour
 
     private void ShowSettings()
     {
-        BeginPage("Настройки");
+        BeginPage("Настройки", 4);
         Text volume = MenuUi.Label(content, "Громкость: " + Mathf.RoundToInt(GamePreferences.Volume * 100) + "%");
         var first = MenuUi.Slider(content, GamePreferences.Volume, 0, 1, value =>
         { GamePreferences.SetVolume(value); volume.text = "Громкость: " + Mathf.RoundToInt(value * 100) + "%"; });

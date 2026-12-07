@@ -1,5 +1,7 @@
 using UnityEngine;
 
+public enum ArchiveReserveZone { Any, Workroom, MainFloor, Basement }
+
 [CreateAssetMenu(menuName = "Phasma/Mission Difficulty")]
 public class MissionDifficultyProfile : ScriptableObject
 {
@@ -11,7 +13,9 @@ public class MissionDifficultyProfile : ScriptableObject
     [SerializeField, Min(0.1f)] private float huntCheckIntervalMultiplier = 1f;
     [SerializeField, Min(0f)] private float warningDurationMultiplier = 1f;
     [SerializeField, Min(0)] private int equipmentMapHints = 2;
+    [SerializeField] private ArchiveReserveZone preferredReserveZone;
     public int EquipmentMapHints => Mathf.Max(0, equipmentMapHints);
+    public ArchiveReserveZone PreferredReserveZone => preferredReserveZone;
     public string DisplayName => displayName;
     public string Description => description;
     public float InitialAngerMultiplier => Mathf.Max(0f, initialAngerMultiplier);

@@ -14,6 +14,7 @@ public class PlayerInputReader : MonoBehaviour
     private InputAction lookAction;
     private InputAction interactAction;
     private InputAction useAction;
+    private InputAction flashlightAction;
     private InputAction dropAction;
     private InputAction crouchAction;
     private InputAction sprintAction;
@@ -53,6 +54,7 @@ public class PlayerInputReader : MonoBehaviour
     public Vector2 LookInput => !GameplayBlocked && lookAction != null ? lookAction.ReadValue<Vector2>() : Vector2.zero;
     public bool InteractPressedThisFrame => !ItemInputBlocked && interactAction != null && interactAction.WasPressedThisFrame();
     public bool UsePressedThisFrame => !ItemInputBlocked && useAction != null && useAction.WasPressedThisFrame();
+    public bool FlashlightPressedThisFrame => !ItemInputBlocked && flashlightAction != null && flashlightAction.WasPressedThisFrame();
     public bool DropPressedThisFrame => !ItemInputBlocked && dropAction != null && dropAction.WasPressedThisFrame();
     public bool CrouchIsPressed => !GameplayBlocked && crouchAction != null && crouchAction.IsPressed();
     public bool SprintIsPressed => !GameplayBlocked && sprintAction != null && sprintAction.IsPressed();
@@ -65,6 +67,7 @@ public class PlayerInputReader : MonoBehaviour
         playerActionMap = runtimeActions.FindActionMap("Player", true);
 
         placeAction = playerActionMap.FindAction("Place", false);
+        flashlightAction = playerActionMap.FindAction("Flashlight", false);
         journalAction = playerActionMap.FindAction("Journal", false);
         closeJournalAction = playerActionMap.FindAction("CloseJournal", false);
         for (int i = 0; i < slotActions.Length; i++)

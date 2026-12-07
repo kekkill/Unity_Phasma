@@ -13,16 +13,6 @@ MonoBehaviour:
   m_Name: MissionPreparation
   m_EditorClassIdentifier: Assembly-CSharp::MissionPreparationCatalog
   maps:
-  - sceneName: RoomSearchPrototype
-    displayName: Небольшой дом
-    description: Спальня и кухня по обе стороны коридора. Укрытие в спальне. Щиток у входа из безопасной пристройки.
-    carriedSlots: 3
-    preview: {fileID: 2800000, guid: a987c952c31044099028e8d1eb971792, type: 3}
-  - sceneName: ArchiveInvestigation
-    displayName: Архивный дом
-    description: Архив с выставочным залом, служебным крылом и двумя спусками в подвал. Машина возвращается через минуту после звонка.
-    carriedSlots: 3
-    preview: {fileID: 2800000, guid: d0b549ae24304147ab2bf77798c3064e, type: 3}
   - sceneName: ArchiveExperiment
     displayName: Архивный дом — эксперимент
     description: Отдельная версия архива с изменёнными дверями и маршрутом эвакуации.

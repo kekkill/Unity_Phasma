@@ -20,3 +20,4 @@ MonoBehaviour:
   huntCheckIntervalMultiplier: 0.8
   warningDurationMultiplier: 0.5
   equipmentMapHints: 1
+  preferredReserveZone: 3

@@ -3,7 +3,7 @@
 Updated: 2026-12-07.
 
 ## Scope and baseline
-Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phones are intended targets; keep gameplay input action-based so touch controls can share the same gameplay logic. Mobile gameplay controls and device builds/performance are not implemented/verified yet. Main menu/results now use a scalable Canvas with safe-area handling; actual devices remain untested. Keep gameplay state, decisions, navigation and presentation separate. Original baseline commit: 9bbd013. Build entry: Assets/Scenes/InvestigationHub.unity. MainMenu remains available from the launch terminal. Selectable missions: RoomSearchPrototype, ArchiveInvestigation and ArchiveExperiment. Mission preparation scene: InvestigationHub. Earlier Prototype.unity remains available. Work is on feature branches; main/baseline is not automatically merged.
+Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phones are intended targets; keep gameplay input action-based so touch controls can share the same gameplay logic. Mobile gameplay controls and device builds/performance are not implemented/verified yet. Main menu/results now use a scalable Canvas with safe-area handling; actual devices remain untested. Keep gameplay state, decisions, navigation and presentation separate. Original baseline commit: 9bbd013. Build entry: Assets/Scenes/InvestigationHub.unity. MainMenu remains available from the launch terminal. ArchiveExperiment is the playable mission in the build. Mission preparation scene: InvestigationHub. Earlier scenes remain in the project for Editor checks. Work is on feature branches; main/baseline is not automatically merged.
 
 ## Branch history
 
@@ -11,6 +11,8 @@ Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phone
 - `feature/archive-mission` continues from that commit. It adds the existing crouch controller to the hub camera and solid basement ceiling pieces around the stair opening.
 
 ## Current batch
+
+Обычный фонарь переносится в левую руку рядом с выбранным прибором. F переключает фонарь, ПКМ использует правую руку или одиночный фонарь. В штабе осталась одна карта, «Архивный дом — эксперимент» (`ArchiveExperiment`). Сложность определяет предпочтительные места запаса и число отметок на плане. В интерфейсе штаба использованы значки по присланному скриншоту. Одышка собрана из трёх коротких выдохов. [Проверка улик и текст для озвучки](Docs/ARCHIVE_EVIDENCE_AND_VOICE.md)
 
 В игровых сценах и штабе предметы показываются отдельно от опущенных рук. При взгляде вниз видны руки и тело. Полный запас сил даёт 4 секунды бега, после истощения около 2,4 секунды слышно мужское дыхание и доступен шаг. В трёх миссиях жёлтая заглушка креста заменена на деревянную модель с латунной накладкой. В небольшом доме теперь используется та же модель банки соли, что и в Архиве. Статическая проверка сцен, проверка мешей Blender и расчёт выносливости на 30, 60 и 144 кадрах в секунду прошли. Проверку итогового вида, звука и полного маршрута в сборке предстоит выполнить в Unity.
 

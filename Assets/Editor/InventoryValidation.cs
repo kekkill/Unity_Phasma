@@ -166,6 +166,12 @@ public static class InventoryValidation
             Light light = flashlight.GetComponentInChildren<Light>(true);
             Check(holder.TryPickup(flashlight) && inventory.Count == 1 && inventory.GetItem(0) == flashlight &&
                 flashlight.InventoryOwner == inventory && flashlight.State == PickupItemState.Held, "First pickup must occupy slot 1 and equip the same object.");
+            Check(holder.LeftFlashlight == flashlight && holder.RightHandItem == null,
+                "The only flashlight should be in the left hand.");
+            holder.UseItems(first, true, true);
+            Check(!light.enabled, "Simultaneous F and RMB with a single flashlight must toggle it only once.");
+            holder.UseItems(first, false, true);
+            Check(light.enabled, "F must toggle the only flashlight.");
             Check(flashlight.GetComponentsInChildren<Collider>(true).All(c => !c.enabled) && flashlight.GetComponent<Rigidbody>().isKinematic,
                 "All held colliders must be disabled and physics suspended.");
             Check(!holder.TryPickup(flashlight) && !other.TryPickup(flashlight), "Held equipment cannot be duplicated or stolen by another participant.");
@@ -173,9 +179,11 @@ public static class InventoryValidation
             CrossItem cross = crossItem.GetComponent<CrossItem>();
             Check(holder.TryPickup(crossItem) && inventory.SelectedSlot == 1 && inventory.Count == 2 && cross.IsActive,
                 "Second pickup must equip slot 2 and activate the held cross.");
-            Check(flashlight.State == PickupItemState.Stored && !flashlight.gameObject.activeInHierarchy && light.enabled &&
-                !light.gameObject.activeInHierarchy && flashlight.InventoryOwner == inventory,
-                "Stored flashlight must retain its on state but emit no light or collisions.");
+            Check(holder.LeftFlashlight == flashlight && holder.RightHandItem == crossItem && flashlight.State == PickupItemState.Held &&
+                light.enabled && light.gameObject.activeInHierarchy && flashlight.InventoryOwner == inventory,
+                "Selecting another item must keep the flashlight shining from the left hand.");
+            holder.UseItems(first, true, false);
+            Check(light.enabled, "Right click must leave the left flashlight alone while the right hand is occupied.");
             PickupItem saltItem = Item(root.transform, items, "Salt", typeof(SaltContainer));
             SaltContainer salt = saltItem.GetComponent<SaltContainer>();
             Check(holder.TryPickup(saltItem) && inventory.SelectedSlot == 2 && inventory.IsFull && !cross.IsActive &&
@@ -186,7 +194,8 @@ public static class InventoryValidation
             Check(!holder.TryPickup(book) && inventory.Count == 3 && book.InventoryOwner == null &&
                 book.State == PickupItemState.Dropped && book.GetComponent<Collider>().enabled,
                 "Full inventory must leave the fourth world item untouched.");
-            Check(inventory.SelectSlot(0) && holder.CurrentItem == flashlight && flashlight.gameObject.activeInHierarchy && light.enabled &&
+            Check(inventory.SelectSlot(0) && holder.RightHandItem == flashlight && holder.LeftFlashlight == null &&
+                flashlight.gameObject.activeInHierarchy && light.enabled &&
                 saltItem.State == PickupItemState.Stored, "Switching must restore the selected light and hide the former item.");
             holder.UseCurrentItem(first);
             Check(!light.enabled, "Only the selected item must receive use.");
@@ -228,7 +237,8 @@ public static class InventoryValidation
             Check(controller.TrySelectSlot(0) && !placement.IsPlacing && holder.CurrentItem == flashlight,
                 "Slot switching must cancel the previous placement preview immediately.");
             PlayerInputReader input = first.GetComponent<PlayerInputReader>();
-            Check(!input.UsePressedThisFrame && !input.PlacePressedThisFrame && !input.DropPressedThisFrame &&
+            Check(!input.UsePressedThisFrame && !input.FlashlightPressedThisFrame &&
+                !input.PlacePressedThisFrame && !input.DropPressedThisFrame &&
                 !input.InteractPressedThisFrame, "A switch must consume this frame's item actions.");
             await NextFrame();
             PlayerJournalController journal = first.GetComponent<PlayerJournalController>();

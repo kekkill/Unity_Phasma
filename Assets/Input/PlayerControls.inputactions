@@ -47,6 +47,16 @@
                     "priority": 0
                 },
                 {
+                    "name": "Flashlight",
+                    "type": "Button",
+                    "id": "fc049162-310c-4d0f-bd8c-2741841a6133",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
                     "name": "Drop",
                     "type": "Button",
                     "id": "fc09e607-8fe9-4fe6-a8b3-41009ab76a62",
@@ -215,11 +225,22 @@
                 {
                     "name": "",
                     "id": "096af4c5-d385-4720-a8ed-23849c70115e",
-                    "path": "<Keyboard>/f",
+                    "path": "<Mouse>/rightButton",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
                     "action": "Use",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "86022ac3-4a65-495d-adc2-fea7a85615e1",
+                    "path": "<Keyboard>/f",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Flashlight",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

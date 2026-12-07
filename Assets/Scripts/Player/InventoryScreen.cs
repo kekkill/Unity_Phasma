@@ -73,7 +73,7 @@ public class InventoryScreen : MonoBehaviour
             slotLabels[i] = label;
         }
 
-        Text hint = MenuUi.Label(panel, "1 / 2 / 3 — выбрать     E — подобрать     G — выбросить", 12);
+        Text hint = MenuUi.Label(panel, "1 / 2 / 3 — выбрать     E — подобрать     G — выбросить     F — фонарь     ПКМ — использовать", 12);
         hint.alignment = TextAnchor.MiddleCenter;
         hint.color = new Color(0.93f, 0.93f, 0.93f);
         hint.rectTransform.anchorMin = Vector2.zero;

@@ -7795,15 +7795,59 @@ MonoBehaviour:
     item: {fileID: 2107965709}
   carriedInventory: {fileID: 1277915030}
   equipOnDirectPlay: 1
-  reservePositions:
-  - {x: 20.196, y: 0.96, z: 0.696}
-  - {x: 21.0, y: 0.96, z: 0.696}
-  - {x: 21.804, y: 0.96, z: 0.696}
-  - {x: -1.824, y: 0.45, z: 4.98}
-  - {x: -2.82, y: -2.67, z: 16.476}
-  - {x: 21.096, y: 0.45, z: 2.064}
-  - {x: -3.936, y: 0.45, z: 11.688}
-  - {x: 10.2, y: -2.65, z: 6.456}
+  reservePositions: []
+  archiveReserveSites:
+  - position: {x: 20.196, y: 0.96, z: 0.696}
+    zone: 1
+    established: 1
+  - position: {x: 21, y: 0.96, z: 0.696}
+    zone: 1
+    established: 1
+  - position: {x: 21.804, y: 0.96, z: 0.696}
+    zone: 1
+    established: 1
+  - position: {x: -1.824, y: 0.45, z: 4.98}
+    zone: 2
+    established: 1
+  - position: {x: -2.82, y: -2.67, z: 16.476}
+    zone: 3
+    established: 1
+  - position: {x: 21.096, y: 0.45, z: 2.064}
+    zone: 1
+    established: 1
+  - position: {x: -3.936, y: 0.45, z: 11.688}
+    zone: 2
+    established: 1
+  - position: {x: 10.2, y: -2.65, z: 6.456}
+    zone: 3
+    established: 1
+  - position: {x: 22.25, y: 0.48, z: 1.96}
+    zone: 1
+    established: 0
+  - position: {x: 4.8, y: 0.48, z: -2.36}
+    zone: 2
+    established: 0
+  - position: {x: -8.1, y: 0.48, z: 6.1}
+    zone: 2
+    established: 0
+  - position: {x: 1.35, y: 0.49, z: 15.2}
+    zone: 2
+    established: 0
+  - position: {x: 16.3, y: 0.5, z: 16.7}
+    zone: 2
+    established: 0
+  - position: {x: -8.5, y: -2.65, z: 7.2}
+    zone: 3
+    established: 0
+  - position: {x: 3.1, y: -2.65, z: 15.7}
+    zone: 3
+    established: 0
+  - position: {x: 16.2, y: -2.65, z: 16.35}
+    zone: 3
+    established: 0
+  - position: {x: 14.9, y: -2.65, z: 6.4}
+    zone: 3
+    established: 0
 --- !u!1 &71000100
 GameObject:
   m_ObjectHideFlags: 0
@@ -11200,19 +11244,7 @@ MonoBehaviour:
     plan: {fileID: 2800000, guid: a0dc215b7dbe4c6b967aedc0b8ed01ed, type: 3}
     minimum: {x: -15.48, y: -5.88}
     maximum: {x: 25.2, y: 21.24}
-  hints:
-  - reserveIndex: 3
-    floor: 1
-    room: {fileID: 1314804768}
-    marker: {x: -1.824, y: 4.98}
-  - reserveIndex: 4
-    floor: 0
-    room: {fileID: 75200102}
-    marker: {x: -2.82, y: 16.476}
-  - reserveIndex: 0
-    floor: 1
-    room: {fileID: 50030062}
-    marker: {x: 20.196, y: 0.696}
+  hints: []
 --- !u!114 &75500510
 MonoBehaviour:
   m_ObjectHideFlags: 0

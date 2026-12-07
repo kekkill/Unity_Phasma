@@ -25,7 +25,7 @@ public class EquipmentReadout : MonoBehaviour
                 emf.CurrentLevel == 1 ? " · нет активности" : " · обычная активность");
         else if (thermometer != null)
             label = thermometer.HasReading ? thermometer.LastRoomName + ": " + thermometer.LastTemperature.ToString("F1") +
-                " °C · F — измерить снова" : "Термометр · F — измерить";
+                " °C · ПКМ — измерить снова" : "Термометр · ПКМ — измерить";
         else return;
         if (style == null) style = new GUIStyle(GUI.skin.box)
             { fontSize = 17, alignment = TextAnchor.MiddleCenter, wordWrap = true };

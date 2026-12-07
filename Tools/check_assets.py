@@ -201,11 +201,11 @@ assert main[68000022]['Light']['m_Enabled'] == 1
 def asset_data(path): return yaml.safe_load(path.read_text().split('\n', 3)[3])['MonoBehaviour']
 catalog = asset_data(assets / 'Settings/MissionPreparation.asset')
 maps = [option['sceneName'] for option in catalog['maps']]
-assert maps == ['RoomSearchPrototype', 'ArchiveInvestigation', 'ArchiveExperiment']
+assert maps == ['ArchiveExperiment']
 assert all(option['displayName'] and option['description'] for option in catalog['maps'])
 assert len(catalog['equipment']) == 8 and {option['id'] for option in catalog['equipment']} == set(range(8))
 previews = [option['preview'] for option in catalog['maps'] + catalog['equipment']]
-assert len({preview['guid'] for preview in previews}) == 11
+assert len({preview['guid'] for preview in previews}) == len(previews)
 for preview in previews:
     assert preview['fileID'] == 2800000
     meta = guids[preview['guid']]
@@ -228,7 +228,7 @@ for scene in build:
 print(f'MainMenu: {len(menu)} objects; build order, difficulty/catalog, equipment and power references passed.')
 
 enabled = {Path(scene['path']).stem for scene in build if scene['enabled']}
-assert set(maps + ['InvestigationHub', 'MainMenu']).issubset(enabled)
+assert enabled == set(maps + ['InvestigationHub', 'MainMenu'])
 hub = scene_objects(assets / 'Scenes/InvestigationHub.unity')
 hub_scripts = {obj['MonoBehaviour'].get('m_EditorClassIdentifier'): obj['MonoBehaviour']
                for obj in hub.values() if 'MonoBehaviour' in obj}
@@ -445,7 +445,14 @@ with mesh_path.open('rb') as mesh_file:
     assert {'Reading kitchen', 'Basement storage and rest'}.issubset(room_names)
     assert not mesh_file.read(1)
 kitchen_bounds = experiment[800001561]['Transform']
-kitchen_reserves = experiment[50010005]['MonoBehaviour']['reservePositions'][:3]
+varied_setup = experiment[50010005]['MonoBehaviour']
+sites = varied_setup['archiveReserveSites']
+assert not varied_setup['reservePositions'] and len(sites) > len(catalog['equipment'])
+assert sum(site['established'] for site in sites) == len(catalog['equipment'])
+assert len({tuple(site['position'].values()) for site in sites}) == len(sites)
+assert all((site['position']['y'] < -1) == (site['zone'] == 3) for site in sites)
+assert sum(site['zone'] == 1 for site in sites) >= 3 and sum(site['zone'] == 3 for site in sites) >= 3
+kitchen_reserves = [site['position'] for site in sites[:3]]
 for reserve in kitchen_reserves:
     for axis in ('x', 'z'):
         offset = reserve[axis] - kitchen_bounds['m_LocalPosition'][axis]
@@ -1198,8 +1205,10 @@ assert board_material['fileID'] == 2100000
 assert guids[board_material['guid']] == assets / 'ArchivePresentation/ArchiveWallPlan.mat.meta'
 
 assert archive[75500504]['BoxCollider']['m_Enabled'] and not archive[75500504]['BoxCollider']['m_IsTrigger']
-for name, count in [('Easy', 3), ('Normal', 2), ('Hard', 1)]:
-    assert asset_data(assets / f'Settings/Difficulty{name}.asset')['equipmentMapHints'] == count
+for name, count, zone in [('Easy', 3, 1), ('Normal', 2, 0), ('Hard', 1, 3)]:
+    difficulty_settings = asset_data(assets / f'Settings/Difficulty{name}.asset')
+    assert difficulty_settings['equipmentMapHints'] == count and difficulty_settings['preferredReserveZone'] == zone
+assert not experiment[75500505]['MonoBehaviour']['hints']
 assert [hint['reserveIndex'] for hint in board['hints']] == [3, 4, 0]
 assert [hint['floor'] for hint in board['hints']] == [1, 0, 1]
 assert [floor['title'] for floor in board['floors']] == ['Подвал', 'Первый этаж']
@@ -1232,7 +1241,7 @@ areas = yaml.safe_load((root / 'ProjectSettings/NavMeshAreas.asset').read_text()
 assert areas[3]['name'] == 'Salt' and areas[4]['name'] == 'Hiding'
 input_data = json.loads((assets / 'Input/PlayerControls.inputactions').read_text())
 player_map = next(item for item in input_data['maps'] if item['name'] == 'Player')
-for name, path in [('Drop', '<Keyboard>/g'), ('Interact', '<Keyboard>/e'), ('Use', '<Keyboard>/f'), ('Slot1', '<Keyboard>/1'), ('Slot2', '<Keyboard>/2'), ('Slot3', '<Keyboard>/3')]:
+for name, path in [('Drop', '<Keyboard>/g'), ('Interact', '<Keyboard>/e'), ('Use', '<Mouse>/rightButton'), ('Flashlight', '<Keyboard>/f'), ('Slot1', '<Keyboard>/1'), ('Slot2', '<Keyboard>/2'), ('Slot3', '<Keyboard>/3')]:
     assert any(binding['action'] == name and binding['path'] == path for binding in player_map['bindings']), (name, path)
 for path in (assets / 'Editor').glob('*.cs'):
     for reference in re.findall(r'LoadAssetAtPath<\w+>\("([^"]+)"\)', path.read_text()):

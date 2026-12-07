@@ -52,6 +52,7 @@ public sealed class PlayerBodyVisual : MonoBehaviour
     private Vector3 palmOffset;
     private Renderer[] hiddenItemRenderers;
     private bool[] originalForceRenderingOff;
+    private PickupItem hiddenRight, hiddenLeft;
     private int originalCameraMask;
     private float originalNearClip;
     private int headLayer;
@@ -223,12 +224,13 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         bool visible = viewCamera.isActiveAndEnabled && (life == null || life.IsAlive) && !journalVisible;
         if (instance.activeSelf != visible) instance.SetActive(visible);
 
-        PickupItem item = holder != null ? holder.CurrentItem : null;
+        PickupItem item = holder != null ? holder.RightHandItem : null;
         bool reaching = handleReach > 0f && leftHandle != null && rightHandle != null;
         bool handsFree = handsFreeEquipment && item != null;
+        bool hideItems = !visible || reaching;
+        SetHiddenItems(hideItems ? item : null, hideItems && holder != null ? holder.LeftFlashlight : null);
         if (item != displayedItem)
         {
-            RestoreItemRendering();
             displayedItem = item;
             if (item != null) grip = EquipmentGripPose.For(item);
         }
@@ -236,7 +238,6 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         if (!visible)
         {
             ResetGait();
-            if (item != null && hiddenItemRenderers == null) HideItemRendering(item);
             return;
         }
         float posture = crouch.VisualAmount;
@@ -250,7 +251,6 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         else armSwing = AnimateGait(posture, out gripSway, out gripAngles);
         if (reaching)
         {
-            if (item != null && hiddenItemRenderers == null) HideItemRendering(item);
             ReachHandle(leftArm, leftPalmBasis, leftWristRest, leftHandle, posture, handleReach);
             ReachHandle(rightArm, rightPalmBasis, rightWristRest, rightHandle, posture, handleReach);
             float curl = 33f * handleReach;
@@ -266,7 +266,6 @@ public sealed class PlayerBodyVisual : MonoBehaviour
             }
             return;
         }
-        RestoreItemRendering();
         float lookDown = Vector3.Dot(viewCamera.transform.forward, -transform.up);
         Vector3 loweredHands = handsFreeEquipment
             ? transform.forward * Mathf.SmoothStep(0f, 0.19f, Mathf.InverseLerp(0.55f, 0.96f, lookDown))
@@ -536,9 +535,17 @@ public sealed class PlayerBodyVisual : MonoBehaviour
     private void MoveLimb(Limb limb, Vector3 target, Vector3 bendDirection, float extension = 0.98f) =>
         TwoBonePose.Reach(limb.Upper, limb.Lower, limb.End, target, bendDirection, transform, extension);
 
-    private void HideItemRendering(PickupItem item)
+    private void SetHiddenItems(PickupItem right, PickupItem left)
     {
-        hiddenItemRenderers = item.GetComponentsInChildren<Renderer>(true);
+        if (hiddenRight == right && hiddenLeft == left) return;
+        RestoreItemRendering();
+        if (right == null && left == null) return;
+        hiddenRight = right;
+        hiddenLeft = left;
+        var renderers = new List<Renderer>();
+        if (right != null) renderers.AddRange(right.GetComponentsInChildren<Renderer>(true));
+        if (left != null) renderers.AddRange(left.GetComponentsInChildren<Renderer>(true));
+        hiddenItemRenderers = renderers.ToArray();
         originalForceRenderingOff = new bool[hiddenItemRenderers.Length];
         for (int i = 0; i < hiddenItemRenderers.Length; i++)
         {
@@ -549,6 +556,7 @@ public sealed class PlayerBodyVisual : MonoBehaviour
 
     private void RestoreItemRendering()
     {
+        hiddenRight = hiddenLeft = null;
         if (hiddenItemRenderers == null) return;
         for (int i = 0; i < hiddenItemRenderers.Length; i++)
             if (hiddenItemRenderers[i] != null)

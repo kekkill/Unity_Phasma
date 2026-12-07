@@ -66,6 +66,11 @@ public class PlayerInventory : MonoBehaviour
         if (SelectedItem != null) SelectedItem.Store(storage);
     }
 
+    internal void StoreUnheld(PickupItem item)
+    {
+        if (item != null && item.InventoryOwner == this) item.Store(storage);
+    }
+
     public bool TryRemoveSelected(out PickupItem item)
     {
         item = null;

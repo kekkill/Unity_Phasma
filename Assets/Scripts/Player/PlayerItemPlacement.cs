@@ -96,8 +96,8 @@ public class PlayerItemPlacement : MonoBehaviour
     {
         if (input.GameplayBlocked) return;
         SaltContainer salt = holder != null && holder.CurrentItem != null ? holder.CurrentItem.GetComponent<SaltContainer>() : null;
-        if (salt != null) GUI.Label(new Rect(20f, Screen.height - 90f, 650f, 25f), "Соль: " + salt.Portions + " порций. F или R — выбрать место");
+        if (salt != null) GUI.Label(new Rect(20f, Screen.height - 90f, 650f, 25f), "Соль: " + salt.Portions + " порций. ПКМ или R — выбрать место");
         if (IsPlacing) GUI.Label(new Rect(20f, Screen.height - 65f, 650f, 45f),
-            valid ? "F — установить / рассыпать соль     R — отменить" : "Недопустимое место. Наведитесь на свободный пол. R — отменить");
+            valid ? "ПКМ — установить / рассыпать соль     R — отменить" : "Недопустимое место. Наведитесь на свободный пол. R — отменить");
     }
 }

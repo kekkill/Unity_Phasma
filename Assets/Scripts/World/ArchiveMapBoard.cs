@@ -120,20 +120,36 @@ public sealed class ArchiveMapBoard : MonoBehaviour, IInteractable
             LegendRow(BreakerIcon, "Щиток", ref y);
         }
 
-        int limit = Mathf.Min(hints.Length, mission.Difficulty != null ? mission.Difficulty.EquipmentMapHints : 2);
+        int configured = mission.Difficulty != null ? mission.Difficulty.EquipmentMapHints : 2;
+        int limit = Mathf.Min(mission.UsesVariedReserves ? mission.ReserveCount : hints.Length, configured);
         bool hasHint = false;
         for (int i = 0; i < limit; i++)
         {
-            Hint hint = hints[i];
-            if (hint.floor != selectedFloor || !mission.TryGetReserve(hint.reserveIndex, out var id, out var item) ||
-                !item.isActiveAndEnabled || item.InventoryOwner != null || !hint.room.bounds.Contains(item.transform.position))
-                continue;
-            DrawMarker(mapRect, floor, hint.marker, (int)id);
+            if (!TryGetMarker(i, out EquipmentId id, out Vector2 location)) continue;
+            DrawMarker(mapRect, floor, location, (int)id);
             LegendRow((int)id, mission.EquipmentName(id), ref y);
             hasHint = true;
         }
         if (!hasHint) GUI.Label(new Rect(668, y, 188, 64), "Нет отметок снаряжения на этом этаже.", noteStyle);
-        GUI.Label(new Rect(668, 450, 188, 66), $"Подсказки по сложности: {limit} на оба этажа.", noteStyle);
+        GUI.Label(new Rect(668, 450, 188, 66), $"До {limit} отметок снаряжения на оба этажа.", noteStyle);
+    }
+
+    private bool TryGetMarker(int index, out EquipmentId id, out Vector2 location)
+    {
+        id = default;
+        location = default;
+        if (mission.UsesVariedReserves)
+        {
+            if (!mission.TryGetReserveMarker(index, out id, out Vector3 position) ||
+                selectedFloor != (position.y < -1f ? 0 : MainFloor)) return false;
+            location = new Vector2(position.x, position.z);
+            return true;
+        }
+
+        Hint hint = hints[index];
+        location = hint.marker;
+        return hint.floor == selectedFloor && mission.TryGetReserve(hint.reserveIndex, out id, out PickupItem item) &&
+            item.isActiveAndEnabled && item.InventoryOwner == null && hint.room.bounds.Contains(item.transform.position);
     }
 
     private void DrawMarker(Rect mapRect, Floor floor, Vector2 at, int icon)

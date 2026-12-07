@@ -2,7 +2,7 @@ using UnityEngine;
 
 [RequireComponent(typeof(PlayerInputReader))]
 [RequireComponent(typeof(PlayerItemHolder))]
-[DefaultExecutionOrder(-60)] // After journal blocking, before placement can consume F.
+[DefaultExecutionOrder(-60)] // After journal blocking, before placement handles the right-hand action.
 public class PlayerItemController : MonoBehaviour
 {
     private PlayerInputReader inputReader;
@@ -33,17 +33,15 @@ public class PlayerItemController : MonoBehaviour
         }
     }
 
-    // Placement has already confirmed/cancelled during Update. A first F on salt
+    // Placement has already confirmed/cancelled during Update. A first right click on salt
     // opens its preview here, without also confirming that preview in the same frame.
     private void LateUpdate()
     {
         if (inputReader.GameplayBlocked || !itemHolder.Inventory.CanModify) return;
-        if (inputReader.UsePressedThisFrame &&
-            (placement == null || (!placement.IsPlacing && !placement.ConsumedUseThisFrame)))
-        {
-            itemHolder.UseCurrentItem(gameObject);
-        }
-
+        bool rightPressed = inputReader.UsePressedThisFrame &&
+            (placement == null || (!placement.IsPlacing && !placement.ConsumedUseThisFrame));
+        bool flashlightPressed = inputReader.FlashlightPressedThisFrame;
+        if (rightPressed || flashlightPressed) itemHolder.UseItems(gameObject, rightPressed, flashlightPressed);
     }
 
     public bool TrySelectSlot(int slot)
