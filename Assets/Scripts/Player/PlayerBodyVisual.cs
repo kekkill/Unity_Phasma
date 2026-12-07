@@ -9,6 +9,7 @@ using UnityEngine.Rendering;
 public sealed class PlayerBodyVisual : MonoBehaviour
 {
     [SerializeField] private Camera viewCamera;
+    [SerializeField] private bool handsFreeEquipment;
 
     internal const string ModelResource = "PhasmaInvestigator/Phasma_Investigator";
     private const float EyeClearance = 0.025f;
@@ -75,6 +76,8 @@ public sealed class PlayerBodyVisual : MonoBehaviour
     private Vector3 originalHoldPosition;
     private Quaternion originalHoldRotation;
     private GameObject instance;
+    private SkinnedMeshRenderer handsAndNeck;
+    private ShadowCastingMode handShadows;
     private PlayableGraph graph;
     private AnimationMixerPlayable poseMixer;
     private Transform eyePoint, hips, rightMiddleKnuckle;
@@ -157,7 +160,12 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         foreach (var renderer in instance.GetComponentsInChildren<SkinnedMeshRenderer>())
         {
             // The imported clip bounds do not cover all wrist positions reached by runtime IK.
-            if (renderer.name == "Hands_and_Neck") renderer.updateWhenOffscreen = true;
+            if (renderer.name == "Hands_and_Neck")
+            {
+                renderer.updateWhenOffscreen = true;
+                handsAndNeck = renderer;
+                handShadows = renderer.shadowCastingMode;
+            }
             if (renderer.name != "Head") continue;
             if (headLayer >= 0) renderer.gameObject.layer = headLayer;
             else renderer.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
@@ -226,6 +234,10 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         if (instance.activeSelf != visible) instance.SetActive(visible);
 
         PickupItem item = holder != null ? holder.CurrentItem : null;
+        bool reaching = handleReach > 0f && leftHandle != null && rightHandle != null;
+        bool handsFree = handsFreeEquipment && item != null && !reaching;
+        if (handsAndNeck != null)
+            handsAndNeck.shadowCastingMode = handsFree ? ShadowCastingMode.ShadowsOnly : handShadows;
         if (item != displayedItem)
         {
             RestoreItemRendering();
@@ -248,7 +260,7 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         Vector3 armSwing = Vector3.zero;
         if (thresholdStep) AnimateThresholdStep();
         else armSwing = AnimateGait(posture, out gripSway, out gripAngles);
-        if (handleReach > 0f && leftHandle != null && rightHandle != null)
+        if (reaching)
         {
             if (item != null && hiddenItemRenderers == null) HideItemRendering(item);
             ReachHandle(leftArm, leftPalmBasis, leftWristRest, leftHandle, posture, handleReach);
@@ -268,7 +280,12 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         }
         RestoreItemRendering();
         RelaxArm(leftArm, leftPalmBasis, leftWristRest, posture, armSwing);
-        if (item != null && holdPoint != null && rightMiddleKnuckle != null && rightPalmBasis.HasValue)
+        if (handsFree && holdPoint != null)
+        {
+            holdPoint.localPosition += gripSway + new Vector3(-0.09f, 0.095f, 0f);
+            holdPoint.localRotation = originalHoldRotation * Quaternion.Euler(gripAngles);
+        }
+        if (!handsFree && item != null && holdPoint != null && rightMiddleKnuckle != null && rightPalmBasis.HasValue)
         {
             float upwardPitch = Mathf.Max(0f, Vector3.Dot(viewCamera.transform.forward, transform.up));
             float inward = 0.02f + 0.09f * Mathf.InverseLerp(0.12f, 1f, upwardPitch);

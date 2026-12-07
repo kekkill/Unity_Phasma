@@ -677,12 +677,14 @@ def validate_room_fixture(scene, spot_id, spill_id, glow_id, powered):
     spill_position = scene[spill_id - 1]['Transform']['m_LocalPosition']
     assert 0 < lens['m_LocalPosition']['y'] - spill_position['y'] < .20
 
-beam_renderers = set(range(842001003, 842001184, 10))
-mote_renderers = set(range(842002003, 842002184, 10))
+beam_renderers = set(range(842001003, 842001214, 10))
+mote_renderers = set(range(842002003, 842002214, 10))
 dust_renderers = beam_renderers | mote_renderers
 for archive_scene in (archive, experiment):
     switches = archive_scene[66000102]['MonoBehaviour']['roomLights']
-    assert len(switches) == 11
+    assert len(switches) == 14
+    local_switches = {844000042, 844000142, 844000242}
+    assert local_switches <= {ref['fileID'] for ref in switches}
     used_lights, used_glows = set(), set()
     for light_ref in switches:
         switch = archive_scene[light_ref['fileID']]['MonoBehaviour']
@@ -1022,6 +1024,13 @@ for archive_scene in (archive, experiment):
         assert all(not archive_scene[fid]['MeshRenderer']['m_Enabled'] for fid in (814000623, 814000633))
     window_glass = archive_scene[843000013]['MeshRenderer']['m_Materials'][0]
     assert guids[window_glass['guid']] == assets / 'ArchivePresentation/CompanyCar/Windshield.mat.meta'
+    fence = archive_scene[800001695]['Transform']
+    window_frame = archive_scene[843000001]['Transform']
+    assert fence['m_LocalPosition']['x'] - fence['m_LocalScale']['x'] * .5 > (
+        window_frame['m_LocalPosition']['x'] + window_frame['m_LocalScale']['x'] * .531 + .4)
+    [body] = [item['MonoBehaviour'] for item in archive_scene.values() if 'MonoBehaviour' in item
+              and item['MonoBehaviour'].get('m_EditorClassIdentifier') == 'Assembly-CSharp::PlayerBodyVisual']
+    assert body['handsFreeEquipment']
     assert archive_scene[800001631]['BoxCollider']['m_Size'] == {'x': 3.63, 'y': 2.69, 'z': 4.06}
     assert not archive_scene[800000161]['MeshRenderer']['m_Enabled']
     assert archive_scene[800000162]['BoxCollider']['m_Enabled']
