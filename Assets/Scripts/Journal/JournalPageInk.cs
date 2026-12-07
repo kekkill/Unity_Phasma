@@ -5,15 +5,17 @@ using UnityEngine.UI;
 
 internal sealed class JournalPageInk : IDisposable
 {
-    private const float InkOffset = -0.0007f;
+    private const float InkOffset = 0.001f;
+    private readonly bool backFace;
     private readonly Mesh mesh;
     private readonly MeshRenderer renderer;
     private readonly Material material;
     private readonly List<Vector3> flat = new();
     private Vector3[] bent = Array.Empty<Vector3>();
 
-    public JournalPageInk(Transform sheet)
+    public JournalPageInk(Transform sheet, bool backFace)
     {
+        this.backFace = backFace;
         Shader shader = Resources.Load<Shader>("Journal/PageInk");
         if (shader == null) return;
 
@@ -48,7 +50,7 @@ internal sealed class JournalPageInk : IDisposable
 
         foreach (Text label in page.GetComponentsInChildren<Text>())
         {
-            if (label.font != font || string.IsNullOrEmpty(label.text)) continue;
+            if (label.font != font || label.canvasRenderer.cull || string.IsNullOrEmpty(label.text)) continue;
             var generator = label.cachedTextGenerator;
             generator.Populate(label.text, label.GetGenerationSettings(label.rectTransform.rect.size));
             var vertices = generator.verts;
@@ -69,17 +71,18 @@ internal sealed class JournalPageInk : IDisposable
                 for (int corner = 0; corner < 4; corner++)
                 {
                     Vector3 point = quad[corner];
-                    flat.Add(new Vector3(point.x, point.y, InkOffset));
+                    flat.Add(backFace ? new Vector3(-point.x, point.y, InkOffset) : new Vector3(point.x, point.y, -InkOffset));
                     glyphUvs.Add(vertices[i + corner].uv0);
                     paperUvs.Add(new Vector2((point.x - bottomLeft.x) / size.x, (point.y - bottomLeft.y) / size.y));
-                    colors.Add(vertices[i + corner].color);
+                    colors.Add(label.color);
                 }
                 triangles.Add(start);
                 triangles.Add(start + 1);
                 triangles.Add(start + 2);
+                // The X reflection on the back reverses the winding before the turn.
+                triangles.Add(start);
                 triangles.Add(start + 2);
                 triangles.Add(start + 3);
-                triangles.Add(start);
             }
         }
 

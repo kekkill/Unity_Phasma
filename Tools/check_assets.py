@@ -67,6 +67,18 @@ binder_material = guids[binder_surface['second']['guid']]
 assert binder_material == binder.parent / 'FieldBinderSurface.mat.meta'
 binder_texture = re.search(r'_BaseMap:\n\s+m_Texture: \{fileID: 2800000, guid: (\w+)', binder_material.with_suffix('').read_text())
 assert binder_texture and guids[binder_texture[1]] == binder.parent / 'FieldBinderColor.jpg.meta'
+assert (binder.parent / 'BookmarkPaper.png').read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
+
+shelf_prefab = assets / 'ArchivePresentation/Details/BasementShelfContents.prefab'
+shelf_guid = re.search(r'^guid: (\w+)$', shelf_prefab.with_suffix('.prefab.meta').read_text(), re.M)[1]
+shelf_props = scene_objects(shelf_prefab)
+assert {next(iter(obj)) for obj in shelf_props.values()} == {'GameObject', 'Transform', 'MeshRenderer', 'MeshFilter'}
+assert len(shelf_props[100001]['Transform']['m_Children']) == 16
+for obj in shelf_props.values():
+    if 'MeshFilter' in obj:
+        assert guids[obj['MeshFilter']['m_Mesh']['guid']].with_suffix('').is_file()
+    if 'MeshRenderer' in obj:
+        assert all(guids[mat['guid']].with_suffix('').is_file() for mat in obj['MeshRenderer']['m_Materials'])
 
 for scene in ['Prototype', 'RoomSearchPrototype', 'ArchiveInvestigation', 'ArchiveExperiment']:
     objects = scene_objects(assets / f'Scenes/{scene}.unity')
@@ -87,6 +99,11 @@ for scene in ['Prototype', 'RoomSearchPrototype', 'ArchiveInvestigation', 'Archi
     [scene_visual] = [data for data in components if
         data.get('m_EditorClassIdentifier') == 'Assembly-CSharp::GhostModelVisual']
     assert scene_visual['appearance'] == (0 if scene.startswith('Archive') else 1)
+    if scene.startswith('Archive'):
+        dressing = objects[841000000]['PrefabInstance']
+        assert dressing['m_SourcePrefab']['guid'] == shelf_guid
+        assert dressing['m_Modification']['m_TransformParent'] == {'fileID': 800000032}
+        assert {'fileID': 841000001} in objects[800000032]['Transform']['m_Children']
     for field, name in [('pageOpen', 'JournalPageImmediate'), ('pageTurn', 'JournalPageImmediate'), ('pencil', 'JournalPencilImmediate')]:
         cue = journal_screen[field]
         assert cue['fileID'] == 8300000 and guids[cue['guid']] == assets / f'Audio/ArchiveDecember/{name}.wav.meta'

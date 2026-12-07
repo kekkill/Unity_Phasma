@@ -33,21 +33,20 @@ public class JournalScreen : MonoBehaviour
     private PlayerJournalController controller;
     private JournalState journal;
     private GameObject book;
-    private RectTransform content;
-    private ScrollRect scroll;
-    private CanvasGroup turnGroup;
-    private GameObject outgoingPage;
+    private Sheet leftSheet, rightSheet;
     private Coroutine turn;
     private AudioSource paperAudio;
     private PlayerInputReader input;
     private PlayerBodyVisual body;
     private JournalBookVisual physicalBook;
     private CanvasGroup pageControls;
+    private CanvasGroup rightControls;
     private float bookAmount;
     private bool previousOpen;
     private Page page;
     private Text matchCount, conclusion;
     private Button[] bookmarks;
+    private RawImage[] bookmarkPaper;
     private readonly List<(Button button, JournalGhostEntry entry)> candidates = new();
     private readonly List<System.Action> refreshMarks = new();
 
@@ -110,6 +109,8 @@ public class JournalScreen : MonoBehaviour
         bool readable = open && bookAmount >= 1f;
         if (readable && !pageControls.interactable) MenuUi.Select(bookmarks[(int)page]);
         pageControls.interactable = pageControls.blocksRaycasts = readable;
+        rightControls.alpha = pageControls.alpha;
+        rightControls.interactable = rightControls.blocksRaycasts = readable;
     }
 
     private void Show()
@@ -117,9 +118,9 @@ public class JournalScreen : MonoBehaviour
         previousOpen = true;
         physicalBook = JournalBookVisual.Create(viewCamera);
         body?.SetJournalVisible(true);
-        book = MenuUi.Create(physicalBook?.Pages ?? transform, "Полевой журнал", out content, out pageControls,
+        book = MenuUi.Create(physicalBook?.Pages ?? transform, "Полевой журнал", out RectTransform content, out pageControls,
             out RectTransform tabs, true, true, physicalBook != null ? viewCamera : null);
-        scroll = content.GetComponentInParent<ScrollRect>();
+        leftSheet = new Sheet(content, physicalBook != null);
         if (physicalBook != null)
         {
             input.SetGameplayBlocked(this, true); // Retain camera control until the closing animation finishes.
@@ -128,6 +129,16 @@ public class JournalScreen : MonoBehaviour
             tabs.sizeDelta = new Vector2(-4f, 50f);
             pageControls.alpha = 0f;
             pageControls.interactable = pageControls.blocksRaycasts = false;
+            book.GetComponent<Canvas>().vertexColorAlwaysGammaSpace = true;
+
+            GameObject right = MenuUi.Create(physicalBook.Pages, "Правая страница", out RectTransform rightContent,
+                out rightControls, out RectTransform unusedTabs, true, true, viewCamera);
+            unusedTabs.gameObject.SetActive(false);
+            physicalBook.AttachPageCanvas(right, true);
+            right.GetComponent<Canvas>().vertexColorAlwaysGammaSpace = true;
+            rightSheet = new Sheet(rightContent, true);
+            rightControls.alpha = 0f;
+            rightControls.interactable = rightControls.blocksRaycasts = false;
         }
         bookmarks = new[] {
             MenuUi.Button(tabs, "Улики", () => OpenPage(Page.Evidence)),
@@ -143,6 +154,7 @@ public class JournalScreen : MonoBehaviour
             MenuUi.Width(close.gameObject, 90f);
             foreach (Button tab in bookmarks) tab.GetComponentInChildren<Text>().fontSize = 18;
             close.GetComponentInChildren<Text>().fontSize = 18;
+            DressBookmarks();
         }
         BuildPage();
         if (physicalBook == null)
@@ -150,7 +162,6 @@ public class JournalScreen : MonoBehaviour
             MenuUi.Select(bookmarks[(int)page]);
             Play(pageOpen, SoundCue.MapPageClick, 0.52f);
         }
-        else physicalBook.SettlePage(page != Page.Evidence);
     }
 
     private void StopTurn()
@@ -162,23 +173,9 @@ public class JournalScreen : MonoBehaviour
 
     private void FinishTurn()
     {
-        if (outgoingPage != null)
-        {
-            outgoingPage.SetActive(false);
-            Destroy(outgoingPage);
-            outgoingPage = null;
-        }
-        if (turnGroup != null)
-        {
-            turnGroup.alpha = 1f;
-            turnGroup.interactable = turnGroup.blocksRaycasts = true;
-        }
-        if (scroll != null && !scroll.enabled)
-        {
-            scroll.enabled = true;
-            scroll.verticalScrollbar.interactable = true;
-        }
-        physicalBook?.SettlePage(page != Page.Evidence);
+        leftSheet?.FinishTurn();
+        rightSheet?.FinishTurn();
+        physicalBook?.SettlePage();
     }
 
     private void Hide()
@@ -190,6 +187,9 @@ public class JournalScreen : MonoBehaviour
         else physicalBook.Dispose();
         book = null;
         physicalBook = null;
+        leftSheet = rightSheet = null;
+        rightControls = null;
+        bookmarkPaper = null;
         body?.SetJournalVisible(false);
         bookAmount = 0f;
         input.SetGameplayBlocked(this, false);
@@ -214,26 +214,21 @@ public class JournalScreen : MonoBehaviour
             yield break;
         }
 
-        scroll.StopMovement();
         Canvas.ForceUpdateCanvases();
         bool forward = (int)destination > (int)page;
-        CanvasGroup older = turnGroup;
-        Vector3 scrollPosition = older.transform.position;
-        outgoingPage = older.gameObject;
-        outgoingPage.AddComponent<LayoutElement>().ignoreLayout = true;
-        older.interactable = older.blocksRaycasts = false;
+        leftSheet.StageTurn();
+        rightSheet.StageTurn();
 
         page = destination;
         BuildPage();
-        turnGroup.interactable = turnGroup.blocksRaycasts = false;
-        older.transform.position = scrollPosition;
+        leftSheet.LockForTurn();
+        rightSheet.LockForTurn();
         Canvas.ForceUpdateCanvases();
-        physicalBook.CaptureInk(forward ? older.transform : turnGroup.transform, scroll.viewport);
-        if (forward) older.alpha = 0f;
-        else turnGroup.alpha = 0f;
 
-        scroll.verticalScrollbar.interactable = false;
-        scroll.enabled = false;
+        CanvasGroup front = forward ? leftSheet.Outgoing : leftSheet.Current;
+        CanvasGroup back = forward ? rightSheet.Current : rightSheet.Outgoing;
+        physicalBook.CaptureInk(front.transform, leftSheet.Viewport, back.transform, rightSheet.Viewport);
+        front.alpha = back.alpha = 0f;
         const float duration = 0.64f;
         for (float time = 0f; time < duration; time += Time.unscaledDeltaTime)
         {
@@ -248,42 +243,63 @@ public class JournalScreen : MonoBehaviour
 
     private void BuildPage()
     {
-        foreach (Transform child in content)
-        {
-            if (child.gameObject == outgoingPage) continue;
-            child.gameObject.SetActive(false);
-            Destroy(child.gameObject);
-        }
         candidates.Clear();
         refreshMarks.Clear();
         for (int i = 0; i < bookmarks.Length; i++)
         {
             Button tab = bookmarks[i];
             bool selected = (Page)i == page;
-            ((Image)tab.targetGraphic).color = selected ? BookmarkColors[i]
-                : Color.Lerp(BookmarkColors[i], MenuUi.Ink, 0.24f);
+            if (bookmarkPaper != null)
+                bookmarkPaper[i].color = Color.Lerp(Color.white, BookmarkColors[i], selected ? 0.26f : 0.5f);
+            else
+                ((Image)tab.targetGraphic).color = selected ? BookmarkColors[i]
+                    : Color.Lerp(BookmarkColors[i], MenuUi.Ink, 0.24f);
             tab.GetComponentInChildren<Text>().fontStyle = selected ? FontStyle.Bold : FontStyle.Normal;
         }
 
-        RectTransform column = MenuUi.Column(content, "Страница", 8f);
-        turnGroup = column.gameObject.AddComponent<CanvasGroup>();
+        RectTransform column = leftSheet.Build();
+        RectTransform reverse = rightSheet?.Build();
         matchCount = InkLabel(column, "", 18);
         matchCount.color = GrayInk;
         conclusion = null;
         switch (page)
         {
-            case Page.Evidence: DrawEvidence(column); break;
-            case Page.Behaviour: DrawBehaviour(column); break;
+            case Page.Evidence: DrawEvidence(column, reverse); break;
+            case Page.Behaviour: DrawBehaviour(column, reverse); break;
             case Page.Types:
                 DrawCandidates(column);
-                DrawTypes(column);
+                DrawTypes(reverse != null ? reverse : column);
                 break;
         }
 
         Refresh();
-        scroll.StopMovement();
         Canvas.ForceUpdateCanvases();
-        scroll.verticalNormalizedPosition = 1f;
+        leftSheet.ResetScroll();
+        rightSheet?.ResetScroll();
+    }
+
+    private void DressBookmarks()
+    {
+        Texture texture = Resources.Load<Texture>("Journal/BookmarkPaper");
+        if (texture == null) return;
+
+        bookmarkPaper = new RawImage[bookmarks.Length];
+        for (int i = 0; i < bookmarks.Length; i++)
+        {
+            Button tab = bookmarks[i];
+            tab.GetComponent<Image>().color = Color.clear;
+            var shadow = MenuUi.PutTexture(tab.transform, texture, new Color(0.10f, 0.07f, 0.05f, 0.76f));
+            shadow.rectTransform.anchoredPosition = new Vector2(1f, -3f);
+            shadow.transform.SetAsFirstSibling();
+            RawImage paper = MenuUi.PutTexture(tab.transform, texture, Color.white);
+            paper.transform.SetSiblingIndex(1);
+            bookmarkPaper[i] = paper;
+            Text caption = tab.GetComponentInChildren<Text>();
+            caption.font = MenuUi.NotebookFont;
+            caption.color = MenuUi.Ink;
+            tab.targetGraphic = caption;
+            tab.transform.localRotation = Quaternion.Euler(i == 1 ? -5f : 3f, 0f, i == 1 ? 2f : -2f);
+        }
     }
 
     private void DrawCandidates(Transform column)
@@ -303,29 +319,41 @@ public class JournalScreen : MonoBehaviour
         PrintedButton(actions, "Очистить отметки", journal.ResetNotes);
     }
 
-    private void DrawEvidence(Transform column)
+    private void DrawEvidence(Transform column, Transform reverse)
     {
         InkLabel(column, "Улики", 24).fontStyle = FontStyle.Bold;
-        Text hint = InkLabel(column, "Отмечайте наблюдения. Если улика ещё не появилась, оставьте её непроверенной.", 17);
+        Transform guide = reverse != null ? reverse : column;
+        if (reverse != null) InkLabel(guide, "Как проверить улики", 24).fontStyle = FontStyle.Bold;
+        Text hint = InkLabel(guide, "Отмечайте наблюдения. Если улика ещё не появилась, оставьте её непроверенной.", 17);
         hint.color = GrayInk;
 
         for (int i = 0; i < JournalState.EvidenceCount; i++)
         {
             EvidenceType type = (EvidenceType)i;
             InkLabel(column, EvidenceNames[i], 19).fontStyle = FontStyle.Bold;
-            InkLabel(column, EvidenceHints[i], 17).color = GrayInk;
+            if (reverse != null) InkLabel(guide, EvidenceNames[i], 19).fontStyle = FontStyle.Bold;
+            InkLabel(guide, EvidenceHints[i], 17).color = GrayInk;
             DrawChoices(column, MarkNames, () => (int)journal.GetMark(type),
                 value => journal.SetMark(type, (EvidenceMark)value));
         }
     }
 
-    private void DrawBehaviour(Transform column)
+    private void DrawBehaviour(Transform column, Transform reverse)
     {
         InkLabel(column, "Наблюдения за поведением", 24).fontStyle = FontStyle.Bold;
         InkLabel(column, "Соль", 19).fontStyle = FontStyle.Bold;
         DrawChoices(column, SaltNames, () => (int)journal.Salt, value => journal.SetSalt((SaltObservation)value), true);
         InkLabel(column, "Исправный крест в зоне защиты", 19).fontStyle = FontStyle.Bold;
         DrawChoices(column, CrossNames, () => (int)journal.Cross, value => journal.SetCross((CrossObservation)value), true);
+        if (reverse == null) return;
+
+        InkLabel(reverse, "Полевые наблюдения", 24).fontStyle = FontStyle.Bold;
+        InkLabel(reverse, "Соль", 19).fontStyle = FontStyle.Bold;
+        InkLabel(reverse, "Запишите, обошёл ли призрак целую соль вне охоты и остались ли следы.", 17);
+        InkLabel(reverse, "Крест", 19).fontStyle = FontStyle.Bold;
+        InkLabel(reverse, "Записывайте реакцию, когда исправный крест находился в зоне защиты.", 17);
+        Text notes = InkLabel(reverse, "", 18);
+        refreshMarks.Add(() => notes.text = $"Соль · {SaltNames[(int)journal.Salt]}\nКрест · {CrossNames[(int)journal.Cross]}");
     }
 
     private void DrawTypes(Transform column)
@@ -435,5 +463,81 @@ public class JournalScreen : MonoBehaviour
         colors.pressedColor = new Color(0.76f, 0.46f, 0.36f);
         button.colors = colors;
         return button;
+    }
+
+    private sealed class Sheet
+    {
+        private readonly RectTransform content;
+        private readonly ScrollRect scroll;
+        private Vector3 outgoingPosition;
+
+        public CanvasGroup Current { get; private set; }
+        public CanvasGroup Outgoing { get; private set; }
+        public RectTransform Viewport => scroll.viewport;
+
+        public Sheet(RectTransform content, bool physical)
+        {
+            this.content = content;
+            scroll = content.GetComponentInParent<ScrollRect>();
+            if (physical)
+            {
+                Scrollbar bar = scroll.verticalScrollbar;
+                scroll.verticalScrollbar = null;
+                bar.gameObject.SetActive(false);
+                Viewport.offsetMax = new Vector2(0f, Viewport.offsetMax.y);
+            }
+        }
+
+        public RectTransform Build()
+        {
+            Remove(Current);
+            RectTransform column = MenuUi.Column(content, "Страница", 8f);
+            Current = column.gameObject.AddComponent<CanvasGroup>();
+            return column;
+        }
+
+        public void StageTurn()
+        {
+            scroll.StopMovement();
+            Outgoing = Current;
+            Current = null;
+            outgoingPosition = Outgoing.transform.position;
+            Outgoing.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            SetInteractive(Outgoing, false);
+        }
+
+        public void ResetScroll()
+        {
+            scroll.StopMovement();
+            scroll.verticalNormalizedPosition = 1f;
+        }
+
+        public void LockForTurn()
+        {
+            scroll.enabled = false;
+            Outgoing.transform.position = outgoingPosition;
+            SetInteractive(Current, false);
+        }
+
+        public void FinishTurn()
+        {
+            Remove(Outgoing);
+            Outgoing = null;
+            Current.alpha = 1f;
+            SetInteractive(Current, true);
+            scroll.enabled = true;
+        }
+
+        private static void SetInteractive(CanvasGroup group, bool enabled)
+        {
+            group.interactable = group.blocksRaycasts = enabled;
+        }
+
+        private static void Remove(CanvasGroup group)
+        {
+            if (group == null) return;
+            group.gameObject.SetActive(false);
+            Destroy(group.gameObject);
+        }
     }
 }

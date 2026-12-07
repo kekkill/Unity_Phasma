@@ -1,6 +1,6 @@
 # Project state
 
-Updated: 2026-12-06.
+Updated: 2026-12-07.
 
 ## Scope and baseline
 Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phones are intended targets; keep gameplay input action-based so touch controls can share the same gameplay logic. Mobile gameplay controls and device builds/performance are not implemented/verified yet. Main menu/results now use a scalable Canvas with safe-area handling; actual devices remain untested. Keep gameplay state, decisions, navigation and presentation separate. Original baseline commit: 9bbd013. Build entry: Assets/Scenes/InvestigationHub.unity. MainMenu remains available from the launch terminal. Selectable missions: RoomSearchPrototype, ArchiveInvestigation and ArchiveExperiment. Mission preparation scene: InvestigationHub. Earlier Prototype.unity remains available. Work is on feature branches; main/baseline is not automatically merged.
@@ -11,6 +11,8 @@ Unity 6000.6.3f1, URP. Single-player now; multiplayer later. PC and future phone
 - `feature/archive-mission` continues from that commit. It adds the existing crouch controller to the hub camera and solid basement ceiling pieces around the stair opening.
 
 ## Current batch
+
+Правый лист журнала остаётся под движущейся страницей. На разворот перенесены справочные материалы, вкладки используют фактуру настольных заметок, цвет шрифта при перелистывании приведён к цвету текста на странице. Панель предметов снова использует светлые подписи, полупрозрачные ячейки и жёлтый выбранный слот. На подвальных стеллажах обеих архивных сцен расставлены 16 небольших предметов из имеющихся наборов. Статические ссылки и зазоры на полках проверены. Отрисовка и взаимодействия остаются на проверку в Unity Play Mode.
 
 Закрытый журнал на J поднимается в кадр, затем обложка `binder_notebook_4k` раскрывается на шарнире. Лист изгибается в обе стороны при переключении цветных вкладок. Текст, пометки и варианты выбора оформлены как печать на бумаге, а при перелистывании буквы движутся вместе с листом. Статические ссылки прошли проверку, в Blender проверены фазы открытия, изгиб и положение листа. Компиляция шейдеров, отрисовка текста и взаимодействия остаются на проверку в Unity Play Mode. [Маршрут проверки](Docs/JOURNAL_CHECK.md#проверка-в-unity)
 

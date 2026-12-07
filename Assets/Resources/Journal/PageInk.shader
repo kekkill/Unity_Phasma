@@ -18,6 +18,7 @@ Shader "Phasma/Journal/Page Ink"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
 
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
@@ -45,6 +46,10 @@ Shader "Phasma/Journal/Page Ink"
                 output.glyphUV = input.glyphUV;
                 output.viewportUV = input.viewportUV;
                 output.color = input.color;
+                #if !defined(UNITY_COLORSPACE_GAMMA)
+                    // The journal Canvas also supplies its print colors in sRGB.
+                    output.color.rgb = SRGBToLinear(output.color.rgb);
+                #endif
                 return output;
             }
 

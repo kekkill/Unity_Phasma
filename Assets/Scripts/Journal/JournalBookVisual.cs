@@ -26,8 +26,8 @@ internal sealed class JournalBookVisual : IDisposable
     private readonly Material paperMaterial;
     private readonly Vector3[] flatPaper;
     private readonly Vector3[] bentPaper;
-    private readonly JournalPageInk ink;
-    private bool parkedOnRight;
+    private readonly JournalPageInk frontInk;
+    private readonly JournalPageInk backInk;
 
     public Transform Pages => root;
 
@@ -57,11 +57,17 @@ internal sealed class JournalBookVisual : IDisposable
         leaf = root.Find("BinderLeaf");
         closed.localPosition = Vector3.right * ClosedCenter;
         cover.localPosition = OpenHinge;
+        // A fixed sheet lines the cover even while the other sheet is in motion.
+        var rightPage = UnityEngine.Object.Instantiate(leaf.gameObject, cover, false).transform;
+        rightPage.name = "Right page stack";
+        rightPage.SetLocalPositionAndRotation(LeafOrigin(1f) - OpenHinge + Vector3.forward * 0.0045f, Quaternion.identity);
+        rightPage.localScale = new Vector3(-1f, 1f, 1f);
         paper = leaf.GetComponent<MeshFilter>().mesh;
         paper.MarkDynamic();
         flatPaper = paper.vertices;
         bentPaper = new Vector3[flatPaper.Length];
-        ink = new JournalPageInk(leaf);
+        frontInk = new JournalPageInk(leaf, false);
+        backInk = new JournalPageInk(leaf, true);
         Shader paperShader = Resources.Load<Shader>("Journal/PagePaper");
         if (paperShader != null)
         {
@@ -71,6 +77,7 @@ internal sealed class JournalBookVisual : IDisposable
             paperMaterial.SetTexture("_BaseMap", binding.GetTexture("_BaseMap"));
             paperMaterial.SetColor("_BaseColor", binding.GetColor("_BaseColor"));
             renderer.sharedMaterial = paperMaterial;
+            rightPage.GetComponent<MeshRenderer>().sharedMaterial = paperMaterial;
         }
 
         foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
@@ -79,16 +86,17 @@ internal sealed class JournalBookVisual : IDisposable
             renderer.receiveShadows = false;
         }
 
-        SettlePage(false);
+        SettlePage();
         Pose(0f);
     }
 
-    public void AttachPageCanvas(GameObject page)
+    public void AttachPageCanvas(GameObject page, bool right = false)
     {
         var rect = (RectTransform)page.transform;
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
         rect.sizeDelta = new Vector2(448f, 580f);
-        rect.SetLocalPositionAndRotation(new Vector3(-0.077f, -0.007f, -0.027f), Quaternion.identity);
+        rect.SetLocalPositionAndRotation(new Vector3(right ? 0.141f : -0.077f, -0.007f, right ? -0.037f : -0.027f),
+            Quaternion.identity);
         rect.localScale = Vector3.one * (PaperWidth / rect.sizeDelta.x);
     }
 
@@ -116,21 +124,14 @@ internal sealed class JournalBookVisual : IDisposable
         cover.gameObject.SetActive(unfolding);
         cover.SetLocalPositionAndRotation(Vector3.Lerp(new Vector3(OpenHinge.x, 0f, -0.035f), OpenHinge, opening),
             Quaternion.Euler(0f, Mathf.Lerp(175f, 0f, opening), 0f));
-
-        if (parkedOnRight)
-        {
-            leaf.gameObject.SetActive(unfolding);
-            // The parked sheet follows the inside of the cover when the journal closes.
-            leaf.SetLocalPositionAndRotation(cover.localPosition + cover.localRotation * (LeafOrigin(1f) - OpenHinge),
-                cover.localRotation);
-        }
     }
 
-    public void CaptureInk(Transform page, RectTransform viewport)
+    public void CaptureInk(Transform frontPage, RectTransform frontViewport, Transform backPage, RectTransform backViewport)
     {
-        parkedOnRight = false;
+        // Both page canvases are unrotated here. Mirror the right print into the back of the left-hand sheet.
         leaf.SetLocalPositionAndRotation(LeafOrigin(0f), Quaternion.identity);
-        ink.Capture(page, viewport);
+        frontInk.Capture(frontPage, frontViewport);
+        backInk.Capture(backPage, backViewport);
     }
 
     public void Turn(float progress)
@@ -143,29 +144,26 @@ internal sealed class JournalBookVisual : IDisposable
         paper.vertices = bentPaper;
         paper.RecalculateNormals();
         paper.RecalculateBounds();
-        ink.Bend(curl);
+        frontInk.Bend(curl);
+        backInk.Bend(curl);
     }
 
-    public void SettlePage(bool onRight)
+    public void SettlePage()
     {
-        ink.Hide();
-        parkedOnRight = onRight;
-        if (onRight)
-        {
-            leaf.localRotation = Quaternion.identity;
-            Turn(1f);
-        }
-        else leaf.gameObject.SetActive(false);
+        frontInk.Hide();
+        backInk.Hide();
+        leaf.gameObject.SetActive(false);
     }
 
     private static Vector3 LeafOrigin(float progress) => new Vector3(0.032f, -0.003f,
-        Mathf.Lerp(-0.028f, -0.037f, Mathf.SmoothStep(0f, 1f, progress)));
+        Mathf.Lerp(-0.028f, -0.039f, Mathf.SmoothStep(0f, 1f, progress)));
 
     public void Dispose()
     {
         if (root == null) return;
         root.gameObject.SetActive(false);
-        ink.Dispose();
+        frontInk.Dispose();
+        backInk.Dispose();
         UnityEngine.Object.Destroy(paperMaterial);
         UnityEngine.Object.Destroy(paper);
         UnityEngine.Object.Destroy(root.gameObject);
