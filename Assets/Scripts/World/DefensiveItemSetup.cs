@@ -6,6 +6,10 @@ public class DefensiveItemSetup : MonoBehaviour
     [SerializeField] private MissionSceneSetup missionSetup;
     [SerializeField] private Vector3 crossPosition = new Vector3(-6f, 0.05f, 1.6f);
     [SerializeField] private Vector3 saltPosition = new Vector3(-5.2f, 0.05f, 1.6f);
+    [SerializeField] private Mesh crossUpright;
+    [SerializeField] private Mesh crossBeam;
+    [SerializeField] private Material crossWood;
+    [SerializeField] private Material crossBrass;
     [SerializeField] private Mesh saltMesh;
     [SerializeField] private Material saltMaterial;
 
@@ -16,8 +20,18 @@ public class DefensiveItemSetup : MonoBehaviour
     }
     private void CreateCross()
     {
-        GameObject cross = Item("Cross", crossPosition, new Vector3(0.55f, 0.84f, 0.12f), new Vector3(0f, 0.42f, 0f));
-        cross.AddComponent<CrossItem>();
+        bool hasModel = crossUpright != null && crossBeam != null && crossWood != null && crossBrass != null;
+        Bounds bounds = new Bounds(new Vector3(0f, 0.42f, 0f), new Vector3(0.55f, 0.84f, 0.12f));
+        if (hasModel)
+        {
+            bounds = crossUpright.bounds;
+            bounds.Encapsulate(crossBeam.bounds.min + CrossItem.BeamOffset);
+            bounds.Encapsulate(crossBeam.bounds.max + CrossItem.BeamOffset);
+            bounds.Expand(0.006f);
+        }
+        GameObject cross = Item("Cross", crossPosition, bounds.size, bounds.center);
+        var protection = cross.AddComponent<CrossItem>();
+        if (hasModel) protection.FitModel(crossUpright, crossBeam, crossWood, crossBrass);
         missionSetup?.RegisterCreatedEquipment(EquipmentId.Cross, cross);
     }
     private void CreateSalt()

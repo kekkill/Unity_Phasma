@@ -17,6 +17,7 @@
 | `boat.wav`, `orchestra.wav` | Короткий затихающий гул после охоты |
 | `feedback.wav`, `scrape3.wav` | Акцент на первом рывке силуэта |
 | `zoomc.wav`, `freakedbreath.wav` | Шорох воздуха при исчезновении после погони |
+| `Human/breath-male.wav` из Owlish | Одышка игрока при полном расходе выносливости. Используется фрагмент длительностью 2,4 секунды. |
 
 Из наборов подключены шаги по дереву, твёрдому полу и снаружи, шаги призрака, открытие и закрытие дверей, выключатели, шорох снаряжения, звуки карты, шорох записи в книге и инвентарь. В отдельных точках слышны часы, сверчки, капли, радиопомехи, гул у щитка, трубы и ткань у раскладушки. Все фрагменты в проекте сохранены в моно, 24 кГц.
 
@@ -38,7 +39,7 @@
 - **Ambience** — Погода, отдельные события со звоном или вибрацией дома. `earthquake.wav`.
 - **Cloth, Rustle** — Открытие ящиков с тканью, движение одежды или занавески. `212180__owlstorm__bag-zipper.wav`, `320138__owlstorm__blanket-movement-2.wav`, `320141__owlstorm__blanket-movement-3.wav`, `320142__owlstorm__blanket-movement-4.wav`, `320143__owlstorm__blanket-movement-5.wav`, `320144__owlstorm__blanket-movement-6.wav`.
 - **Footsteps** — Запасные шаги для конкретных покрытий и быстрых перемещений. `heel-reverb4.wav`, `shoes_breath.wav`, `step2_reverb.wav`, `stumble.wav`.
-- **Human** — Физическая реакция игрока или редкое проявление призрака. `SCREAM.wav`, `attention-whistle.wav`, `breath-female.wav`, `breath-female2.wav`, `breath-male.wav`, `click-finger-snap.wav`, `cough1.wav`, `cough2.wav`, `cough3.wav`, `drink-sip-and-swallow.wav`, `gasp1.wav`, `laugh1.wav`, `scared-breathing.wav`, `shh1.wav`, `sniff.wav`, `solo-clap.wav`, `wolf-whistle.wav`, `yawn1.wav`, `yawn2.wav`.
+- **Human** — Физическая реакция игрока или редкое проявление призрака. `SCREAM.wav`, `attention-whistle.wav`, `breath-female.wav`, `breath-female2.wav`, `click-finger-snap.wav`, `cough1.wav`, `cough2.wav`, `cough3.wav`, `drink-sip-and-swallow.wav`, `gasp1.wav`, `laugh1.wav`, `scared-breathing.wav`, `shh1.wav`, `sniff.wav`, `solo-clap.wav`, `wolf-whistle.wav`, `yawn1.wav`, `yawn2.wav`.
 - **Impacts** — Предметы с разным весом, контакт с мебелью, отдельные стуки. `alt-toasterstep1.wav`, `alt-toasterstep3.wav`, `alt-toasterstep4.wav`, `clamour1.wav`, `clamour2.wav`, `clamour4.wav`, `clamour6.wav`, `clamour8.wav`, `clamour9.wav`, `djembe1.wav`, `djembe2.wav`, `djembe3.wav`, `flip.wav`, `fruit1.wav`, `fruit3.wav`, `gulp1.wav`, `gulp2.wav`, `scrape1.wav`, `shouldergrab.wav`, `slap2.wav`, `toasterstep2.wav`.
 - **Misc Foley** — Щелчки предметов, замки и другие взаимодействия с реквизитом. `computer-pack-away.wav`, `pill-bottle.wav`.
 - **Paper** — Карточки архива, разворот дневника, разрыв бумаги в отдельном событии. `crumples1.wav`, `crumples2.wav`, `pageturn1.wav`, `pageturn2.wav`, `paper-sketchbook-page-flips-1.wav`, `paper-sketchbook-page-flips-2.wav`, `tissue-pull.wav`.

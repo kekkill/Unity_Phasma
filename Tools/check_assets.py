@@ -80,6 +80,16 @@ for obj in shelf_props.values():
     if 'MeshRenderer' in obj:
         assert all(guids[mat['guid']].with_suffix('').is_file() for mat in obj['MeshRenderer']['m_Materials'])
 
+cross_model = assets / 'ArchivePresentation/Details/ArchiveCross.fbx'
+cross_meta = cross_model.with_suffix('.fbx.meta')
+cross_parts = {row['first'][43]: row['second'] for row in
+               yaml.safe_load(cross_meta.read_text())['ModelImporter']['internalIDToNameTable']}
+cross_data = cross_model.read_bytes()
+assert all(name.encode() + b'\0\1Geometry' in cross_data for name in cross_parts.values())
+sprint_breath = assets / 'Audio/ArchiveDecember/SprintExhaustion.wav'
+with wave.open(str(sprint_breath)) as clip:
+    assert clip.getnchannels() == 1 and 2.3 <= clip.getnframes() / clip.getframerate() <= 2.5
+
 for scene in ['Prototype', 'RoomSearchPrototype', 'ArchiveInvestigation', 'ArchiveExperiment']:
     objects = scene_objects(assets / f'Scenes/{scene}.unity')
     def mono(fid): return objects[fid]['MonoBehaviour']
@@ -93,6 +103,21 @@ for scene in ['Prototype', 'RoomSearchPrototype', 'ArchiveInvestigation', 'Archi
     door_guid = re.search('guid: (\\w+)', (assets / 'Scripts/World/Door.cs.meta').read_text())[1]
     door_audio_guid = re.search('guid: (\\w+)', (assets / 'Scripts/Audio/DoorAudio.cs.meta').read_text())[1]
     components = [obj['MonoBehaviour'] for obj in objects.values() if 'MonoBehaviour' in obj]
+    if scene != 'Prototype':
+        [movement] = [data for data in components if
+                      data.get('m_EditorClassIdentifier') == 'Assembly-CSharp::PlayerMovement']
+        breath = movement['exhaustionBreath']
+        assert breath['fileID'] == 8300000 and guids[breath['guid']] == sprint_breath.with_suffix('.wav.meta')
+        [body_visual] = [data for data in components if
+                         data.get('m_EditorClassIdentifier') == 'Assembly-CSharp::PlayerBodyVisual']
+        assert body_visual['handsFreeEquipment']
+        [defensive] = [data for data in components if
+                       data.get('m_EditorClassIdentifier') == 'Assembly-CSharp::DefensiveItemSetup']
+        for field in ('crossUpright', 'crossBeam'):
+            ref = defensive[field]
+            assert guids[ref['guid']] == cross_meta and cross_parts[ref['fileID']].lower() == field.lower()
+        for field in ('crossWood', 'crossBrass', 'saltMesh', 'saltMaterial'):
+            assert guids[defensive[field]['guid']].with_suffix('').is_file()
     [journal_screen] = [data for data in components if
         data.get('m_EditorClassIdentifier') == 'Assembly-CSharp::JournalScreen']
     assert journal_screen['viewCamera'] == {'fileID': 330585545}
@@ -205,6 +230,11 @@ print(f'MainMenu: {len(menu)} objects; build order, difficulty/catalog, equipmen
 enabled = {Path(scene['path']).stem for scene in build if scene['enabled']}
 assert set(maps + ['InvestigationHub', 'MainMenu']).issubset(enabled)
 hub = scene_objects(assets / 'Scenes/InvestigationHub.unity')
+hub_scripts = {obj['MonoBehaviour'].get('m_EditorClassIdentifier'): obj['MonoBehaviour']
+               for obj in hub.values() if 'MonoBehaviour' in obj}
+hub_breath = hub_scripts['Assembly-CSharp::PlayerMovement']['exhaustionBreath']
+assert hub_breath['fileID'] == 8300000 and guids[hub_breath['guid']] == sprint_breath.with_suffix('.wav.meta')
+assert hub_scripts['Assembly-CSharp::PlayerBodyVisual']['handsFreeEquipment']
 assert hub[1002]['MonoBehaviour']['isHub'] == 1
 assert hub[1002]['MonoBehaviour']['catalog']['guid'] == catalog_guid
 assert sum('Camera' in obj for obj in hub.values()) == 1
@@ -1030,9 +1060,6 @@ for archive_scene in (archive, experiment):
     window_frame = archive_scene[843000001]['Transform']
     assert fence['m_LocalPosition']['x'] - fence['m_LocalScale']['x'] * .5 > (
         window_frame['m_LocalPosition']['x'] + window_frame['m_LocalScale']['x'] * .531 + .4)
-    [body] = [item['MonoBehaviour'] for item in archive_scene.values() if 'MonoBehaviour' in item
-              and item['MonoBehaviour'].get('m_EditorClassIdentifier') == 'Assembly-CSharp::PlayerBodyVisual']
-    assert not body['handsFreeEquipment']
     assert archive_scene[800001631]['BoxCollider']['m_Size'] == {'x': 3.63, 'y': 2.69, 'z': 4.06}
     assert not archive_scene[800000161]['MeshRenderer']['m_Enabled']
     assert archive_scene[800000162]['BoxCollider']['m_Enabled']

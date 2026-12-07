@@ -1816,6 +1816,7 @@ MonoBehaviour:
   sprintSpeed: 6.5
   crouchSpeed: 1.1
   gravity: -20
+  exhaustionBreath: {fileID: 8300000, guid: dbcd3203688a4b219404a246c764c415, type: 3}
 --- !u!114 &1277915014
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4990,6 +4991,10 @@ MonoBehaviour:
   missionSetup: {fileID: 50010005}
   saltMesh: {fileID: 4300006, guid: 6d463cfd357c4fafbeab745c241ae907, type: 3}
   saltMaterial: {fileID: 2100000, guid: bee73dacc3ea57439fa6d9326a8ff22d, type: 2}
+  crossUpright: {fileID: 4300000, guid: 423ab05aa18b419cad972c25f3aebb06, type: 3}
+  crossBeam: {fileID: 4300002, guid: 423ab05aa18b419cad972c25f3aebb06, type: 3}
+  crossWood: {fileID: 2100000, guid: 01a4e6153dc34ce180d6aa07a467c527, type: 2}
+  crossBrass: {fileID: 2100000, guid: 5616f52d0ec34b8495b4950cb21420eb, type: 2}
 --- !u!114 &1277915026
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -51075,7 +51080,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerBodyVisual
   viewCamera: {fileID: 330585545}
-  handsFreeEquipment: 0
+  handsFreeEquipment: 1
 --- !u!1 &801000010
 GameObject:
   m_ObjectHideFlags: 0

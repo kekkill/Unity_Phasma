@@ -1686,6 +1686,7 @@ MonoBehaviour:
   sprintSpeed: 4.6
   crouchSpeed: 1.1
   gravity: -20
+  exhaustionBreath: {fileID: 8300000, guid: dbcd3203688a4b219404a246c764c415, type: 3}
 --- !u!114 &1277915014
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5521,6 +5522,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerBodyVisual
   viewCamera: {fileID: 330585545}
+  handsFreeEquipment: 1
 --- !u!1 &75100000
 GameObject:
   m_ObjectHideFlags: 0
