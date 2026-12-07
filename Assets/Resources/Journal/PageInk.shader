@@ -3,6 +3,7 @@ Shader "Phasma/Journal/Page Ink"
     Properties
     {
         [MainTexture] _MainTex ("Font atlas", 2D) = "white" {}
+        _PrintedArt ("Use source color", Float) = 0
     }
     SubShader
     {
@@ -22,6 +23,7 @@ Shader "Phasma/Journal/Page Ink"
 
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
+            float _PrintedArt;
 
             struct Attributes
             {
@@ -57,8 +59,8 @@ Shader "Phasma/Journal/Page Ink"
             {
                 float2 inner = min(input.viewportUV, 1.0 - input.viewportUV);
                 clip(min(inner.x, inner.y));
-                half alpha = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.glyphUV).a;
-                return half4(input.color.rgb, input.color.a * alpha);
+                half4 source = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.glyphUV);
+                return half4(input.color.rgb * lerp(half3(1,1,1), source.rgb, _PrintedArt), input.color.a * source.a);
             }
             ENDHLSL
         }

@@ -118,7 +118,7 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
         if (frontExit != null) frontExit.OnDispatchConfirmed(playScare);
         pickupAt = Time.time + PickupDelay;
         entrance.SetLocked(this, false);
-        PlayDialogue(dispatchReply, "Диспетчер: Машина будет через минуту.");
+        PlayDialogue(dispatchReply, "Dispatch: The car will be there in a minute.");
     }
 
     public void BoardCar(PlayerLifeState life)
@@ -168,7 +168,7 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
         else yield return MoveCar(curb.position - curb.forward * 8f, curb.position, 2.1f);
 
         Transform view = introCamera.transform;
-        PlayDialogue(arrivalReply, "Водитель: Ну вот и приехали.");
+        PlayDialogue(arrivalReply, "Driver: So, we are here.");
         float acknowledgementTime = arrivalReply != null ? Mathf.Max(1.60f, arrivalReply.length + 0.12f) : 1.60f;
         for (float elapsed = 0f; elapsed < acknowledgementTime; elapsed += Time.deltaTime)
         {
@@ -501,7 +501,7 @@ public sealed class ArchiveMissionRoute : MonoBehaviour
     }
 
     private void OnAlternateExitNoticed() =>
-        PlayDialogue(alternateExitReply, "Следователь: Должен быть другой выход.");
+        PlayDialogue(alternateExitReply, "Investigator: There must be another exit.");
 
     private void PlayDialogue(AudioClip clip, string caption)
     {

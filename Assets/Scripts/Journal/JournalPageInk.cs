@@ -40,6 +40,13 @@ internal sealed class JournalPageInk : IDisposable
         Vector3 bottomLeft = sheet.InverseTransformPoint(corners[0]);
         Vector3 topRight = sheet.InverseTransformPoint(corners[2]);
         Vector2 size = (Vector2)(topRight - bottomLeft);
+        RawImage art = page.GetComponentInChildren<RawImage>();
+        if (art != null && art.texture != null)
+        {
+            CaptureArt(art, sheet, bottomLeft, size);
+            return;
+        }
+        material.SetFloat("_PrintedArt", 0f);
         var glyphUvs = new List<Vector2>();
         var paperUvs = new List<Vector2>();
         var colors = new List<Color32>();
@@ -95,6 +102,47 @@ internal sealed class JournalPageInk : IDisposable
         bent = new Vector3[flat.Count];
         material.mainTexture = font.material.mainTexture;
         renderer.enabled = flat.Count > 0;
+    }
+
+    private void CaptureArt(RawImage art, Transform sheet, Vector3 bottomLeft, Vector2 size)
+    {
+        const int strips = 24;
+        var corners = new Vector3[4];
+        art.rectTransform.GetWorldCorners(corners);
+        Vector3 lower = sheet.InverseTransformPoint(corners[0]);
+        Vector3 upper = sheet.InverseTransformPoint(corners[2]);
+        var uv = new List<Vector2>();
+        var clip = new List<Vector2>();
+        var colors = new List<Color>();
+        var triangles = new List<int>();
+        flat.Clear();
+        for (int i = 0; i <= strips; i++)
+        {
+            float u = (float)i / strips;
+            float x = Mathf.Lerp(lower.x, upper.x, u);
+            for (int row = 0; row <= 1; row++)
+            {
+                float y = row == 0 ? lower.y : upper.y;
+                flat.Add(new Vector3(backFace ? -x : x, y, backFace ? InkOffset : -InkOffset));
+                uv.Add(new Vector2(u, row));
+                clip.Add(new Vector2((x - bottomLeft.x) / size.x, (y - bottomLeft.y) / size.y));
+                colors.Add(Color.white);
+            }
+            if (i == strips) continue;
+            int j = i * 2;
+            triangles.Add(j); triangles.Add(j + 1); triangles.Add(j + 2);
+            triangles.Add(j + 1); triangles.Add(j + 3); triangles.Add(j + 2);
+        }
+        mesh.Clear();
+        mesh.SetVertices(flat);
+        mesh.SetUVs(0, uv);
+        mesh.SetUVs(1, clip);
+        mesh.SetColors(colors);
+        mesh.SetTriangles(triangles, 0);
+        bent = new Vector3[flat.Count];
+        material.mainTexture = art.texture;
+        material.SetFloat("_PrintedArt", 1f);
+        renderer.enabled = true;
     }
 
     public void Bend(JournalBookVisual.PageCurl curl)

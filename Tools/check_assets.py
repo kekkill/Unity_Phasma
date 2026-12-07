@@ -232,6 +232,13 @@ assert enabled == set(maps + ['InvestigationHub', 'MainMenu'])
 hub = scene_objects(assets / 'Scenes/InvestigationHub.unity')
 hub_scripts = {obj['MonoBehaviour'].get('m_EditorClassIdentifier'): obj['MonoBehaviour']
                for obj in hub.values() if 'MonoBehaviour' in obj}
+assert hub_scripts['Assembly-CSharp::DeskBriefing']['m_GameObject'] == {'fileID': 75100020}
+assert hub_scripts['Assembly-CSharp::PlayerJournalController']['openFromDeskOnly']
+assert hub_scripts['Assembly-CSharp::JournalScreen']['introduction']
+for filename, size in [('BookmarkIcons', (384, 64))] + [(f'ShiftNotes{i}', (800, 1000)) for i in range(1, 7)]:
+    art = assets / f'Resources/Journal/{filename}.png'
+    assert struct.unpack('>II', art.read_bytes()[16:24]) == size
+    assert art.with_suffix('.png.meta').exists()
 hub_breath = hub_scripts['Assembly-CSharp::PlayerMovement']['exhaustionBreath']
 assert hub_breath['fileID'] == 8300000 and guids[hub_breath['guid']] == sprint_breath.with_suffix('.wav.meta')
 assert hub_scripts['Assembly-CSharp::PlayerBodyVisual']['handsFreeEquipment']
@@ -310,6 +317,7 @@ assert archive_component(66000102)['entrance'] == route['entrance']
 assert archive_component(66000102)['exitBarrier'] == {'fileID': 0}
 
 experiment_route = experiment[75500001]['MonoBehaviour']
+assert experiment_route['frontScareChance'] == 1
 for field, filename in [('arrivalReply', 'ArchiveArrivalVoice'), ('dispatchReply', 'ArchiveDispatchVoice'),
                         ('alternateExitReply', 'ArchiveAlternateExitVoice')]:
     reference = experiment_route[field]

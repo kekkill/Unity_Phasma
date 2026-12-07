@@ -1622,6 +1622,10 @@ GameObject:
   - component: {fileID: 1277915019}
   - component: {fileID: 1277915039}
   - component: {fileID: 75109003}
+  - component: {fileID: 75702101}
+  - component: {fileID: 75702102}
+  - component: {fileID: 75702103}
+  - component: {fileID: 75702104}
   m_Layer: 0
   m_Name: Hub Player
   m_TagString: Untagged
@@ -5714,8 +5718,9 @@ GameObject:
   - component: {fileID: 75100021}
   - component: {fileID: 75100022}
   - component: {fileID: 75100023}
+  - component: {fileID: 75702105}
   m_Layer: 0
-  m_Name: Dispatch desk paperwork
+  m_Name: Shift notes on the dispatch desk
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5729,13 +5734,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 75100020}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: -0.09584575, z: 0, w: 0.9953962}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 1.58, y: 1.03, z: -0.2}
-  m_LocalScale: {x: 0.45, y: 0.024, z: 0.33}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: -11, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &75100022
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -14958,6 +14963,82 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &75702101
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1277915010}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5bcd02124604525952cdc7dd5dd790f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerLifeState
+  session: {fileID: 0}
+  state: 0
+--- !u!114 &75702102
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1277915010}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 955c4484db7744438ef91b66d1cec114, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::JournalState
+  catalog: {fileID: 11400000, guid: 1227eee9cb3b4063bd20e14f1677e85f, type: 2}
+  freezing: 0
+  emf: 0
+  ultraviolet: 0
+  writing: 0
+  saltObservation: 0
+  crossObservation: 0
+  selectedGhostId:
+--- !u!114 &75702103
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1277915010}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b34f1c91c14d4f32b81ba16cfd1c652a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerJournalController
+  openFromDeskOnly: 1
+--- !u!114 &75702104
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1277915010}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fdfac176190b499faceb2c2aaa30f14e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::JournalScreen
+  viewCamera: {fileID: 330585545}
+  pageOpen: {fileID: 8300000, guid: 43a9f46d4bfc4a7597e3cf33fc6f6d84, type: 3}
+  pageTurn: {fileID: 8300000, guid: 43a9f46d4bfc4a7597e3cf33fc6f6d84, type: 3}
+  pencil: {fileID: 8300000, guid: d19cfc4c276c4f76bb9b243979eab8dd, type: 3}
+  introduction: 1
+--- !u!114 &75702105
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 75100020}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 43c4b05d32624170b5c4babfa71b3269, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DeskBriefing
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

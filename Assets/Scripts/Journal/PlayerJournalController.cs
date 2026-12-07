@@ -5,6 +5,7 @@ using UnityEngine;
 [RequireComponent(typeof(PlayerInputReader), typeof(PlayerLifeState), typeof(JournalState))]
 public class PlayerJournalController : MonoBehaviour
 {
+    [SerializeField] private bool openFromDeskOnly;
     private PlayerInputReader input;
     private PlayerLifeState life;
     private JournalState journal;
@@ -32,7 +33,7 @@ public class PlayerJournalController : MonoBehaviour
     {
         if (!CanUseJournal()) { if (IsOpen) CloseImmediately(); return; }
         if (IsOpen && input.CloseJournalPressedThisFrame) Close();
-        else if (input.JournalPressedThisFrame) { if (IsOpen) Close(); else Open(); }
+        else if (!openFromDeskOnly && input.JournalPressedThisFrame) { if (IsOpen) Close(); else Open(); }
     }
     public bool Open()
     {

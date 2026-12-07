@@ -11,6 +11,8 @@ public class JournalScreen : MonoBehaviour
     [SerializeField] private AudioClip pageTurn;
     [SerializeField] private AudioClip pencil;
     [SerializeField] private Camera viewCamera;
+    [SerializeField] private bool introduction;
+    internal bool IsReading => book != null;
 
     private enum Page { Evidence, Behaviour, Types }
 
@@ -116,9 +118,10 @@ public class JournalScreen : MonoBehaviour
     private void Show()
     {
         previousOpen = true;
+        if (introduction) page = Page.Evidence;
         physicalBook = JournalBookVisual.Create(viewCamera);
         body?.SetJournalVisible(true);
-        book = MenuUi.Create(physicalBook?.Pages ?? transform, "Полевой журнал", out RectTransform content, out pageControls,
+        book = MenuUi.Create(physicalBook?.Pages ?? transform, introduction ? "Shift notes" : "Полевой журнал", out RectTransform content, out pageControls,
             out RectTransform tabs, true, true, physicalBook != null ? viewCamera : null);
         leftSheet = new Sheet(content, physicalBook != null);
         if (physicalBook != null)
@@ -140,20 +143,21 @@ public class JournalScreen : MonoBehaviour
             rightControls.alpha = 0f;
             rightControls.interactable = rightControls.blocksRaycasts = false;
         }
+        string[] labels = introduction ? new[] { "Briefing", "Equipment", "Anomalies" } : new[] { "Улики", "Поведение", "Типы" };
         bookmarks = new[] {
-            MenuUi.Button(tabs, "Улики", () => OpenPage(Page.Evidence)),
-            MenuUi.Button(tabs, "Поведение", () => OpenPage(Page.Behaviour)),
-            MenuUi.Button(tabs, "Типы", () => OpenPage(Page.Types))
+            MenuUi.Button(tabs, labels[0], () => OpenPage(Page.Evidence)),
+            MenuUi.Button(tabs, labels[1], () => OpenPage(Page.Behaviour)),
+            MenuUi.Button(tabs, labels[2], () => OpenPage(Page.Types))
         };
-        Button close = MenuUi.Button(tabs, physicalBook == null ? "Закрыть · J / Esc" : "Закрыть", controller.Close);
+        Button close = introduction ? null : MenuUi.Button(tabs, physicalBook == null ? "Закрыть · J / Esc" : "Закрыть", controller.Close);
         float tabHeight = physicalBook == null ? 58f : 48f;
         foreach (Button tab in bookmarks) MenuUi.Height(tab.gameObject, tabHeight);
-        MenuUi.Height(close.gameObject, tabHeight);
+        if (close != null) MenuUi.Height(close.gameObject, tabHeight);
         if (physicalBook != null)
         {
-            MenuUi.Width(close.gameObject, 90f);
+            if (close != null) MenuUi.Width(close.gameObject, 90f);
             foreach (Button tab in bookmarks) tab.GetComponentInChildren<Text>().fontSize = 18;
-            close.GetComponentInChildren<Text>().fontSize = 18;
+            if (close != null) close.GetComponentInChildren<Text>().fontSize = 18;
             DressBookmarks();
         }
         BuildPage();
@@ -259,6 +263,15 @@ public class JournalScreen : MonoBehaviour
 
         RectTransform column = leftSheet.Build();
         RectTransform reverse = rightSheet?.Build();
+        if (introduction)
+        {
+            AddIntroSheet(column, (int)page * 2);
+            AddIntroSheet(reverse != null ? reverse : column, (int)page * 2 + 1);
+            Canvas.ForceUpdateCanvases();
+            leftSheet.ResetScroll();
+            rightSheet?.ResetScroll();
+            return;
+        }
         matchCount = InkLabel(column, "", 18);
         matchCount.color = GrayInk;
         conclusion = null;
@@ -283,6 +296,7 @@ public class JournalScreen : MonoBehaviour
         Texture texture = Resources.Load<Texture>("Journal/BookmarkPaper");
         if (texture == null) return;
 
+        Texture2D icons = Resources.Load<Texture2D>("Journal/BookmarkIcons");
         bookmarkPaper = new RawImage[bookmarks.Length];
         for (int i = 0; i < bookmarks.Length; i++)
         {
@@ -299,7 +313,26 @@ public class JournalScreen : MonoBehaviour
             caption.color = MenuUi.Ink;
             tab.targetGraphic = caption;
             tab.transform.localRotation = Quaternion.Euler(i == 1 ? -5f : 3f, 0f, i == 1 ? 2f : -2f);
+            if (icons != null)
+            {
+                caption.color = Color.clear;
+                var art = MenuUi.PutTexture(tab.transform, icons, Color.white);
+                art.uvRect = new Rect((i + (introduction ? 0 : 3)) / 6f, 0f, 1f / 6f, 1f);
+                art.rectTransform.anchorMin = art.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                art.rectTransform.offsetMin = new Vector2(-18f, -18f);
+                art.rectTransform.offsetMax = new Vector2(18f, 18f);
+                tab.targetGraphic = art;
+            }
         }
+    }
+
+    private static void AddIntroSheet(Transform parent, int sheet)
+    {
+        Texture art = Resources.Load<Texture>("Journal/ShiftNotes" + (sheet + 1));
+        if (art == null) return;
+        var frame = MenuUi.Rect(parent, "Shift notes page");
+        MenuUi.Height(frame.gameObject, 495f);
+        MenuUi.PutTexture(frame, art, Color.white);
     }
 
     private void DrawCandidates(Transform column)
@@ -401,6 +434,7 @@ public class JournalScreen : MonoBehaviour
 
     private void Refresh()
     {
+        if (introduction) return;
         foreach (var mark in refreshMarks) mark();
         int remaining = 0;
         foreach (JournalGhostEntry entry in journal.MatchingEntries()) remaining++;
