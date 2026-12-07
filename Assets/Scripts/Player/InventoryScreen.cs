@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 // Read-only local HUD. Does not handle input or change inventory/item state.
 [RequireComponent(typeof(PlayerInventory), typeof(PlayerInputReader))]
@@ -6,61 +8,110 @@ public class InventoryScreen : MonoBehaviour
 {
     private PlayerInventory inventory;
     private PlayerInputReader input;
-    private GUIStyle slotStyle, selectedStyle, hintStyle;
+    private readonly Text[] slotLabels = new Text[PlayerInventory.SlotCount];
+    private readonly string[] shownNames = new string[PlayerInventory.SlotCount];
+    private Canvas canvas;
+    private RectTransform panel;
     private Texture2D slotBackground;
+    private Sprite slotSprite;
+    private int shownSelection = -1;
+
     private void Awake()
     {
         inventory = GetComponent<PlayerInventory>();
         input = GetComponent<PlayerInputReader>();
     }
+
+    private void Start() => BuildHud();
+
     private static string ItemLabel(PickupItem item)
     {
         if (item == null) return "Пусто";
-        CrossItem cross = item.GetComponent<CrossItem>();
-        if (cross != null) return cross.IsBroken ? "Крест · сломан" : "Крест";
-        SaltContainer salt = item.GetComponent<SaltContainer>();
-        if (salt != null) return "Соль · " + salt.Portions;
-        if (item.GetComponent<UVFlashlightItem>() != null) return "УФ-фонарик";
-        if (item.GetComponent<FlashlightItem>() != null) return "Фонарик";
-        if (item.GetComponent<ThermometerItem>() != null) return "Термометр";
-        if (item.GetComponent<EMFReaderItem>() != null) return "EMF-прибор";
-        if (item.GetComponent<GhostWritingBook>() != null) return "Книга";
-        if (item.GetComponent<MotionSensorItem>() != null) return "Датчик движения";
+        if (item.TryGetComponent(out CrossItem cross)) return cross.IsBroken ? "Крест · сломан" : "Крест";
+        if (item.TryGetComponent(out SaltContainer salt)) return "Соль · " + salt.Portions;
+        if (item.TryGetComponent<UVFlashlightItem>(out _)) return "УФ-фонарик";
+        if (item.TryGetComponent<FlashlightItem>(out _)) return "Фонарик";
+        if (item.TryGetComponent<ThermometerItem>(out _)) return "Термометр";
+        if (item.TryGetComponent<EMFReaderItem>(out _)) return "EMF-прибор";
+        if (item.TryGetComponent<GhostWritingBook>(out _)) return "Книга";
+        if (item.TryGetComponent<MotionSensorItem>(out _)) return "Датчик движения";
         return item.name;
     }
-    private void OnGUI()
+
+    private void BuildHud()
     {
-        if (input.GameplayBlocked || !inventory.CanModify) return;
-        if (slotStyle == null)
-        {
-            slotBackground = CreateSlotBackground();
-            slotStyle = new GUIStyle
-            {
-                font = GUI.skin.box.font, fontSize = 15, alignment = TextAnchor.MiddleCenter, wordWrap = true,
-                border = new RectOffset(5, 5, 5, 5), padding = new RectOffset(4, 4, 4, 4)
-            };
-            slotStyle.normal.background = slotBackground;
-            slotStyle.normal.textColor = new Color(0.8f, 0.8f, 0.8f);
-            selectedStyle = new GUIStyle(slotStyle) { fontStyle = FontStyle.Bold };
-            selectedStyle.normal.textColor = Color.yellow;
-            hintStyle = new GUIStyle(GUI.skin.label) { fontSize = 12, alignment = TextAnchor.MiddleCenter, wordWrap = true };
-            hintStyle.normal.textColor = new Color(0.83f, 0.83f, 0.83f);
-        }
-        float width = Mathf.Min(540f, Mathf.Max(1f, Screen.width - 20f));
-        float slotWidth = (width - 12f) / PlayerInventory.SlotCount;
-        float left = (Screen.width - width) * 0.5f;
-        float top = Screen.height - 160f;
-        Color tint = GUI.color;
-        Color textTint = GUI.contentColor;
-        Color backgroundTint = GUI.backgroundColor;
-        GUI.color = GUI.contentColor = GUI.backgroundColor = Color.white;
+        var root = new GameObject("Inventory HUD", typeof(RectTransform), typeof(Canvas));
+        SceneManager.MoveGameObjectToScene(root, gameObject.scene);
+        canvas = root.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.enabled = false;
+
+        panel = MenuUi.Rect(root.transform, "Inventory panel");
+        panel.anchorMin = panel.anchorMax = new Vector2(0.5f, 0f);
+        panel.pivot = new Vector2(0.5f, 1f);
+        panel.anchoredPosition = new Vector2(0f, 160f);
+        panel.sizeDelta = new Vector2(540f, 75f);
+
+        slotBackground = CreateSlotBackground();
+        slotSprite = Sprite.Create(slotBackground, new Rect(0f, 0f, slotBackground.width, slotBackground.height),
+            new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(5f, 5f, 5f, 5f));
+        RectTransform row = MenuUi.Row(panel, 6f);
+        row.anchorMin = new Vector2(0f, 1f);
+        row.anchorMax = Vector2.one;
+        row.offsetMin = new Vector2(0f, -48f);
+        row.offsetMax = Vector2.zero;
         for (int i = 0; i < PlayerInventory.SlotCount; i++)
-            GUI.Box(new Rect(left + i * (slotWidth + 6f), top, slotWidth, 48f),
-                (i + 1) + " · " + ItemLabel(inventory.GetItem(i)), i == inventory.SelectedSlot ? selectedStyle : slotStyle);
-        GUI.Label(new Rect(left, top + 50f, width, 25f), "1 / 2 / 3 — выбрать     E — подобрать     G — выбросить", hintStyle);
-        GUI.color = tint;
-        GUI.contentColor = textTint;
-        GUI.backgroundColor = backgroundTint;
+        {
+            Image slot = MenuUi.Image(row, "Inventory slot " + (i + 1), Color.white);
+            slot.sprite = slotSprite;
+            slot.type = Image.Type.Sliced;
+            slot.raycastTarget = false;
+            MenuUi.Height(slot.gameObject, 48f);
+            Text label = MenuUi.Label(slot.transform, "", 15);
+            label.alignment = TextAnchor.MiddleCenter;
+            MenuUi.Stretch(label.rectTransform, 4f);
+            slotLabels[i] = label;
+        }
+
+        Text hint = MenuUi.Label(panel, "1 / 2 / 3 — выбрать     E — подобрать     G — выбросить", 12);
+        hint.alignment = TextAnchor.MiddleCenter;
+        hint.color = new Color(0.93f, 0.93f, 0.93f);
+        hint.rectTransform.anchorMin = Vector2.zero;
+        hint.rectTransform.anchorMax = new Vector2(1f, 0f);
+        hint.rectTransform.offsetMin = Vector2.zero;
+        hint.rectTransform.offsetMax = new Vector2(0f, 25f);
+        var outline = hint.gameObject.AddComponent<Outline>();
+        outline.effectColor = new Color(0f, 0f, 0f, 0.9f);
+        outline.effectDistance = new Vector2(1f, -1f);
+    }
+
+    private void LateUpdate()
+    {
+        bool visible = !input.GameplayBlocked && inventory.CanModify;
+        if (canvas.enabled != visible) canvas.enabled = visible;
+        if (!visible) return;
+
+        float width = Mathf.Clamp(Screen.width - 20f, 1f, 540f);
+        if (panel.sizeDelta.x != width) panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+
+        int selection = inventory.SelectedSlot;
+        for (int i = 0; i < PlayerInventory.SlotCount; i++)
+        {
+            Text label = slotLabels[i];
+            string itemName = ItemLabel(inventory.GetItem(i));
+            if (shownNames[i] != itemName)
+            {
+                shownNames[i] = itemName;
+                label.text = (i + 1) + " · " + itemName;
+            }
+            if (shownSelection != selection)
+            {
+                bool selected = i == selection;
+                label.fontStyle = selected ? FontStyle.Bold : FontStyle.Normal;
+                label.color = selected ? Color.yellow : new Color(0.88f, 0.88f, 0.88f);
+            }
+        }
+        shownSelection = selection;
     }
 
     private static Texture2D CreateSlotBackground()
@@ -84,5 +135,15 @@ public class InventoryScreen : MonoBehaviour
         return texture;
     }
 
-    private void OnDestroy() => Destroy(slotBackground);
+    private void OnDisable()
+    {
+        if (canvas != null) canvas.enabled = false;
+    }
+
+    private void OnDestroy()
+    {
+        if (canvas != null) Destroy(canvas.gameObject);
+        Destroy(slotSprite);
+        Destroy(slotBackground);
+    }
 }
