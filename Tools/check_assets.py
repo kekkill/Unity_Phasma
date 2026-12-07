@@ -1024,13 +1024,15 @@ for archive_scene in (archive, experiment):
         assert all(not archive_scene[fid]['MeshRenderer']['m_Enabled'] for fid in (814000623, 814000633))
     window_glass = archive_scene[843000013]['MeshRenderer']['m_Materials'][0]
     assert guids[window_glass['guid']] == assets / 'ArchivePresentation/CompanyCar/Windshield.mat.meta'
+    assert not archive_scene[843000013]['MeshRenderer']['m_Enabled']
+    assert 803000190 not in archive_scene
     fence = archive_scene[800001695]['Transform']
     window_frame = archive_scene[843000001]['Transform']
     assert fence['m_LocalPosition']['x'] - fence['m_LocalScale']['x'] * .5 > (
         window_frame['m_LocalPosition']['x'] + window_frame['m_LocalScale']['x'] * .531 + .4)
     [body] = [item['MonoBehaviour'] for item in archive_scene.values() if 'MonoBehaviour' in item
               and item['MonoBehaviour'].get('m_EditorClassIdentifier') == 'Assembly-CSharp::PlayerBodyVisual']
-    assert body['handsFreeEquipment']
+    assert not body['handsFreeEquipment']
     assert archive_scene[800001631]['BoxCollider']['m_Size'] == {'x': 3.63, 'y': 2.69, 'z': 4.06}
     assert not archive_scene[800000161]['MeshRenderer']['m_Enabled']
     assert archive_scene[800000162]['BoxCollider']['m_Enabled']

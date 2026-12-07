@@ -29,42 +29,7 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         }
     }
 
-    private sealed class FingerPad
-    {
-        private readonly Transform[] joints;
-        private readonly Quaternion[] rest;
-        private readonly Vector3 pad;
-        public Transform Knuckle => joints[0];
-
-        public FingerPad(Transform knuckle, Transform middle, Transform distal)
-        {
-            joints = new[] { knuckle, middle, distal };
-            rest = new[] { knuckle.localRotation, middle.localRotation, distal.localRotation };
-            // The rig ends at the distal joint. Estimate the pad beyond it.
-            pad = distal.InverseTransformVector((distal.position - middle.position) * 0.72f);
-        }
-
-        public void Aim(Vector3 target)
-        {
-            Transform last = joints[2];
-            for (int pass = 0; pass < 3; pass++)
-            {
-                for (int index = 2; index >= 0; index--)
-                {
-                    Transform joint = joints[index];
-                    Vector3 from = last.TransformPoint(pad) - joint.position;
-                    Vector3 to = target - joint.position;
-                    if (from.sqrMagnitude < 0.000001f || to.sqrMagnitude < 0.000001f) continue;
-                    Quaternion delta = Quaternion.FromToRotation(from, to);
-                    joint.rotation = Quaternion.RotateTowards(Quaternion.identity, delta, 30f) * joint.rotation;
-                    float limit = index == 1 ? 88f : 60f;
-                    joint.localRotation = Quaternion.RotateTowards(rest[index], joint.localRotation, limit);
-                }
-            }
-        }
-    }
-
-    private readonly FingerPad[] gripDigits = new FingerPad[5];
+    private readonly HandRigPose.FingerPad[] gripDigits = new HandRigPose.FingerPad[HandRigPose.Digits.Length];
     private readonly List<(Transform Bone, Quaternion RestRotation, bool IsIndex)> fingers = new();
     private readonly List<(Transform Bone, Quaternion RestRotation)> leftFingers = new();
     private CharacterController capsule;
@@ -108,6 +73,25 @@ public sealed class PlayerBodyVisual : MonoBehaviour
     }
 
     internal void SetJournalVisible(bool visible) => journalVisible = visible;
+
+#if UNITY_EDITOR
+    public bool TryReadEquipmentGrip(PickupItem item, out Pose[] contacts)
+    {
+        contacts = null;
+        if (item != displayedItem || !graph.IsValid() || rightArm.End == null ||
+            rightMiddleKnuckle == null || !rightPalmBasis.HasValue || journalVisible ||
+            handsFreeEquipment || handleReach > 0f || instance == null || !instance.activeInHierarchy ||
+            Array.Exists(gripDigits, digit => digit == null)) return false;
+
+        Quaternion basis = rightPalmBasis.Value;
+        contacts = new Pose[gripDigits.Length + 1];
+        contacts[0] = new Pose(HandRigPose.PalmContact(rightArm.End, rightMiddleKnuckle, basis),
+            rightArm.End.rotation * basis);
+        for (int i = 0; i < gripDigits.Length; i++)
+            contacts[i + 1] = new Pose(gripDigits[i].Contact, contacts[0].rotation);
+        return true;
+    }
+#endif
 
     public void PoseThresholdStep(Vector3 nextFoot, float progress, float blend)
     {
@@ -180,8 +164,8 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         rightArm = new Limb(FindBone("RightArm"), FindBone("RightForeArm"), FindBone("RightHand"));
         leftLeg = new Limb(FindBone("LeftUpLeg"), FindBone("LeftLeg"), FindBone("LeftFoot"));
         rightLeg = new Limb(FindBone("RightUpLeg"), FindBone("RightLeg"), FindBone("RightFoot"));
-        leftPalmBasis = ReadPalmBasis(leftArm, "Left", FindBone);
-        rightPalmBasis = ReadPalmBasis(rightArm, "Right", FindBone);
+        leftPalmBasis = leftArm.IsValid ? HandRigPose.ReadPalmBasis(leftArm.End, "Left", FindBone) : null;
+        rightPalmBasis = rightArm.IsValid ? HandRigPose.ReadPalmBasis(rightArm.End, "Right", FindBone) : null;
         if (leftPalmBasis.HasValue) leftWristRest = leftArm.End.localRotation;
         if (rightPalmBasis.HasValue) rightWristRest = rightArm.End.localRotation;
         foreach (var bone in bones)
@@ -192,14 +176,13 @@ public sealed class PlayerBodyVisual : MonoBehaviour
             fingers.Add((bone, bone.localRotation, bone.name.StartsWith("RightHandIndex", StringComparison.Ordinal)));
         }
 
-        string[] digitNames = { "Thumb", "Index", "Middle", "Ring", "Pinky" };
-        for (int i = 0; i < digitNames.Length; i++)
+        for (int i = 0; i < gripDigits.Length; i++)
         {
-            string prefix = "RightHand" + digitNames[i];
+            string prefix = "RightHand" + HandRigPose.Digits[i];
             Transform first = FindBone(prefix + "1");
             Transform middle = FindBone(prefix + "2");
             Transform distal = FindBone(prefix + "3");
-            if (first != null && middle != null && distal != null) gripDigits[i] = new FingerPad(first, middle, distal);
+            if (first != null && middle != null && distal != null) gripDigits[i] = new HandRigPose.FingerPad(first, middle, distal);
         }
 
         if (!instance.TryGetComponent(out Animator animator)) animator = instance.AddComponent<Animator>();
@@ -300,21 +283,6 @@ public sealed class PlayerBodyVisual : MonoBehaviour
             foreach (var (bone, rest, _) in fingers)
                 bone.localRotation = Quaternion.Slerp(rest, bone.localRotation, 0.1f);
         }
-    }
-
-    private static Quaternion? ReadPalmBasis(Limb limb, string side, Func<string, Transform> findBone)
-    {
-        Transform middle = findBone(side + "HandMiddle1");
-        Transform index = findBone(side + "HandIndex1");
-        Transform pinky = findBone(side + "HandPinky1");
-        Transform thumb = findBone(side + "HandThumb2");
-        if (!limb.IsValid || middle == null || index == null || pinky == null || thumb == null) return null;
-
-        Transform wrist = limb.End;
-        Vector3 knuckles = middle.position - wrist.position;
-        Vector3 backOfHand = Vector3.Cross(knuckles, index.position - pinky.position);
-        if (Vector3.Dot(backOfHand, thumb.position - wrist.position) > 0f) backOfHand = -backOfHand;
-        return Quaternion.Inverse(wrist.rotation) * Quaternion.LookRotation(knuckles, backOfHand);
     }
 
     private void PositionBody()
@@ -512,13 +480,12 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         }
 
         Quaternion wristRotation = Quaternion.LookRotation(knuckles, backOfHand) * Quaternion.Inverse(palmBasis);
-        Vector3 palmCenter = Vector3.Lerp(hand.position, rightMiddleKnuckle.position, 0.57f)
-            - (hand.rotation * palmBasis * Vector3.up) * 0.011f;
+        Vector3 palmCenter = HandRigPose.PalmContact(hand, rightMiddleKnuckle, palmBasis);
         Vector3 palmOffset = wristRotation * (Quaternion.Inverse(hand.rotation) * (palmCenter - hand.position));
         Vector3 contactPosition = authoredPalm != null ? authoredPalm.position : item.transform.TransformPoint(contactLocal);
         Vector3 wristTarget = contactPosition - palmOffset;
         MoveLimb(rightArm, wristTarget, ElbowDirection(rightArm));
-        SetWrist(rightArm, palmBasis, rightWristRest, knuckles, backOfHand);
+        SetWrist(rightArm, palmBasis, rightWristRest, knuckles, backOfHand, authoredPalm != null && item.UseExactPalmRotation);
 
         // When the arm reaches its limit, move the item with the palm so its
         // contact point cannot slide off while the player looks or crouches.
@@ -550,6 +517,11 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         }
         gripDigits[0]?.Aim(thumbTarget);
         if (pose is Grip.Torch or Grip.Thermometer) FitEquipmentFingerPads(item.transform, bounds, pose);
+        for (int i = 1; i < gripDigits.Length; i++)
+        {
+            Transform contact = item.FingerContact(i);
+            if (contact != null) gripDigits[i]?.Aim(contact.position);
+        }
 
     }
 
@@ -557,7 +529,7 @@ public sealed class PlayerBodyVisual : MonoBehaviour
     {
         for (int i = 1; i < gripDigits.Length; i++)
         {
-            FingerPad digit = gripDigits[i];
+            HandRigPose.FingerPad digit = gripDigits[i];
             if (digit == null) continue;
             Vector3 knuckle = item.InverseTransformPoint(digit.Knuckle.position);
             Vector3 point;
@@ -615,10 +587,10 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         bone.localRotation = Quaternion.Slerp(relaxed, bone.localRotation, reach);
     }
 
-    private static void SetWrist(Limb arm, Quaternion palmBasis, Quaternion wristRest, Vector3 knuckles, Vector3 backOfHand)
+    private static void SetWrist(Limb arm, Quaternion palmBasis, Quaternion wristRest, Vector3 knuckles, Vector3 backOfHand, bool authored = false)
     {
         Vector3 forearm = (arm.End.position - arm.Lower.position).normalized;
-        Vector3 direction = Vector3.RotateTowards(forearm, knuckles.normalized, 22f * Mathf.Deg2Rad, 0f);
+        Vector3 direction = authored ? knuckles : Vector3.RotateTowards(forearm, knuckles.normalized, 22f * Mathf.Deg2Rad, 0f);
         Quaternion wrist = Quaternion.LookRotation(direction, backOfHand) * Quaternion.Inverse(palmBasis);
 
         // Carry the palm's roll along the forearm while keeping both elbow and wrist positions fixed.

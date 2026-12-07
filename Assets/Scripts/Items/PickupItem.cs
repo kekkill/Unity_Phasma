@@ -15,9 +15,23 @@ public class PickupItem : MonoBehaviour, IInteractable
     [Header("First-person grip")]
     [SerializeField] private Transform heldPalmContact;
     [SerializeField] private Transform heldThumbContact;
+    [SerializeField] private Transform heldIndexContact;
+    [SerializeField] private Transform heldMiddleContact;
+    [SerializeField] private Transform heldRingContact;
+    [SerializeField] private Transform heldPinkyContact;
+    [SerializeField] private bool useExactPalmRotation;
 
     internal Transform HeldPalmContact => heldPalmContact;
     internal Transform HeldThumbContact => heldThumbContact;
+    internal bool UseExactPalmRotation => useExactPalmRotation;
+    internal Transform FingerContact(int digit) => digit switch
+    {
+        1 => heldIndexContact,
+        2 => heldMiddleContact,
+        3 => heldRingContact,
+        4 => heldPinkyContact,
+        _ => null
+    };
     public PickupItemState State => state;
     public PlayerInventory InventoryOwner { get; internal set; }
     public event Action<PickupItemState> StateChanged;
