@@ -2,7 +2,10 @@ fileFormatVersion: 2
 guid: 6233a96e864d5e0abb8275bb76155b73
 ModelImporter:
   serializedVersion: 22200
-  internalIDToNameTable: []
+  internalIDToNameTable:
+  - first:
+      43: 4300006
+    second: BinderClosed
   externalObjects:
   - first:
       type: UnityEngine:Material

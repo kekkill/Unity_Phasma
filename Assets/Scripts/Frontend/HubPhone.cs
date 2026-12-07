@@ -46,7 +46,7 @@ public sealed class HubPhone : MonoBehaviour
 
         prompt = null;
         Transform view = playerCamera.transform;
-        if (Cursor.lockState != CursorLockMode.Locked ||
+        if (playerInput.GameplayBlocked || Cursor.lockState != CursorLockMode.Locked ||
             !Physics.Raycast(view.position, view.forward, out RaycastHit hit, Reach,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             return;
@@ -56,6 +56,13 @@ public sealed class HubPhone : MonoBehaviour
             prompt = "Позвонить диспетчеру";
             if (playerInput.InteractPressedThisFrame)
                 StartCoroutine(CallDispatch());
+            return;
+        }
+
+        if (hit.collider.TryGetComponent(out DeskBriefing briefing))
+        {
+            prompt = briefing.InteractionPrompt;
+            if (playerInput.InteractPressedThisFrame) briefing.Interact(playerInput.gameObject);
             return;
         }
 

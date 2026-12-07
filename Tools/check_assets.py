@@ -232,7 +232,17 @@ assert enabled == set(maps + ['InvestigationHub', 'MainMenu'])
 hub = scene_objects(assets / 'Scenes/InvestigationHub.unity')
 hub_scripts = {obj['MonoBehaviour'].get('m_EditorClassIdentifier'): obj['MonoBehaviour']
                for obj in hub.values() if 'MonoBehaviour' in obj}
-assert hub_scripts['Assembly-CSharp::DeskBriefing']['m_GameObject'] == {'fileID': 75100020}
+assert hub_scripts['Assembly-CSharp::DeskBriefing']['m_GameObject'] == {'fileID': 75702200}
+assert {'fileID': 75702201} in hub[9223372036854775807]['SceneRoots']['m_Roots']
+briefing = hub[75702201]['Transform']['m_LocalPosition']
+desk = hub[75100801]['Transform']
+desk_at, desk_size = desk['m_LocalPosition'], desk['m_LocalScale']
+assert abs(briefing['x'] - desk_at['x']) < desk_size['x'] / 2 - 0.18
+assert 0.038 < briefing['y'] - (desk_at['y'] + desk_size['y'] / 2) < 0.05
+assert not hub[75702204]['BoxCollider']['m_IsTrigger'] and hub[75702204]['BoxCollider']['m_Enabled']
+mesh_ref = hub[75702202]['MeshFilter']['m_Mesh']
+assert guids[mesh_ref['guid']] == binder.with_suffix('.fbx.meta')
+assert {row['first'][43]: row['second'] for row in binder_importer['internalIDToNameTable']}[mesh_ref['fileID']] == 'BinderClosed'
 assert hub_scripts['Assembly-CSharp::PlayerJournalController']['openFromDeskOnly']
 assert hub_scripts['Assembly-CSharp::JournalScreen']['introduction']
 for filename, size in [('BookmarkIcons', (384, 64))] + [(f'ShiftNotes{i}', (800, 1000)) for i in range(1, 7)]:
