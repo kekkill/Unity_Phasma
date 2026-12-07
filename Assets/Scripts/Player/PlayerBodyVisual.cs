@@ -519,8 +519,8 @@ public sealed class PlayerBodyVisual : MonoBehaviour
         if (pose is Grip.Torch or Grip.Thermometer) FitEquipmentFingerPads(item.transform, bounds, pose);
         for (int i = 1; i < gripDigits.Length; i++)
         {
-            Transform contact = item.FingerContact(i);
-            if (contact != null) gripDigits[i]?.Aim(contact.position);
+            Transform fingerContact = item.FingerContact(i);
+            if (fingerContact != null) gripDigits[i]?.Aim(fingerContact.position);
         }
 
     }
